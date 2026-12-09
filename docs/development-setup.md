@@ -76,6 +76,19 @@ Working on the hosted service needs the private `lokalaku-services`
 repository. The private backend pins a public contract version. See the
 private repository `README.md`.
 
+## Firebase (push notifications)
+
+The tracked Firebase files in `apps/owner-app` hold placeholder values. Push
+notifications need your own Firebase project:
+
+```bash
+cd apps/owner-app
+dart pub global activate flutterfire_cli
+flutterfire configure
+```
+
+The app builds and all tests pass with the placeholders.
+
 ## Environment files
 
 `.env.example` lists every variable with a placeholder value. Never put a

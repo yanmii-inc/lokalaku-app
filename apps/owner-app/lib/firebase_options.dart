@@ -50,19 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDw-Uq7m6Z5wJLE0WtZU8rSNQ9KxSygQ-4',
-    appId: '1:635909236413:android:92208ff8770d5f48f8f9d4',
-    messagingSenderId: '635909236413',
-    projectId: 'lokalaku-1c49e',
-    storageBucket: 'lokalaku-1c49e.firebasestorage.app',
+    apiKey: 'REPLACE_WITH_FIREBASE_ANDROID_API_KEY',
+    appId: '1:000000000000:android:92208ff8770d5f48f8f9d4',
+    messagingSenderId: '000000000000',
+    projectId: 'lokalaku-example',
+    storageBucket: 'lokalaku-example.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyB9LedPAdu0_53Doskl9dn8OfAB0v8WurA',
-    appId: '1:635909236413:ios:43573aa2428f248af8f9d4',
-    messagingSenderId: '635909236413',
-    projectId: 'lokalaku-1c49e',
-    storageBucket: 'lokalaku-1c49e.firebasestorage.app',
+    apiKey: 'REPLACE_WITH_FIREBASE_IOS_API_KEY',
+    appId: '1:000000000000:ios:43573aa2428f248af8f9d4',
+    messagingSenderId: '000000000000',
+    projectId: 'lokalaku-example',
+    storageBucket: 'lokalaku-example.firebasestorage.app',
     iosBundleId: 'id.lokalaku.app',
   );
 }
