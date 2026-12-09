@@ -1,0 +1,389 @@
+{
+  "@@locale": "en",
+  "appTitle": "Lokalaku",
+  "configLoadFailed": "Failed to load configuration. Showing cached data.",
+  "offline": "Offline",
+  "retry": "Retry",
+  "next": "Next",
+  "error": "Something went wrong",
+  "onDuty": "On duty",
+  "offDuty": "Off duty",
+  "loginTitle": "Sign in",
+  "emailLabel": "Email",
+  "sendMagicLink": "Send sign-in link",
+  "magicLinkSent": "Sign-in link sent to {email}. Check your inbox.",
+  "@magicLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authError": "Sign-in failed: {detail}",
+  "@authError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "useOtherEmail": "Use another email",
+  "signOut": "Sign out",
+  "deleteAccount": "Delete account",
+  "businessSetupTitle": "Set up your business",
+  "businessSetupBody": "Business setup arrives in an upcoming update.",
+  "profileTitle": "Business Profile",
+  "businessName": "Business name",
+  "businessNameRequired": "Business name is required",
+  "category": "Category",
+  "description": "Short description",
+  "address": "Address",
+  "setPin": "Set map pin",
+  "pinSet": "Pin: {lat}, {lng}",
+  "pickPinTitle": "Pick the map pin",
+  "confirmPin": "Use this pin",
+  "timezoneLabel": "Timezone",
+  "hoursTitle": "Opening hours",
+  "holidayNote": "Holiday / temporary closure note",
+  "timeHint": "HH:mm",
+  "timeInvalid": "Use the HH:mm format",
+  "servicesTitle": "Services / Products",
+  "addService": "Add service",
+  "serviceName": "Service name",
+  "servicePrice": "Price (optional)",
+  "serviceNote": "Note (optional)",
+  "contactTitle": "Contact options",
+  "webChat": "Web chat",
+  "voiceCall": "Voice call button",
+  "requestCallback": "Request callback",
+  "autoreply": "Auto-reply text",
+  "expectedReply": "Expected reply time (minutes)",
+  "minutesInvalid": "Enter a number between 1 and 480",
+  "save": "Save",
+  "saved": "Saved",
+  "unsavedTitle": "Discard changes?",
+  "unsavedBody": "You have unsaved changes.",
+  "stay": "Stay here",
+  "discard": "Discard",
+  "createBusinessButton": "Create business",
+  "createBusinessFailed": "Failed to create business: {detail}",
+  "@pinSet": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lng": {
+        "type": "String"
+      }
+    }
+  },
+  "@createBusinessFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxTitle": "Inbox",
+  "emptyInbox": "No conversations yet.",
+  "visitorFallback": "Visitor",
+  "unansweredMark": "Unanswered",
+  "typingNow": "typing…",
+  "emptyThread": "No messages yet.",
+  "messageHint": "Write a reply…",
+  "sendFailed": "Failed to send. Try again.",
+  "markResolved": "Mark resolved",
+  "resolvedDone": "Conversation resolved",
+  "closedNotice": "This conversation is resolved.",
+  "blockVisitor": "Block visitor",
+  "blockedDone": "Visitor blocked",
+  "reportSpam": "Report spam",
+  "reportNoteHint": "Note (optional)",
+  "reportedDone": "Report sent. Thank you.",
+  "autoReplyMark": "Auto-reply",
+  "healthTitle": "Notification health",
+  "stateOk": "OK",
+  "stateProblem": "Needs fixing",
+  "stateUnknown": "Unknown",
+  "healthPermission": "Notification permission",
+  "healthBattery": "Battery optimization exemption",
+  "healthAlarm": "Exact alarm & full screen",
+  "healthToken": "FCM token registered",
+  "lastPushAt": "Last successful push: {when}",
+  "@lastPushAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPushNever": "No successful push yet",
+  "requestPermission": "Request notification permission",
+  "healthTestPush": "Send test push",
+  "testPushSent": "Test push sent. Check your notifications.",
+  "testPushFailed": "Test push failed to send",
+  "healthWarning": "Notifications may be delayed on this phone, tap to fix",
+  "guidanceTitle": "Guide for {brand}",
+  "@guidanceTitle": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "brandOther": "Other phones",
+  "openSettings": "Open phone settings",
+  "stepsXiaomi": "• Open the Security app → Permissions → Autostart, enable for Lokalaku.\n• In battery settings (Power keeper), remove restrictions for Lokalaku.\n• Pin the app in recents so it is not killed in the background.",
+  "stepsOppo": "• Open Phone Manager → Startup manager, allow Lokalaku.\n• Turn off aggressive battery optimization for Lokalaku.\n• Pin the app in recents.",
+  "stepsVivo": "• Open Settings → Battery → High background power consumption, allow Lokalaku.\n• Allow autostart for Lokalaku.\n• Pin the app in recents.",
+  "stepsSamsung": "• Open Settings → Battery → Background usage limits, remove Lokalaku from Sleeping apps.\n• Make sure Lokalaku notifications are on in Settings → Notifications.",
+  "stepsOther": "• Open Lokalaku's app info in Settings.\n• Enable all notification permissions.\n• Turn off battery optimization for Lokalaku.",
+  "photosTitle": "Profile photos",
+  "photosAddCamera": "Camera",
+  "photosAddGallery": "Gallery",
+  "photosCap": "Up to 12 photos. Delete one to add more.",
+  "photosCount": "{current}/{max} photos",
+  "photoProcessing": "Processing…",
+  "photoUploading": "Uploading…",
+  "uploadFailed": "Upload failed",
+  "uploadRetry": "Retry",
+  "uploadCancel": "Cancel",
+  "photoAltEdit": "Alt text",
+  "photoAltHint": "Describe the photo for accessibility",
+  "photoAltSave": "Save",
+  "photoSetHero": "Set as hero photo",
+  "photoDelete": "Delete photo",
+  "photoDeleteConfirm": "Delete this photo?",
+  "photoDeleted": "Photo deleted",
+  "photosReorderHint": "Hold and drag to reorder",
+  "generateTitle": "Site content",
+  "generateIntro": "Let AI draft your site content from your business profile. You can edit every text before publishing.",
+  "generateButton": "Generate draft with AI",
+  "genSectionHeadline": "Headline",
+  "genSectionAbout": "About the business",
+  "genSectionServices": "Services & products",
+  "genSectionSeo": "Search title & description (SEO)",
+  "genSectionQuickAnswers": "Quick answers",
+  "genServiceName": "Service name",
+  "genServiceDesc": "Short description",
+  "genRegenerate": "Regenerate this section",
+  "genRegenConfirmTitle": "Overwrite your edit?",
+  "genRegenConfirmBody": "You edited this section. Regenerating will replace your text with a fresh AI result.",
+  "genRegenConfirmYes": "Yes, regenerate",
+  "genCancel": "Cancel",
+  "genReviewedCheckbox": "I have reviewed and approve all texts above",
+  "genSaveAndPublish": "Save & continue to publish",
+  "genErrorCap": "Daily content generation quota reached. Try again tomorrow morning.",
+  "genErrorNotConfigured": "AI service is not active yet. Contact support.",
+  "genErrorProvider": "The AI service is having trouble. Try again shortly.",
+  "genErrorNetwork": "Connection problem. Check your internet and try again.",
+  "publishTitle": "Publish site",
+  "publishStatusPublished": "Your site is live",
+  "publishStatusDraft": "Site not live yet",
+  "publishBuilding": "Building your site… usually under a minute.",
+  "publishBuildFailed": "The build failed. Try publishing again.",
+  "publishCta": "Publish site",
+  "publishRepublish": "Republish",
+  "publishUnpublish": "Take down",
+  "publishNotBuilt": "No site yet. Generate content with AI first, then come back here to publish.",
+  "publishLinkHint": "Share this link with customers and Google.",
+  "publishCopyButton": "Copy link",
+  "publishCopied": "Link copied",
+  "publishGuideTitle": "How to add your link on Google",
+  "publishGuideStep1": "Open Google Maps, search your business name, then tap the business profile.",
+  "publishGuideStep2": "On the profile, scroll to the \"Website\" section (or Edit profile → Website).",
+  "publishGuideStep3": "Tap the pencil icon and paste the copied site link.",
+  "publishGuideStep4": "If there is no website field yet, use \"Add website\".",
+  "publishGuideStep5": "Save. The link now shows on your Google profile.",
+  "publishErrorNotPublishable": "The site cannot be published yet. Complete your business profile first.",
+  "publishErrorRpc": "Something went wrong. Try again.",
+  "insightsTitle": "Weekly insights",
+  "insightsLoadFailed": "Failed to load insights.",
+  "insightsVisitors": "Visitors",
+  "insightsChats": "Chats opened",
+  "insightsFirstReply": "First reply",
+  "insightsUnanswered": "Unanswered",
+  "insightsSeconds": "{n} s",
+  "@insightsSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsMinutes": "{n} min",
+  "@insightsMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "digestQuiet": "A quiet week. Share your site link to start getting visitors.",
+  "digestUnanswered": "{n} visitors messaged this week and are still waiting for a reply.",
+  "@digestUnanswered": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "digestMessages": "{n} visitor messages this week. Replying fast helps you sell.",
+  "@digestMessages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "digestVisitors": "{n} people visited your site this week.",
+  "@digestVisitors": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsAiTitle": "AI suggestions",
+  "insightsAiComingSoon": "Later: automatic tips to help you sell. In preparation.",
+  "settingsTitle": "Settings",
+  "settingsAutoReplyTitle": "Auto-reply",
+  "settingsQuickRepliesTitle": "Quick replies",
+  "settingsQuickReplyAdd": "Add quick reply",
+  "settingsQuickRepliesEmpty": "No quick replies yet.",
+  "quickReplyLabel": "Label",
+  "quickReplyBody": "Message body",
+  "settingsBlockedTitle": "Blocked visitors",
+  "settingsBlockedEmpty": "No blocked visitors.",
+  "settingsUnblock": "Unblock",
+  "settingsDeleteTitle": "Delete business",
+  "settingsDeleteSubtitle": "All business data is permanently erased.",
+  "settingsDeleteBody": "Deleting the business erases the site, chats, photos, and all business data permanently. This cannot be undone.",
+  "settingsDeleteConfirmTitle": "Really delete?",
+  "settingsDeleteConfirmBody": "Final confirmation: delete this business and all of its data?",
+  "settingsDeleteDone": "Business deleted",
+  "teamTitle": "Team",
+  "teamAddStaff": "Add staff",
+  "inviteCreateTitle": "Add staff",
+  "inviteNameLabel": "New staff name",
+  "inviteNameRequired": "Enter a name first",
+  "inviteCreateButton": "Create invite link",
+  "inviteLinkTitle": "Invite created",
+  "inviteLinkExpiry": "Single-use link, valid for 48 hours.",
+  "inviteShare": "Share link",
+  "inviteDone": "Done",
+  "inviteQrLabel": "Invite QR code",
+  "invitePendingTitle": "Pending invites",
+  "inviteExpiresAt": "Expires {when}",
+  "@inviteExpiresAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteRevoke": "Revoke",
+  "inviteRevokeConfirmTitle": "Revoke this invite?",
+  "inviteRevokeConfirmBody": "A shared link can no longer be used.",
+  "inviteRevokeConfirmButton": "Yes, revoke",
+  "inviteRevokedDone": "Invite revoked",
+  "teamMembersTitle": "Members",
+  "roleOwner": "Owner",
+  "roleStaff": "Staff",
+  "lastActiveAt": "Active {when}",
+  "@lastActiveAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastActiveNever": "Never replied yet",
+  "notifHealthOk": "Notifications OK",
+  "notifHealthProblem": "Notification problems",
+  "notifHealthUnknown": "Notification status unknown",
+  "memberReplies": "{n} replies (30 days)",
+  "@memberReplies": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memberMedianFirstReply": "Median first reply: {when}",
+  "@memberMedianFirstReply": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemove": "Remove",
+  "memberRemoveConfirmTitle": "Remove {name}?",
+  "@memberRemoveConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemoveConfirmBody": "Takes effect immediately: access, notifications, and sessions for {name} close at once.",
+  "@memberRemoveConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemoveDone": "Member removed",
+  "memberNoName": "No name",
+  "cancel": "Cancel",
+  "leaveBusiness": "Leave business",
+  "leaveConfirmTitle": "Leave this business?",
+  "leaveConfirmBody": "Your access to this business's inbox and notifications ends immediately.",
+  "leaveConfirmButton": "Yes, leave",
+  "leaveDone": "You left this business",
+  "inviteJoinTitle": "Team Invite",
+  "inviteJoinBody": "You've been invited to join a business team. Sign in to continue.",
+  "inviteJoinSignIn": "Sign in to join",
+  "inviteAcceptTitle": "Join the team?",
+  "inviteAcceptBody": "You'll join as staff: you can reply to chats and receive notifications.",
+  "inviteAcceptButton": "Yes, join",
+  "inviteAcceptedDone": "Welcome to the team!",
+  "inviteAcceptFailed": "The invite is invalid, expired, or already used.",
+  "inviteDismiss": "Close",
+  "callbacksTitle": "Callback requests",
+  "callbacksEmpty": "No callback requests.",
+  "callbackCall": "Call back",
+  "callbackWhatsapp": "WhatsApp",
+  "callbackMarkDone": "Mark done",
+  "callbackDoneDone": "Callback marked done",
+  "callbackHandledMark": "Done",
+  "whatsappPrefillDefault": "Hello, we are following up on the callback request you sent.",
+  "contactWhatsappLabel": "WhatsApp number",
+  "contactTelLabel": "Phone number",
+  "contactWhatsappEnabled": "Enable WhatsApp",
+  "contactTelEnabled": "Enable call button",
+  "contactPhoneInvalid": "Use digits, spaces, + or - (7-20 characters)",
+  "whatsappDigitsInvalid": "WhatsApp number needs at least 8 digits",
+  "whatsappNumberRequired": "Enter the WhatsApp number before enabling WhatsApp",
+  "telNumberRequired": "Enter the phone number before enabling the call button",
+  "claimHint": "{name} is replying",
+  "@claimHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "handledBy": "Handled by {name}",
+  "@handledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onDutyReady": "I'm ready to take calls",
+  "onDutyUpdateFailed": "Couldn't update your on-duty status. Try again."
+}

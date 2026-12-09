@@ -1,0 +1,400 @@
+{
+  "@@locale": "id",
+  "appTitle": "Lokalaku",
+  "configLoadFailed": "Gagal memuat konfigurasi. Menampilkan data tersimpan.",
+  "offline": "Sedang luring",
+  "retry": "Coba lagi",
+  "next": "Lanjut",
+  "error": "Terjadi kesalahan",
+  "onDuty": "Sedang bertugas",
+  "offDuty": "Sedang tidak bertugas",
+  "loginTitle": "Masuk",
+  "emailLabel": "Email",
+  "sendMagicLink": "Kirim tautan masuk",
+  "magicLinkSent": "Tautan masuk dikirim ke {email}. Cek inbox kamu.",
+  "@magicLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authError": "Gagal masuk: {detail}",
+  "@authError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "useOtherEmail": "Gunakan email lain",
+  "signOut": "Keluar",
+  "deleteAccount": "Hapus akun",
+  "businessSetupTitle": "Lengkapi data usaha",
+  "businessSetupBody": "Pengaturan usaha hadir di pembaruan berikutnya.",
+  "profileTitle": "Profil Usaha",
+  "@profileTitle": {},
+  "businessName": "Nama usaha",
+  "businessNameRequired": "Nama usaha wajib diisi",
+  "category": "Kategori",
+  "description": "Deskripsi singkat",
+  "address": "Alamat",
+  "setPin": "Atur pin lokasi",
+  "pinSet": "Pin: {lat}, {lng}",
+  "@pinSet": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lng": {
+        "type": "String"
+      }
+    }
+  },
+  "pickPinTitle": "Pilih pin lokasi",
+  "confirmPin": "Gunakan pin ini",
+  "timezoneLabel": "Zona waktu",
+  "hoursTitle": "Jam buka",
+  "holidayNote": "Catatan hari libur / tutup sementara",
+  "timeHint": "HH:mm",
+  "timeInvalid": "Gunakan format HH:mm",
+  "servicesTitle": "Layanan / Produk",
+  "addService": "Tambah layanan",
+  "serviceName": "Nama layanan",
+  "servicePrice": "Harga (opsional)",
+  "serviceNote": "Catatan (opsional)",
+  "contactTitle": "Opsi kontak",
+  "webChat": "Chat web",
+  "voiceCall": "Tombol telepon",
+  "requestCallback": "Minta callback",
+  "autoreply": "Teks balasan otomatis",
+  "expectedReply": "Perkiraan waktu balas (menit)",
+  "minutesInvalid": "Masukkan angka 1-480",
+  "save": "Simpan",
+  "saved": "Tersimpan",
+  "unsavedTitle": "Buang perubahan?",
+  "unsavedBody": "Ada perubahan yang belum disimpan.",
+  "stay": "Tetap di sini",
+  "discard": "Buang",
+  "createBusinessButton": "Buat usaha",
+  "createBusinessFailed": "Gagal membuat usaha: {detail}",
+  "@createBusinessFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxTitle": "Inbox",
+  "emptyInbox": "Belum ada percakapan.",
+  "visitorFallback": "Pengunjung",
+  "unansweredMark": "Belum dibalas",
+  "typingNow": "sedang menulis…",
+  "emptyThread": "Belum ada pesan.",
+  "messageHint": "Tulis balasan…",
+  "sendFailed": "Gagal mengirim. Coba lagi.",
+  "markResolved": "Tandai selesai",
+  "resolvedDone": "Percakapan ditandai selesai",
+  "closedNotice": "Percakapan ini sudah selesai.",
+  "blockVisitor": "Blokir pengunjung",
+  "blockedDone": "Pengunjung diblokir",
+  "reportSpam": "Lapor spam",
+  "reportNoteHint": "Catatan (opsional)",
+  "reportedDone": "Laporan terkirim. Terima kasih.",
+  "autoReplyMark": "Balasan otomatis",
+  "healthTitle": "Kesehatan Notifikasi",
+  "stateOk": "Beres",
+  "stateProblem": "Perlu diperbaiki",
+  "stateUnknown": "Belum diketahui",
+  "healthPermission": "Izin notifikasi",
+  "healthBattery": "Pengecualian pengoptimalan baterai",
+  "healthAlarm": "Alarm tepat & layar penuh",
+  "healthToken": "Token FCM terdaftar",
+  "lastPushAt": "Kirim push terakhir: {when}",
+  "@lastPushAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPushNever": "Belum ada push yang berhasil terkirim",
+  "requestPermission": "Minta izin notifikasi",
+  "healthTestPush": "Kirim test push",
+  "testPushSent": "Test push terkirim. Cek notifikasimu.",
+  "testPushFailed": "Test push gagal dikirim",
+  "healthWarning": "Notifikasi bisa terlambat di HP ini, ketuk untuk memperbaiki",
+  "guidanceTitle": "Panduan {brand}",
+  "@guidanceTitle": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "brandOther": "HP lain",
+  "openSettings": "Buka pengaturan HP",
+  "stepsXiaomi": "• Buka app Security → Izin → Autostart, aktifkan untuk Lokalaku.\n• Di Pengaturan baterai (Power keeper), matikan pembatasan untuk Lokalaku.\n• Kunci app di recents agar tidak dibunuh di latar belakang.",
+  "stepsOppo": "• Buka Phone Manager → Izin startup, izinkan Lokalaku.\n• Matikan pengoptimalan baterai agresif untuk Lokalaku.\n• Kunci app di recents.",
+  "stepsVivo": "• Buka Pengaturan → Baterai → High background power consumption, izinkan Lokalaku.\n• Izinkan autostart untuk Lokalaku.\n• Kunci app di recents.",
+  "stepsSamsung": "• Buka Pengaturan → Baterai → Batasi penggunaan latar belakang, keluarkan Lokalaku dari daftar Sleeping apps.\n• Pastikan notifikasi Lokalaku aktif di Pengaturan → Notifikasi.",
+  "stepsOther": "• Buka info app Lokalaku di Pengaturan.\n• Aktifkan semua izin notifikasi.\n• Matikan pengoptimalan baterai untuk Lokalaku.",
+  "photosTitle": "Foto profil",
+  "photosAddCamera": "Kamera",
+  "photosAddGallery": "Galeri",
+  "photosCap": "Maksimal 12 foto. Hapus dulu jika ingin menambah.",
+  "photosCount": "{current}/{max} foto",
+  "photoProcessing": "Memproses…",
+  "photoUploading": "Mengunggah…",
+  "uploadFailed": "Gagal mengunggah",
+  "uploadRetry": "Coba lagi",
+  "uploadCancel": "Batal",
+  "photoAltEdit": "Teks alternatif",
+  "photoAltHint": "Jelaskan foto untuk aksesibilitas",
+  "photoAltSave": "Simpan",
+  "photoSetHero": "Jadikan foto utama",
+  "photoDelete": "Hapus foto",
+  "photoDeleteConfirm": "Hapus foto ini?",
+  "photoDeleted": "Foto dihapus",
+  "photosReorderHint": "Tahan lalu geser untuk mengatur urutan",
+  "@photosCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "generateTitle": "Konten Situs",
+  "generateIntro": "Biarkan AI menulis draf konten situs dari profil usaha Anda. Semua teks bisa Anda sunting sebelum dipublikasikan.",
+  "generateButton": "Buat Draf dengan AI",
+  "genSectionHeadline": "Judul utama",
+  "genSectionAbout": "Tentang usaha",
+  "genSectionServices": "Layanan & produk",
+  "genSectionSeo": "Judul & deskripsi pencarian (SEO)",
+  "genSectionQuickAnswers": "Jawaban cepat",
+  "genServiceName": "Nama layanan",
+  "genServiceDesc": "Deskripsi singkat",
+  "genRegenerate": "Buat ulang bagian ini",
+  "genRegenConfirmTitle": "Timpa suntingan Anda?",
+  "genRegenConfirmBody": "Bagian ini sudah Anda sunting. Membuat ulang akan mengganti teks Anda dengan hasil AI yang baru.",
+  "genRegenConfirmYes": "Ya, buat ulang",
+  "genCancel": "Batal",
+  "genReviewedCheckbox": "Saya sudah memeriksa dan menyetujui semua teks di atas",
+  "genSaveAndPublish": "Simpan & lanjut publikasi",
+  "genErrorCap": "Kuota pembuatan konten harian sudah habis. Coba lagi besok pagi.",
+  "genErrorNotConfigured": "Layanan AI belum aktif. Hubungi dukungan.",
+  "genErrorProvider": "Layanan AI sedang bermasalah. Coba lagi beberapa saat.",
+  "genErrorNetwork": "Koneksi bermasalah. Periksa internet Anda dan coba lagi.",
+  "publishTitle": "Publikasi Situs",
+  "publishStatusPublished": "Situs Anda tayang",
+  "publishStatusDraft": "Situs belum tayang",
+  "publishBuilding": "Situs sedang dibangun… biasanya kurang dari 1 menit.",
+  "publishBuildFailed": "Pembangunan situs gagal. Coba publikasi ulang.",
+  "publishCta": "Publikasikan situs",
+  "publishRepublish": "Publikasi ulang",
+  "publishUnpublish": "Tarik dari tayang",
+  "publishNotBuilt": "Belum ada situs. Buat konten dengan AI dulu, lalu kembali ke sini untuk mempublikasikan.",
+  "publishLinkHint": "Bagikan tautan ini ke pelanggan dan Google.",
+  "publishCopyButton": "Salin tautan",
+  "publishCopied": "Tautan disalin",
+  "publishGuideTitle": "Cara pasang tautan di Google",
+  "publishGuideStep1": "Buka Google Maps, cari nama usaha Anda, lalu ketuk profil usahanya.",
+  "publishGuideStep2": "Di profil usaha, gulir ke bagian \"Situs web\" (atau buka Edit profil → Situs web).",
+  "publishGuideStep3": "Ketuk ikon pensil, tempel tautan situs yang tadi disalin.",
+  "publishGuideStep4": "Jika belum ada kolom situs web, gunakan menu \"Tambahkan situs web\".",
+  "publishGuideStep5": "Simpan. Tautan akan tampil di profil Google usaha Anda.",
+  "publishErrorNotPublishable": "Situs belum bisa dipublikasikan. Lengkapi profil usaha terlebih dahulu.",
+  "publishErrorRpc": "Terjadi kesalahan. Coba lagi.",
+  "insightsTitle": "Wawasan Mingguan",
+  "insightsLoadFailed": "Gagal memuat wawasan.",
+  "insightsVisitors": "Pengunjung",
+  "insightsChats": "Chat dibuka",
+  "insightsFirstReply": "Balas pertama",
+  "insightsUnanswered": "Belum dibalas",
+  "insightsSeconds": "{n} detik",
+  "@insightsSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsMinutes": "{n} menit",
+  "@insightsMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "digestQuiet": "Minggu ini masih sepi. Bagikan tautan situs Anda untuk mulai mendapatkan pengunjung.",
+  "digestUnanswered": "{n} pengunjung mengirim pesan minggu ini dan belum dibalas.",
+  "@digestUnanswered": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "digestMessages": "{n} pesan dari pengunjung minggu ini. Rajin membalas meningkatkan penjualan.",
+  "@digestMessages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "digestVisitors": "{n} orang mengunjungi situs Anda minggu ini.",
+  "@digestVisitors": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsAiTitle": "Saran dari AI",
+  "insightsAiComingSoon": "Nanti: saran otomatis untuk meningkatkan penjualan. Sedang disiapkan.",
+  "settingsTitle": "Pengaturan",
+  "settingsAutoReplyTitle": "Balasan otomatis",
+  "settingsQuickRepliesTitle": "Balasan cepat",
+  "settingsQuickReplyAdd": "Tambah balasan cepat",
+  "settingsQuickRepliesEmpty": "Belum ada balasan cepat.",
+  "quickReplyLabel": "Label",
+  "quickReplyBody": "Isi pesan",
+  "settingsBlockedTitle": "Pengunjung diblokir",
+  "settingsBlockedEmpty": "Tidak ada pengunjung yang diblokir.",
+  "settingsUnblock": "Buka blokir",
+  "settingsDeleteTitle": "Hapus usaha",
+  "settingsDeleteSubtitle": "Semua data usaha dihapus permanen.",
+  "settingsDeleteBody": "Menghapus usaha akan menghapus situs, chat, foto, dan semua data usaha secara permanen. Tindakan ini tidak bisa dibatalkan.",
+  "settingsDeleteConfirmTitle": "Yakin ingin menghapus?",
+  "settingsDeleteConfirmBody": "Konfirmasi terakhir: hapus usaha ini beserta seluruh datanya?",
+  "settingsDeleteDone": "Usaha dihapus",
+  "teamTitle": "Tim",
+  "teamAddStaff": "Tambah staf",
+  "inviteCreateTitle": "Tambah staf",
+  "inviteNameLabel": "Nama staf baru",
+  "inviteNameRequired": "Isi nama staf dulu",
+  "inviteCreateButton": "Buat tautan undangan",
+  "inviteLinkTitle": "Undangan dibuat",
+  "inviteLinkExpiry": "Tautan sekali pakai, berlaku 48 jam.",
+  "inviteShare": "Bagikan tautan",
+  "inviteDone": "Selesai",
+  "inviteQrLabel": "Kode QR undangan",
+  "invitePendingTitle": "Undangan tertunda",
+  "inviteExpiresAt": "Kedaluwarsa {when}",
+  "@inviteExpiresAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteRevoke": "Cabut",
+  "inviteRevokeConfirmTitle": "Cabut undangan ini?",
+  "inviteRevokeConfirmBody": "Tautan yang sudah dibagikan tidak bisa dipakai lagi.",
+  "inviteRevokeConfirmButton": "Ya, cabut",
+  "inviteRevokedDone": "Undangan dicabut",
+  "teamMembersTitle": "Anggota",
+  "roleOwner": "Pemilik",
+  "roleStaff": "Staf",
+  "lastActiveAt": "Aktif {when}",
+  "@lastActiveAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastActiveNever": "Belum pernah membalas",
+  "notifHealthOk": "Notifikasi beres",
+  "notifHealthProblem": "Notifikasi bermasalah",
+  "notifHealthUnknown": "Notifikasi belum diketahui",
+  "memberReplies": "{n} balasan (30 hari)",
+  "@memberReplies": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memberMedianFirstReply": "Median balas pertama: {when}",
+  "@memberMedianFirstReply": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemove": "Keluarkan",
+  "memberRemoveConfirmTitle": "Keluarkan {name}?",
+  "@memberRemoveConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemoveConfirmBody": "Berlaku langsung: akses, notifikasi, dan sesi {name} ditutup seketika.",
+  "@memberRemoveConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemoveDone": "Anggota dikeluarkan",
+  "memberNoName": "Tanpa nama",
+  "cancel": "Batal",
+  "leaveBusiness": "Tinggalkan usaha",
+  "leaveConfirmTitle": "Tinggalkan usaha ini?",
+  "leaveConfirmBody": "Aksesmu ke inbox dan notifikasi usaha ini langsung berakhir.",
+  "leaveConfirmButton": "Ya, keluar",
+  "leaveDone": "Kamu telah keluar dari usaha ini",
+  "inviteJoinTitle": "Undangan Tim",
+  "inviteJoinBody": "Kamu diundang bergabung ke tim usaha. Masuk dulu untuk melanjutkan.",
+  "inviteJoinSignIn": "Masuk untuk bergabung",
+  "inviteAcceptTitle": "Bergabung ke tim?",
+  "inviteAcceptBody": "Kamu akan bergabung sebagai staf: bisa membalas chat dan menerima notifikasi.",
+  "inviteAcceptButton": "Ya, gabung",
+  "inviteAcceptedDone": "Selamat bergabung!",
+  "inviteAcceptFailed": "Undangan tidak valid, kedaluwarsa, atau sudah dipakai.",
+  "inviteDismiss": "Tutup",
+  "callbacksTitle": "Permintaan callback",
+  "callbacksEmpty": "Tidak ada permintaan callback.",
+  "callbackCall": "Telepon balik",
+  "callbackWhatsapp": "WhatsApp",
+  "callbackMarkDone": "Tandai selesai",
+  "callbackDoneDone": "Callback ditandai selesai",
+  "callbackHandledMark": "Selesai",
+  "whatsappPrefillDefault": "Halo, kami menghubungi Anda terkait permintaan callback yang Anda kirim.",
+  "contactWhatsappLabel": "Nomor WhatsApp",
+  "contactTelLabel": "Nomor telepon",
+  "contactWhatsappEnabled": "Aktifkan WhatsApp",
+  "contactTelEnabled": "Aktifkan tombol telepon",
+  "contactPhoneInvalid": "Gunakan angka, spasi, + atau - (7-20 karakter)",
+  "whatsappDigitsInvalid": "Nomor WhatsApp minimal 8 digit",
+  "whatsappNumberRequired": "Isi nomor WhatsApp dulu sebelum mengaktifkan WhatsApp",
+  "telNumberRequired": "Isi nomor telepon dulu sebelum mengaktifkan tombol telepon",
+  "claimHint": "Sedang dibalas oleh {name}",
+  "@claimHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "handledBy": "Ditangani oleh {name}",
+  "@handledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onDutyReady": "Saya siap menerima panggilan",
+  "onDutyUpdateFailed": "Gagal memperbarui status bertugas. Coba lagi."
+}

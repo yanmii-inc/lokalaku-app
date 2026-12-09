@@ -1,0 +1,107 @@
+---
+// Base layout (TASK-WEB-001): SEO meta, JSON-LD LocalBusiness, semantic shell.
+// Budget: no render-blocking JS, inline critical CSS only (PRD §8.1).
+import type { BusinessData } from '../data/business.ts';
+import { computeOpenStatus } from '../lib/open-status.ts';
+
+interface Props {
+  business: BusinessData;
+}
+
+const { business } = Astro.props;
+const { title, meta_description } = business.seo;
+const canonical = business.site_url;
+
+const hero = business.photos.find((p) => p.is_hero) ?? business.photos[0];
+
+// JSON-LD LocalBusiness (PRD §8.2): hours, geo, address, image.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  name: business.name,
+  description: business.seo.meta_description,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: business.address,
+  },
+  ...(business.contact.tel_number ? { telephone: business.contact.tel_number } : {}),
+  geo: { '@type': 'GeoCoordinates', latitude: business.lat, longitude: business.lng },
+  ...(hero ? { image: `${business.site_url}${hero.src}` } : {}),
+  ...(business.hours.length
+    ? {
+        openingHoursSpecification: business.hours.map((h) => ({
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][h.day],
+          opens: h.open,
+          closes: h.close,
+        })),
+      }
+    : {}),
+  url: canonical,
+};
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={meta_description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={meta_description} />
+    <meta property="og:url" content={canonical} />
+    {hero && <meta property="og:image" content={`${business.site_url}${hero.src}`} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <style is:inline>
+      :root { --ink:#1a1a1a; --bg:#fff; --accent:#0b7a4b; --muted:#666; }
+      * { box-sizing:border-box; margin:0; }
+      body { font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+      main { max-width:640px; margin:0 auto; padding:0 16px 96px; }
+      section { padding:24px 0; }
+      h1 { font-size:1.6rem; line-height:1.25; }
+      h2 { font-size:1.2rem; margin-bottom:8px; }
+      img { max-width:100%; height:auto; border-radius:12px; }
+      .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.85rem; background:#e7f5ee; color:var(--accent); font-weight:600; }
+      .badge.closed { background:#fdeaea; color:#b3261e; }
+      .muted { color:var(--muted); font-size:.9rem; }
+      a, button { min-height:44px; } /* §16 tap targets */
+      footer { padding:24px 0; text-align:center; font-size:.85rem; color:var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <slot />
+      <footer>
+        Dibuat dengan <a href="https://lokalaku.example" rel="noopener">Lokalaku</a> ·
+        <a href="/report" rel="nofollow">Laporkan halaman ini</a>
+      </footer>
+    </main>
+    {
+      business.widget && (
+        <>
+          {/* Chat island bootstrap (TASK-WEB-002): build-time config per PRD §5.1 rule 3;
+              the script is defer + idle-init (§8.1 — never render-blocking). */}
+          <script is:inline define:vars={{ widget: business.widget, businessName: business.name, replyMinutes: business.expected_reply_minutes ?? 60 }}>
+            window.__LOKALAKU__ = {
+              realtime_contract: widget.realtime_contract,
+              site_key: widget.site_key,
+              business_id: widget.business_id,
+              business_name: businessName,
+              api_base: widget.api_base,
+              ws_url: widget.ws_url,
+              anon_key: widget.anon_key,
+              availability: { on_duty: true, away_message: null },
+              status_line: { expected_reply_minutes: replyMinutes, source: "owner_default" },
+              chat: { bubble_delay_ms: 4000, lead_capture_after_minutes: 3 },
+            };
+          </script>
+          <script is:inline src="/widget.js" defer></script>
+        </>
+      )
+    }
+  </body>
+</html>

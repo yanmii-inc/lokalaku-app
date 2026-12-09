@@ -1,0 +1,109 @@
+---
+// Single-page business site (TASK-WEB-001, PRD §8.3 section order).
+// Zero client JS in this task — the widget island mounts later (TASK-WEB-002).
+import Base from '../layouts/Base.astro';
+import { sampleBusiness as business } from '../data/business.ts';
+import { computeOpenStatus } from '../lib/open-status.ts';
+
+const status = computeOpenStatus(business.hours, business.timezone, business.holiday_note);
+const hero = business.photos.find((p) => p.is_hero) ?? business.photos[0];
+
+const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const hoursSorted = [...business.hours].sort((a, b) => a.day - b.day);
+const mapUrl = `https://www.openstreetmap.org/?mlat=${business.lat}&mlon=${business.lng}#map=17/${business.lat}/${business.lng}`;
+---
+
+<Base business={business}>
+  <section id="hero" style="padding-top:16px">
+    {hero && (
+      <img
+        src={hero.src}
+        srcset={hero.srcset}
+        sizes="(max-width: 640px) 100vw, 640px"
+        width={hero.width}
+        height={hero.height}
+        alt={hero.alt}
+        loading="eager"
+        fetchpriority="high"
+      />
+    )}
+    <h1 style="margin-top:12px">{business.name}</h1>
+    <p class="muted">{business.category} · {business.address}</p>
+    <p>
+      <span class={`badge ${status.open ? '' : 'closed'}`}>{status.label}</span>
+      {status.detail && <span class="muted" style="margin-left:8px">{status.detail}</span>}
+    </p>
+    <p style="margin-top:12px">
+      <a href="#kontak" style="color:var(--accent); font-weight:600">Hubungi kami ↓</a>
+    </p>
+  </section>
+
+  <section id="jawaban-cepat">
+    <h2>Jawaban cepat</h2>
+    {business.quick_answers.map((qa) => (
+      <details style="border-bottom:1px solid #eee; padding:8px 0">
+        <summary style="cursor:pointer; font-weight:600">{qa.q}</summary>
+        <p>{qa.a}</p>
+      </details>
+    ))}
+  </section>
+
+  <section id="tentang">
+    <h2>Tentang</h2>
+    <p>{business.about}</p>
+  </section>
+
+  <section id="menu">
+    <h2>Menu &amp; layanan</h2>
+    <ul style="list-style:none; padding:0">
+      {business.services.map((s) => (
+        <li style="padding:10px 0; border-bottom:1px solid #eee">
+          <strong>{s.name}</strong>
+          {s.price_text && <span style="float:right">{s.price_text}</span>}
+          {s.note && <p class="muted">{s.note}</p>}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="galeri">
+    <h2>Galeri</h2>
+    <div style="display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
+      {business.photos.map((p) => (
+        <img
+          src={p.src}
+          srcset={p.srcset}
+          width={p.width}
+          height={p.height}
+          alt={p.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+    </div>
+  </section>
+
+  <section id="jam-lokasi">
+    <h2>Jam buka &amp; lokasi</h2>
+    <table style="width:100%; font-size:.95rem">
+      {hoursSorted.map((h) => (
+        <tr>
+          <td>{dayNames[h.day]}</td>
+          <td style="text-align:right">{h.open.replace(':', '.')} – {h.close.replace(':', '.')}</td>
+        </tr>
+      ))}
+    </table>
+    {business.holiday_note && <p class="muted">{business.holiday_note}</p>}
+    <p style="margin-top:12px">
+      📍 {business.address} · <a href={mapUrl} rel="noopener nofollow" target="_blank">Buka di peta</a>
+    </p>
+  </section>
+
+  <section id="kontak">
+    <h2>Hubungi kami</h2>
+    {business.contact.web_chat && (
+      <p class="muted">Chat: gunakan tombol chat di kanan bawah layar.</p>
+    )}
+    <!-- Call/callback/WhatsApp slots render client-side when the widget mounts (TASK-WEB-002/004) -->
+  </section>
+</Base>

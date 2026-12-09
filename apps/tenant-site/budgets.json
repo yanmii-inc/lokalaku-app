@@ -1,0 +1,16 @@
+[
+  {
+    "path": "/*",
+    "resourceSizes": [
+      { "resourceType": "total", "budget": 150, "note": "transfer excl. images is enforced by assertions below; total includes images so keep it generous" },
+      { "resourceType": "script", "budget": 30 }
+    ],
+    "resourceCounts": [
+      { "resourceType": "script", "budget": 2 }
+    ],
+    "timings": [
+      { "metric": "largest-contentful-paint", "budget": 2500 },
+      { "metric": "cumulative-layout-shift", "budget": 0.1 }
+    ]
+  }
+]

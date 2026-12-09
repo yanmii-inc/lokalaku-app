@@ -1,0 +1,40 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# node
+node_modules/
+dist/
+build/
+coverage/
+.astro/
+public/widget.js
+
+# flutter / android
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+android/local.properties
+android/.gradle/
+android/app/.cxx/
+**/GeneratedPluginRegistrant.java
+*.iml
+.idea/
+
+# generated localizations
+lib/l10n/app_localizations*.dart
+
+# firebase deploy state
+.firebase/
+firebase-debug.log
+
+# misc
+.DS_Store
+*.log
+
+# firebase deploy state
+.firebase/

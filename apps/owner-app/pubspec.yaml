@@ -1,0 +1,37 @@
+name: lokalaku
+description: Lokalaku — AI web presence + chat for Indonesian micro-businesses.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  flutter_riverpod: ^2.5.1
+  firebase_core: ^3.6.0
+  supabase_flutter: ^2.5.0
+  http: ^1.2.0
+  shared_preferences: ^2.3.0
+  flutter_map: ^8.3.2
+  latlong2: ^0.9.1
+  image_picker: ^1.2.0
+  flutter_image_compress: ^2.4.0
+  webview_flutter: ^4.13.0
+  qr_flutter: ^4.1.0
+  share_plus: ^13.3.0
+  app_links: ^7.2.1
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true

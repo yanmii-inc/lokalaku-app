@@ -1,0 +1,92 @@
+# Development setup
+
+This repository is standalone. You do not need the private repository to
+build or test it.
+
+## Requirements
+
+| Tool | Version | For |
+|:---|:---|:---|
+| Node.js | 22 | tenant-site |
+| pnpm | 10 | tenant-site |
+| Flutter | stable, Dart 3.9+ | owner-app |
+| Android SDK | API 21+ | owner-app device build |
+
+## Install and check
+
+```bash
+# Tenant site
+cd apps/tenant-site
+pnpm install --frozen-lockfile
+pnpm test          # vitest behaviour tests + widget size budget
+pnpm lint          # astro check
+pnpm build         # widget bundle + static site
+
+# Owner app
+cd apps/owner-app
+flutter pub get
+flutter analyze --fatal-infos
+flutter test
+```
+
+## Development modes
+
+### 1. Local fixtures
+
+No network access.
+
+- `apps/tenant-site/src/data/business.ts` provides the sample business,
+  including widget settings. Replace the example values with your own.
+- The Flutter app falls back to its fixture config when the config endpoint
+  is not reachable.
+
+### 2. Local mock API
+
+Point the widget or app at a local server:
+
+```bash
+# apps/tenant-site
+WIDGET_API_BASE=http://127.0.0.1:8787/functions/v1 pnpm dev
+```
+
+The mock must answer the documented routes: config, history, message send,
+lead, callback, and event. Keep mock data fictional.
+
+### 3. Hosted sandbox
+
+Use a Lokalaku sandbox project. Put values in a local `.env` file that is
+git-ignored:
+
+```bash
+cp .env.example .env
+```
+
+Fill:
+
+- `LOKALAKU_API_BASE` — sandbox functions base URL.
+- `LOKALAKU_REALTIME_URL` — sandbox WebSocket URL.
+- `LOKALAKU_SITE_KEY` — a demo tenant key.
+- `LOKALAKU_ANON_KEY` — sandbox anonymous key.
+
+Sandbox keys are rate-limited and revocable. Do not commit them.
+
+### 4. Backend development
+
+Working on the hosted service needs the private `lokalaku-services`
+repository. The private backend pins a public contract version. See the
+private repository `README.md`.
+
+## Environment files
+
+`.env.example` lists every variable with a placeholder value. Never put a
+real key, service-role key, token, database password, or private endpoint in
+a tracked file.
+
+## Commit convention
+
+Types: `feat` `fix` `docs` `refactor` `test` `chore` `perf` `ci` `revert`
+`style`. A scope is always required: `web`, `mob`, `docs`, or `workspace`.
+Format: `<type>(<scope>): <subject>`, maximum 72 characters.
+
+`feat`, `fix`, and `perf` commits need a traceability footer, for example
+`Closes: #12` or `See: ADR-002`.

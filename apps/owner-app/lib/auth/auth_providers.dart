@@ -1,0 +1,90 @@
+// Providers wiring auth + memberships to Supabase (TASK-MOB-002). Every
+// dependency sits behind an interface so tests override these providers.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../providers/config_provider.dart';
+import 'auth_controller.dart';
+import 'auth_gateway.dart';
+import 'membership_loader.dart';
+
+/// https origin the magic link redirects back into (the Android app link;
+/// must be allow-listed in Supabase Auth and served with assetlinks.json).
+const String kDefaultAppLinkOrigin = 'https://app.lokalaku.id';
+
+/// Current user id for RLS-pinned writes (messages.sender_user_id must
+/// equal auth.uid() per the BACK-002 insert policy).
+final authUidProvider = Provider<String>((ref) {
+  final user = Supabase.instance.client.auth.currentUser;
+  if (user == null) {
+    throw StateError('authUidProvider read while signed out');
+  }
+  return user.id;
+});
+
+final authGatewayProvider = Provider<AuthGateway>((ref) {
+  return SupabaseAuthGateway(Supabase.instance.client);
+});
+
+final membershipLoaderProvider = Provider<MembershipLoader>((ref) {
+  final client = Supabase.instance.client;
+  return (String userId) async {
+    final rows = await client
+        .from('business_members')
+        .select('business_id, role')
+        .eq('user_id', userId)
+        .eq('status', 'active');
+    return rows
+        .map<BusinessMembership>((r) => BusinessMembership(
+              businessId: r['business_id'] as String,
+              role: r['role'] as String,
+            ))
+        .toList();
+  };
+});
+
+final authControllerProvider = StateNotifierProvider<AuthController, AuthUi>(
+  (ref) {
+    final config = ref.watch(configProvider).value;
+    return AuthController(
+      gateway: ref.watch(authGatewayProvider),
+      redirectOrigin: config?.endpoints.appLinkOrigin ?? kDefaultAppLinkOrigin,
+    );
+  },
+);
+
+class MembershipController extends StateNotifier<MembershipUi> {
+  MembershipController(this._loader) : super(const MembershipsLoading());
+
+  final MembershipLoader _loader;
+  String? _userId;
+
+  Future<void> load(String userId) async {
+    _userId = userId;
+    await _refresh();
+  }
+
+  /// Re-fetch for the last-loaded user (e.g. right after create_business
+  /// so the gate re-routes to home without a restart).
+  Future<void> reload() => _refresh();
+
+  Future<void> _refresh() async {
+    final userId = _userId;
+    if (userId == null) return;
+    try {
+      final items = await _loader(userId);
+      state = items.isEmpty
+          ? const MembershipsNone()
+          : MembershipsReady(items);
+    } catch (_) {
+      // Never dead-end: setup screen offers the next step.
+      state = const MembershipsNone();
+    }
+  }
+}
+
+final membershipControllerProvider =
+    StateNotifierProvider<MembershipController, MembershipUi>(
+  (ref) => MembershipController(ref.watch(membershipLoaderProvider)),
+);
+

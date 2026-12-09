@@ -1,0 +1,7 @@
+# Flutter dart-lint rules (TASK-MOB-001).
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    unawaited_futures: true

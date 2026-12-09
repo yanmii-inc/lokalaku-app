@@ -1,0 +1,98 @@
+# Public repository CI: tenant site, owner app, performance budget.
+# Only the app that changed runs its checks.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            site:
+              - 'apps/tenant-site/**'
+            app:
+              - 'apps/owner-app/**'
+
+  tenant-site:
+    needs: changes
+    if: ${{ needs.changes.outputs.site == 'true' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/tenant-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/tenant-site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm lint
+      - run: pnpm build
+      - run: node scripts/validate-jsonld.mjs
+
+  owner-app:
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/owner-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
+  site-budget:
+    needs: changes
+    if: ${{ needs.changes.outputs.site == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/tenant-site/pnpm-lock.yaml
+      - name: Install site deps
+        working-directory: apps/tenant-site
+        run: pnpm install --frozen-lockfile
+      - name: Build site
+        working-directory: apps/tenant-site
+        run: pnpm build
+      - name: Lighthouse budget
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          uploadArtifacts: false
+          temporaryPublicStorage: false
+          runs: 1
+          urls: |
+            http://localhost:4321/
+          startServerCommand: pnpm preview --host 0.0.0.0 --port 4321
+          startServerReadyPattern: 'Local'
+          budgetPath: apps/tenant-site/budgets.json
+          configPath: apps/tenant-site/lighthouserc.json

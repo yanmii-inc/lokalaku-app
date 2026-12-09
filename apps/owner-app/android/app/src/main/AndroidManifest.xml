@@ -1,0 +1,79 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- TASK-MOB-012 AC3: the on-duty persistent notification runs as a
+         dataSync foreground service (Android 14 requires the typed
+         permission alongside FOREGROUND_SERVICE). POST_NOTIFICATIONS covers
+         the notification itself on 13+. The Kotlin service class arrives
+         with the OPS-004 native bootstrap; the declaration is what a
+         startForeground call validates against. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- TASK-MOB-013 AC1: package visibility for the schemes url_launcher
+         opens — tel: dials via ACTION_DIAL (no CALL permission), wa.me is
+         an https link handled by browsers/WhatsApp. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+    </queries>
+    <application
+        android:label="Lokalaku"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme"/>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Magic-link return (TASK-MOB-002 AC1): https app link. Host must
+                 be allow-listed in Supabase Auth and serve assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="app.lokalaku.id"
+                    android:pathPrefix="/auth"/>
+            </intent-filter>
+            <!-- Staff invite links (TASK-MOB-011 AC2): <origin>/invite?token=…
+                 same verified host, separate path prefix. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="app.lokalaku.id"
+                    android:pathPrefix="/invite"/>
+            </intent-filter>
+        </activity>
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2"/>
+        <!-- On-duty foreground service (TASK-MOB-012 AC3). dataSync type:
+             the member opted in to staying reachable for visitor calls.
+             Implementation (OnDutyService.kt + channel handler) lands with
+             OPS-004's native bootstrap. -->
+        <service
+            android:name=".OnDutyService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"/>
+    </application>
+</manifest>

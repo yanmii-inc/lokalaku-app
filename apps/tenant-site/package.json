@@ -1,0 +1,23 @@
+{
+  "name": "@lokalaku/site-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/build-widget.mjs && astro build",
+    "build:widget": "node scripts/build-widget.mjs",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "lint": "astro check"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/node": "^26.6.3",
+    "astro": "^4.16.19",
+    "esbuild": "^0.24.2",
+    "happy-dom": "^15.11.7",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}

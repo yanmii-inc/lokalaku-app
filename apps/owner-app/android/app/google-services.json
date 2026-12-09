@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "635909236413",
+    "project_id": "lokalaku-1c49e",
+    "storage_bucket": "lokalaku-1c49e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:635909236413:android:92208ff8770d5f48f8f9d4",
+        "android_client_info": {
+          "package_name": "id.lokalaku.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDw-Uq7m6Z5wJLE0WtZU8rSNQ9KxSygQ-4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
