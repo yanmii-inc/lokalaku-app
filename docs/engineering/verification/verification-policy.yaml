@@ -1,0 +1,89 @@
+# Verification policy — required checks by change type and risk.
+#
+# Purpose: proportional verification. Over-verifying is a cost defect;
+# under-verifying is a quality defect. Profiles are referenced by job contracts
+# and by policies/DEFINITION-OF-DONE.md.
+
+version: 1
+updated: 2026-12-08
+
+principles:
+  - "A task is complete only with evidence from executed checks."
+  - "Report failed and skipped checks explicitly; never silently skip."
+  - "Never weaken a gate (delete assertions, skip tests, widen types, suppress lint) to pass."
+  - "Preserve the exit status of piped commands (pipefail or explicit capture)."
+  - "Build success is not behaviour verification."
+
+profiles:
+  none:
+    required: []
+    applies_to: [intake, discovery_internal, discovery_external, reuse_assessment]
+
+  formatting:
+    required: [formatter]
+    also: ["diff contains only mechanical changes"]
+    applies_to: [formatting]
+
+  docs:
+    required: [links_resolve]
+    also: ["claims match code", "no stale references introduced"]
+    applies_to: [docs]
+
+  refactor:
+    required: [formatter, linter, typecheck, targeted_tests]
+    also: ["no behaviour change claimed without tests"]
+    applies_to: [refactor]
+
+  test_only:
+    required: [targeted_tests]
+    also: ["new test fails before the fix, passes after (when fixing behaviour)"]
+    applies_to: [testing]
+
+  feature:
+    required: [typecheck, unit_tests, targeted_tests]
+    also: ["acceptance criteria mapped to checks", "relevant integration tests"]
+    applies_to: [implementation, debugging, dependency_update]
+
+  api:
+    required: [typecheck, contract_tests, compatibility_check, api_docs]
+    applies_to: [implementation, refactor]
+
+  migration:
+    required: [migration_apply, schema_consistency, rollback_path]
+    applies_to: [implementation]
+
+  security:
+    required: [permission_review, security_scan, targeted_tests, typecheck]
+    also: ["no secrets in code, logs, or fixtures"]
+    applies_to: [security_change]
+
+  architecture:
+    required: [adr_written, boundary_check, regression_risks_listed]
+    applies_to: [architecture_decision]
+
+  performance:
+    required: [before_measurement, after_measurement]
+    also: ["same method and inputs for both measurements", "no speedup claimed without a measurement"]
+    applies_to: [performance]
+
+  release:
+    required: [build_artifact, env_config_check, smoke_test, rollback_plan]
+    applies_to: [release]
+
+risk_overrides:
+  high:
+    rule: "Run the union of the change profile and the review requirements; require an independent verification record before delivery."
+  medium:
+    rule: "Run the change profile in full; targeted tests are mandatory."
+  low:
+    rule: "Run the change profile; broad suites may be skipped with a stated reason."
+
+command_sources:
+  - docs/PROJECT-MAP.md          # per-area test/lint commands (authoritative)
+  - package.json scripts
+  - Makefile / task runner
+fallback: "If a required command does not exist, report it as a gap — do not invent one."
+
+reporting:
+  template: templates/verification-report.md
+  required_fields: [profile, changed, ran, skipped, failed, gaps, risks]

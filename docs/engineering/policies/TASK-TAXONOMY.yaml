@@ -1,0 +1,159 @@
+# Engineering task taxonomy.
+#
+# Purpose: classify an incoming request so the workflow can skip stages and the
+# router can assign capability profiles. One request maps to one or more jobs;
+# each job carries exactly one job type from this file.
+#
+# Field meanings:
+#   profile            capability profile from model-routing/policies/task-capabilities.yaml
+#   skippable_stages   workflow stages that may be dropped for this type
+#   required_stages    stages that must always run
+#   default_risk       low | medium | high (raise it, never lower it silently)
+#   verification       verification profile from verification/verification-policy.yaml
+
+version: 1
+updated: 2026-12-08
+
+workflow_stages:
+  - intake
+  - internal_discovery
+  - external_discovery
+  - reuse_assessment
+  - decomposition
+  - assignment
+  - context_preparation
+  - execution
+  - verification
+  - delivery
+  - measurement
+
+job_types:
+  - id: intake
+    description: Clarify requirement, constraints, acceptance criteria.
+    profile: fast
+    default_risk: low
+    required_stages: [intake]
+    skippable_stages: [internal_discovery, external_discovery, reuse_assessment, decomposition, assignment, context_preparation, measurement]
+    verification: none
+
+  - id: discovery_internal
+    description: Find existing project capability, conventions, and reuse candidates.
+    profile: balanced
+    default_risk: low
+    required_stages: [internal_discovery]
+    skippable_stages: [external_discovery, reuse_assessment]
+    verification: none
+
+  - id: discovery_external
+    description: Progressive package/repository/service/spec discovery and shortlist.
+    profile: balanced
+    default_risk: low
+    required_stages: [external_discovery, reuse_assessment]
+    skippable_stages: []
+    verification: none
+
+  - id: reuse_assessment
+    description: Compare direct reuse, integration, adaptation, port, reimplementation, build.
+    profile: reasoning
+    default_risk: medium
+    required_stages: [reuse_assessment]
+    skippable_stages: []
+    verification: none
+
+  - id: architecture_decision
+    description: Choose a structural approach and record the decision (ADR).
+    profile: reasoning
+    default_risk: high
+    required_stages: [reuse_assessment, decomposition, verification, delivery]
+    skippable_stages: [external_discovery]
+    verification: architecture
+
+  - id: implementation
+    description: Write the smallest viable change that satisfies the contract.
+    profile: balanced
+    default_risk: medium
+    required_stages: [execution, verification, delivery]
+    skippable_stages: [external_discovery]
+    verification: feature
+
+  - id: refactor
+    description: Improve structure without changing observable behaviour.
+    profile: balanced
+    default_risk: medium
+    required_stages: [execution, verification, delivery]
+    skippable_stages: [external_discovery, reuse_assessment]
+    verification: refactor
+
+  - id: debugging
+    description: Diagnose and fix a defect; requires a reproduction signal.
+    profile: reasoning
+    default_risk: medium
+    required_stages: [execution, verification, delivery]
+    skippable_stages: [external_discovery, reuse_assessment]
+    verification: feature
+
+  - id: testing
+    description: Add or repair tests for defined behaviour.
+    profile: balanced
+    default_risk: low
+    required_stages: [execution, verification]
+    skippable_stages: [external_discovery, reuse_assessment, decomposition]
+    verification: test_only
+
+  - id: docs
+    description: Documentation, ADRs, task records, changelog entries.
+    profile: fast
+    default_risk: low
+    required_stages: [execution, verification]
+    skippable_stages: [external_discovery, reuse_assessment, decomposition, assignment, context_preparation]
+    verification: docs
+
+  - id: formatting
+    description: Mechanical formatting, import ordering, lint autofix.
+    profile: tools_only
+    default_risk: low
+    required_stages: [execution, verification]
+    skippable_stages: [internal_discovery, external_discovery, reuse_assessment, decomposition, assignment, context_preparation, delivery, measurement]
+    verification: formatting
+
+  - id: dependency_update
+    description: Add, upgrade, or remove a dependency.
+    profile: balanced
+    default_risk: medium
+    required_stages: [reuse_assessment, execution, verification, delivery]
+    skippable_stages: [external_discovery]
+    verification: feature
+
+  - id: security_change
+    description: Auth, permissions, secrets, crypto, or data-protection changes.
+    profile: reasoning
+    default_risk: high
+    required_stages: [reuse_assessment, decomposition, execution, verification, delivery]
+    skippable_stages: [external_discovery]
+    verification: security
+
+  - id: performance
+    description: Measured performance work; requires a before/after measurement.
+    profile: reasoning
+    default_risk: medium
+    required_stages: [execution, verification, delivery]
+    skippable_stages: [external_discovery]
+    verification: performance
+
+  - id: release
+    description: Build, deploy preparation, environment config, smoke test, rollback plan.
+    profile: balanced
+    default_risk: high
+    required_stages: [execution, verification, delivery]
+    skippable_stages: [internal_discovery, reuse_assessment, decomposition]
+    verification: release
+
+classification_rules:
+  - rule: Any request touching auth, permissions, secrets, or user data is security_change even if it also matches implementation.
+    rationale: Risk dominates job type.
+  - rule: A request whose acceptance criteria are unstated and unverifiable is intake first, then reclassify.
+    rationale: Routing an ambiguous request wastes the strongest model on guessing.
+  - rule: A request to "make X faster" without a baseline measurement is performance, and the first job is measurement.
+    rationale: No speedup claim without a measurement.
+  - rule: Mechanical changes that a formatter, codemod, or package manager can perform are formatting, routed to tools_only.
+    rationale: Deterministic work should not consume inference.

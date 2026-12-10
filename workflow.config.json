@@ -1,0 +1,11 @@
+{
+  "name": "Lokalaku",
+  "id": "lokalaku",
+  "description": "Public Lokalaku repository — Astro tenant website template, widget island, and Flutter owner/staff app.",
+  "scopes": [
+    { "name": "web", "path": "apps/tenant-site/", "notes": "Astro tenant website template + widget island" },
+    { "name": "mob", "path": "apps/owner-app/", "notes": "Flutter owner and staff app" },
+    { "name": "docs", "path": "docs/", "notes": "Public docs, ADRs, setup guides" },
+    { "name": "workspace", "path": "root config files", "notes": "Tooling, workspace config" }
+  ]
+}

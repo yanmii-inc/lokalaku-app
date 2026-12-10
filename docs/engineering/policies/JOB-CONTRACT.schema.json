@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/yanmii-inc/workflow-kit/policies/JOB-CONTRACT.schema.json",
+  "title": "Job Contract",
+  "description": "A single unit of engineering work: objective, inputs, dependencies, required capability, output, verification, and escalation bounds. One job contract = one routable assignment.",
+  "type": "object",
+  "required": ["job"],
+  "additionalProperties": false,
+  "properties": {
+    "job": {
+      "type": "object",
+      "required": ["id", "type", "objective"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+          "description": "Stable slug, unique within the plan."
+        },
+        "type": {
+          "type": "string",
+          "description": "Job type id from policies/TASK-TAXONOMY.yaml.",
+          "pattern": "^[a-z][a-z0-9_]{1,40}$"
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 8,
+          "description": "One sentence: what is true when this job is done."
+        },
+        "inputs": {
+          "type": "array",
+          "description": "Files, symbols, docs, or prior decisions the job needs. Anything not listed is out of context.",
+          "items": { "type": "string", "minLength": 1 },
+          "default": []
+        },
+        "dependencies": {
+          "type": "array",
+          "description": "Job ids that must complete first.",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
+          "default": []
+        },
+        "parallelizable": {
+          "type": "boolean",
+          "description": "True when the job has no shared write surface with its siblings.",
+          "default": false
+        },
+        "requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "capability_profile": {
+              "type": "string",
+              "enum": ["fast", "balanced", "reasoning", "specialized", "tools_only"]
+            },
+            "tools": {
+              "type": "array",
+              "description": "Tool capabilities the candidate model must support.",
+              "items": { "type": "string", "minLength": 1 },
+              "default": []
+            },
+            "modalities": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["text", "vision", "audio", "structured_output", "computer_use"] },
+              "default": ["text"]
+            },
+            "min_context_window": {
+              "type": ["integer", "null"],
+              "minimum": 1,
+              "default": null
+            },
+            "risk_level": {
+              "type": "string",
+              "enum": ["low", "medium", "high"]
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "artifacts": {
+              "type": "array",
+              "description": "Expected deliverables, e.g. code_changes, implementation_summary, adr.",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "format": {
+              "type": "string",
+              "description": "Required shape of the output, e.g. unified diff, markdown, yaml."
+            }
+          }
+        },
+        "verification": {
+          "type": "array",
+          "description": "Checks that must run and pass. Empty only when the taxonomy's verification profile is 'none'.",
+          "items": { "type": "string", "minLength": 1 },
+          "default": []
+        },
+        "escalation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "after_failed_attempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5,
+              "default": 2
+            },
+            "fallback_profile": {
+              "type": "string",
+              "enum": ["fast", "balanced", "reasoning", "specialized", "tools_only"]
+            },
+            "stop_and_ask": {
+              "type": "boolean",
+              "description": "When true, the job stops for human direction instead of retrying.",
+              "default": false
+            }
+          }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_tokens": { "type": ["integer", "null"], "minimum": 1, "default": null },
+            "max_cost_usd": { "type": ["number", "null"], "minimum": 0, "default": null },
+            "max_minutes": { "type": ["number", "null"], "minimum": 0, "default": null },
+            "prefer_cheapest": { "type": "boolean", "default": true }
+          }
+        }
+      }
+    }
+  }
+}
