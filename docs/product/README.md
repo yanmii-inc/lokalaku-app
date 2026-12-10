@@ -1,8 +1,16 @@
-# Product documentation
+# 📋 Product Documentation
 
-The product and technical requirements live in [`../../PRD.md`](../../PRD.md).
-It defines the Virtual Walk-in concept, the two consumer entry points, the
-core user journeys, and the requirement IDs (`REQ-*`).
+The product and technical requirements live in [`PRD.md`](../../PRD.md). It defines:
 
-This folder holds public product material only. Commercial plans, pricing
-analysis, and internal operations notes stay in the private repository.
+- The **Virtual Walk-in** concept
+- The two consumer entry points
+- Core user journeys for consumers, owners, and staff
+- Requirement IDs (`REQ-*`)
+
+> [!NOTE]
+> **Public scope only.** This folder holds public product material only. Commercial plans, pricing analysis, and internal operations notes stay in the private repository (`lokalaku-services`).
+
+## Related Docs
+
+- [`PRD.md`](../../PRD.md) — full product & technical requirements
+- [`docs/open-core-strategy.md`](../open-core-strategy.md) — open-source vs. hosted service boundary
