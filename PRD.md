@@ -8,7 +8,7 @@
 | MOB (Flutter app) | REQ-MOB-001…030 | §5.1, §5.7–5.11, §5.13, Appendix A |
 | WEB (Astro site + widget) | REQ-WEB-001…005 | §5.2–5.3, §5.7–5.9 |
 | WRK (VPS worker) | REQ-WRK-001…002 | §5.1, §5.2 |
-| INFRA (VPS, Caddy, coturn, CI) | REQ-INFRA-001…006 | §4, §6.2–6.3, §7.2 |
+| INFRA (VPS, Caddy, coturn, CI, releases) | REQ-INFRA-001…007 | §4, §5.1, §6.2–6.4, §7.2 |
 | ADMIN (dashboard) | REQ-ADMIN-001 | §5.13 |
 | OPS (requester actions) | REQ-OPS-001…010 | §4.2, §7.5, §8, Appendix A |
 
