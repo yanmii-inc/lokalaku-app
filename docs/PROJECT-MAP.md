@@ -1,10 +1,15 @@
-# 🗺️ Lokalaku — Project Map
+# 🗺️ Lokalaku — Project Map (Public Repository)
 
-> **The single place** where project-specific workflow values live: domain codes,
+> **The single place** where public-repository workflow values live: domain codes,
 > commit scopes, paths, requirement prefixes, and test commands.
 > Skills, hooks, and agent rules reference this file instead of hardcoding values.
 >
 > **When you add, rename, or remove an app/package: update this file first.**
+>
+> **Repository boundary:** This repository (`lokalaku`) owns the open client apps,
+> public contracts, and product requirements (`PRD.md`). Hosted backend services,
+> workers, admin dashboard, and operational infrastructure live in the separate
+> private repository (`lokalaku-services`). See [`docs/open-core-strategy.md`](./open-core-strategy.md).
 
 ---
 
@@ -12,12 +17,8 @@
 
 | Code | Path | Task subfolder | REQ prefix |
 |:---|:---|:---|:---|
-| `API` | `apps/api` | `api/` | `REQ-API-` |
-| `INFRA` | `docker/`, `.github/`, `scripts/` | `infra/` | `REQ-INFRA-` |
-
-<!-- PROJECT: add one row per app/package. Code = short uppercase token used in
-     TASK-<CODE>-NNN ids; subfolder = lowercase docs/tasks/ subdirectory;
-     REQ prefix = requirement ID prefix used in PRDs and commit footers. -->
+| `WEB` | `apps/tenant-site/` (Astro site template + widget island; future discovery web surface) | `web/` | `REQ-WEB-` |
+| `MOB` | `apps/owner-app/` (Flutter owner and staff mobile app) | `mob/` | `REQ-MOB-` |
 
 ---
 
@@ -25,13 +26,12 @@
 
 | Scope | Path | Owns |
 |:---|:---|:---|
-| `infra` | `docker/`, `compose.*`, `.github/`, `scripts/` | Build, deploy, CI/CD |
-| `docs` | `docs/` | Documentation |
+| `web` | `apps/tenant-site/` | Astro tenant website template + widget island |
+| `mob` | `apps/owner-app/` | Flutter owner and staff app |
+| `docs` | `docs/`, `PRD.md` | Public documentation, ADRs, product specs |
 | `workspace` | root config files | Tooling, workspace config |
 
-<!-- PROJECT: keep this table in sync with `scope-enum` in `.commitlintrc.json`
-     and the scopes table in docs/COMMIT_CONVENTION.md. The installer
-     regenerates those two from workflow config — this file is the human view. -->
+<!-- Keep in sync with `scope-enum` in `.commitlintrc.json` and `AGENTS.md`. -->
 
 ---
 
@@ -39,16 +39,14 @@
 
 | Area | Test command | Lint/format command |
 |:---|:---|:---|
-| `apps/api` | `go test ./apps/api/...` | `go vet ./apps/api/...` |
-
-<!-- PROJECT: one row per area. Skills (write-task DoD, reconcile test check)
-     and the pre-push hook read from this table. -->
+| `apps/tenant-site` | `cd apps/tenant-site && pnpm test` | `cd apps/tenant-site && pnpm lint && pnpm build` |
+| `apps/owner-app` | `cd apps/owner-app && flutter test` | `cd apps/owner-app && flutter analyze` |
 
 ---
 
 ## Traceability Convention (quick reference)
 
-- Requirement: `REQ-<PREFIX>-NNN` defined in the owning PRD (or `docs/infra/REQUIREMENTS.md`)
-- Decision: `ADR-NNN` in `docs/decisions/`
-- Task: `TASK-<CODE>-NNN` in `docs/tasks/`
+- Requirement: `REQ-<PREFIX>-NNN` defined in [`PRD.md`](../PRD.md)
+- Decision: `ADR-NNN` in `docs/adr/`
+- Task: `TASK-<CODE>-NNN` (tracked in [`docs/tasks/TASK-INDEX.md`](./tasks/TASK-INDEX.md))
 - Commit footers: `Implements: REQ-XX-NNN` · `See: ADR-NNN` · `Closes: #NNN`

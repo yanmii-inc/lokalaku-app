@@ -1,21 +1,23 @@
-# 📋 Lokalaku — Task Index
+# 📋 Lokalaku — Public Client Task Index
 
-> **For agents:** Read this when planning work, decomposing PRD requirements into tasks,  
-> or checking what is already in progress. Use `TASK-TEMPLATE.md` to create new task files.  
-> Run `python3 scripts/gh_create_issues.py` to sync unlinked tasks to GitHub Issues.  
-> **Task Pickup:** When told to pick up or start execution on any task(s), immediately mark the row status to `🔄` and update the task file frontmatter to `status: in-progress`.  
+> **Scope:** Tracks public client-side work (`WEB` and `MOB`) in this repository
+> against [`PRD.md`](../../PRD.md) (v0.6 — Virtual Walk-in platform).  
+> Hosted backend (`BACK`), build workers (`WRK`), infrastructure (`INFRA`),
+> operator dashboard (`ADMIN`), and operations (`OPS`) tasks are tracked in the
+> separate private service repository (`lokalaku-services`). See
+> [`docs/open-core-strategy.md`](../open-core-strategy.md).  
 > **Routing tier:** 5 (task planning and work breakdown).
 
 ---
 
 ## Domain Codes
 
-<!-- PROJECT: keep in sync with docs/PROJECT-MAP.md (that file is the source of truth). -->
+<!-- Keep in sync with docs/PROJECT-MAP.md. -->
 
 | Code | Scope |
 |:---|:---|
-| `API` | `apps/api` |
-| `INFRA` | Docker, CI/CD, deployment |
+| `WEB` | `apps/tenant-site/` — Astro static site template + widget island (and future discovery web surface) |
+| `MOB` | `apps/owner-app/` — Flutter owner and staff app (Android first) |
 
 ## Status Legend
 
@@ -24,7 +26,7 @@
 | 📋 | `todo` | Defined, not started |
 | 🔄 | `in-progress` | Active development |
 | ✅ | `done` | Implemented and verified |
-| ⏸️ | `deferred` | Moved to a later milestone |
+| ⏸️ | `deferred` | Post-MVP roadmap or gated on open decision |
 | ❌ | `cancelled` | No longer needed |
 
 ## Complexity Legend
@@ -38,11 +40,60 @@
 
 ---
 
-# Milestones
+# MVP Milestones (Public Client Work)
 
-<!-- PROJECT: one `## MXXX — <Title>` section per milestone, each with a task
-     table. Row format:
-     | [TASK-<CODE>-NNN](./<subdir>/file.md) | Title | REQ-XX-NNN | 🔴/🟠/🟡 | S/M/L/XL | 📋 | — |
-     Last column = linked GitHub issue (filled by scripts/gh_create_issues.py). -->
+## M001 — Core Loop (Publish Site + Chat + Alerts)
 
-_No milestones yet — create one with the `record-milestone` skill or copy `docs/milestones/MILESTONE-TEMPLATE.md`._
+| Task | Title | REQ | Pri | Cx | Status |
+|:---|:---|:---|:---:|:---:|:---:|
+| `TASK-WEB-001` | Astro template: SEO, JSON-LD, sections, open status, perf budget | REQ-WEB-001 | 🔴 | L | ✅ |
+| `TASK-WEB-002` | Chat widget island: bubble, anonymous session, auto-reply, lead capture | REQ-WEB-002 | 🔴 | L | ✅ |
+| `TASK-MOB-001` | App shell: runtime config fetch, i18n (`id`/`en`), Riverpod, client setup | REQ-MOB-001 | 🔴 | S | ✅ |
+| `TASK-MOB-002` | Auth: email magic link, session persistence, membership bootstrap | REQ-MOB-002 | 🔴 | M | ✅ |
+| `TASK-MOB-003` | Business profile editor: hours, map pin, services, contact toggles | REQ-MOB-003 | 🔴 | L | ✅ |
+| `TASK-MOB-004` | Photo capture, client compression, reorder, hero, alt text | REQ-MOB-004 | 🔴 | M | ✅ |
+| `TASK-MOB-005` | AI content generation + mandatory review screen | REQ-MOB-005 | 🔴 | M | ✅ |
+| `TASK-MOB-006` | Preview WebView, publish, copy-link GBP guide, unpublish | REQ-MOB-006 | 🔴 | M | ✅ |
+| `TASK-MOB-007` | Owner inbox + realtime conversation thread | REQ-MOB-007 | 🔴 | L | ✅ |
+| `TASK-MOB-008` | Notification health check screen + OEM guidance | REQ-MOB-008 | 🔴 | L | ✅ |
+| `TASK-MOB-009` | Weekly insights (light) + digest + settings v1 | REQ-MOB-009 | 🟡 | M | ✅ |
+
+## M002 — Team, Callbacks & MVP Launch Hardening
+
+| Task | Title | REQ | Pri | Cx | Status |
+|:---|:---|:---|:---:|:---:|:---:|
+| `TASK-WEB-004` | Widget: callback request form, WhatsApp/`tel:` links, intent nudges | REQ-WEB-004 | 🔴 | M | ✅ |
+| `TASK-MOB-011` | Team management UI (owner) + staff invite onboarding path | REQ-MOB-011 | 🔴 | L | ✅ |
+| `TASK-MOB-012` | Shared inbox UX: soft claim, sender names, per-person on-duty toggle | REQ-MOB-012 | 🔴 | M | ✅ |
+| `TASK-MOB-013` | Callback inbox + WhatsApp/`tel:` contact settings | REQ-MOB-013 | 🔴 | S | ✅ |
+| `TASK-MOB-014` | Native FCM/OEM plugin wiring, Android OnDuty service, account deletion UI & non-AI Quick Answers edit | REQ-MOB-014 | 🔴 | L | 📋 |
+
+## M003 — Live Voice Calls (Behind Feature Flag + Device Gate)
+
+| Task | Title | REQ | Pri | Cx | Status |
+|:---|:---|:---|:---:|:---:|:---:|
+| `TASK-WEB-005` | Visitor WebRTC audio call UI + automatic callback fallback | REQ-WEB-005 | 🔴 | L | 📋 |
+| `TASK-MOB-021` | Full-screen lock-screen incoming call UI, multi-ring claim, WebRTC audio | REQ-MOB-021 | 🔴 | XL | 📋 |
+
+## M004 — Google Business Profile (Parallel, Behind Approval-Gated Flag)
+
+| Task | Title | REQ | Pri | Cx | Status |
+|:---|:---|:---|:---:|:---:|:---:|
+| `TASK-MOB-030` | Owner GBP UI: OAuth connect, location status, drift prompts, insights, reviews | REQ-MOB-030 | 🟠 | L | 📋 |
+
+---
+
+# Post-MVP Roadmap Milestones (Public Client Work)
+
+## M005 — Consumer Discovery Platform (Post-MVP, Gated on PRD §8 #9)
+
+| Task | Title | REQ | Pri | Cx | Status |
+|:---|:---|:---|:---:|:---:|:---:|
+| `TASK-WEB-010` | Consumer discovery surface: synchronized map/list nearby search & shared business profile | REQ-WEB-010 | 🟠 | XL | ⏸️ |
+
+## M006 — Virtual Queue & Service Orchestration (Post-MVP, Gated on PRD §8 #10)
+
+| Task | Title | REQ | Pri | Cx | Status |
+|:---|:---|:---|:---:|:---:|:---:|
+| `TASK-WEB-015` | Consumer virtual queue join & live wait status UI (Tenant Website + Discovery) | REQ-WEB-015 | 🟡 | M | ⏸️ |
+| `TASK-MOB-040` | Owner/staff live virtual queue management UI | REQ-MOB-040 | 🟡 | M | ⏸️ |
