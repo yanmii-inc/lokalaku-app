@@ -1,0 +1,68 @@
+---
+id: TASK-WEB-017
+title: "Implement tenant-site demo UI slices"
+milestone: M002
+prd_ref: "—"
+app: tenant-site
+status: todo
+priority: medium
+complexity: M
+github_issue: null
+dependencies:
+  - TASK-WEB-006
+  - TASK-WEB-018
+  - TASK-WEB-016
+assigned_to: null
+---
+
+# TASK-WEB-017: Implement tenant-site demo UI slices
+
+> **Milestone:** M002 — Team, Callbacks & MVP Launch Hardening  
+> **PRD Reference:** — (local demo UI implementation; no direct product requirement)  
+> **Design Doc:** `docs/design/demo-ui/tenant-site.md`
+
+---
+
+## Objective
+
+Implement the approved tenant-site demo experience as small, reviewable UI slices backed by deterministic synthetic fixtures.
+
+---
+
+## Context
+
+Build from the reviewed UX/UI design, information architecture, responsive layouts, and screen-to-schema mapping in `TASK-WEB-016`, plus `TASK-WEB-006` demo fixtures. The local demo must remain isolated from normal production behavior and service calls.
+
+---
+
+## Acceptance Criteria
+
+- [ ] AC1: The approved visitor flows, page/widget navigation, information hierarchy, responsive layouts, and chat/callback states are implemented in reviewable slices and use the documented schema-aligned data mapping.
+- [ ] AC2: Layout works at the agreed mobile and desktop sizes, with keyboard-operable controls, visible focus, and accessible names.
+- [ ] AC3: Tests cover the main demo flow and at least one empty/error state, and verify deterministic interactions without production network requests.
+
+---
+
+## Technical Notes
+
+- Follow patterns in: the approved `docs/design/demo-ui/tenant-site.md` UX/UI and screen-to-schema mapping, existing Astro components, widget island, and test setup.
+- Do NOT: change production API contracts, use real customer data, or add deploy configuration.
+- Related files: `apps/tenant-site/` and the reviewed demo design.
+- Run after completing: `cd apps/tenant-site && pnpm test && pnpm lint && pnpm build`.
+
+---
+
+## Out of Scope
+
+- Not responsible for: backend/service changes, deployment work, or redesigning unrelated production pages.
+
+---
+
+## Definition of Done
+
+- [ ] Code written and self-reviewed
+- [ ] Tests added or updated — happy path + at least one error path
+- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [ ] Lint/format command passes
+- [ ] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_

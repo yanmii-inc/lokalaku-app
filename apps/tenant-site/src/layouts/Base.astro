@@ -74,6 +74,15 @@ const jsonLd = {
   </head>
   <body>
     <main>
+      {business.widget?.demo && (
+        <div
+          role="status"
+          data-demo-banner="true"
+          style="margin-top:12px;padding:8px 12px;border-radius:8px;background:#fff4d6;color:#6e4b00;font-size:.85rem;font-weight:600;border:1px solid #f0d58c"
+        >
+          MODE DEMO LOKAL — Data bisnis sintetis; chat &amp; callback berjalan tanpa jaringan.
+        </div>
+      )}
       <slot />
       <footer>
         Dibuat dengan <a href="https://lokalaku.example" rel="noopener">Lokalaku</a> ·
@@ -97,6 +106,7 @@ const jsonLd = {
               availability: { on_duty: true, away_message: null },
               status_line: { expected_reply_minutes: replyMinutes, source: "owner_default" },
               chat: { bubble_delay_ms: 4000, lead_capture_after_minutes: 3 },
+              demo: Boolean(widget.demo),
             };
           </script>
           <script is:inline src="/widget.js" defer></script>

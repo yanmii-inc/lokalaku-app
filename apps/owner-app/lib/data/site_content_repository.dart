@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import 'site_content_models.dart';
 
 abstract class SiteContentRepository {
@@ -31,18 +33,11 @@ class SupabaseSiteContentRepository implements SiteContentRepository {
         body: {'business_id': businessId, 'force': force},
       );
       final raw = res.data;
-      final data = Map<String, dynamic>.from(
-        raw is Map ? raw : <String, dynamic>{},
-      );
-      return SiteContent.fromJson(
-        Map<String, dynamic>.from(data['content'] as Map),
-      );
+      final data = Map<String, dynamic>.from(raw is Map ? raw : <String, dynamic>{});
+      return SiteContent.fromJson(Map<String, dynamic>.from(data['content'] as Map));
     } on FunctionException catch (e) {
       final status = e.status;
-      throw SiteGenException(
-        status == 429 ? 'daily_cap_reached' : 'provider_error',
-        status,
-      );
+      throw SiteGenException(status == 429 ? 'daily_cap_reached' : 'provider_error', status);
     } catch (_) {
       throw SiteGenException('network', 0);
     }
@@ -57,22 +52,22 @@ class SupabaseSiteContentRepository implements SiteContentRepository {
         .limit(1);
     if (rows.isEmpty) return null;
     return SiteContent.fromJson(
-      Map<String, dynamic>.from(
-        ((rows.first as Map)['content_json'] ?? const {}) as Map,
-      ),
+      Map<String, dynamic>.from(((rows.first as Map)['content_json'] ?? const {}) as Map),
     );
   }
 
   @override
   Future<int> saveAndEnqueueBuild(String businessId, SiteContent content) async {
-    final res = await _client.rpc('enqueue_site_build', params: {
-      'p_business_id': businessId,
-      'p_content': content.toJson(),
-    });
+    final res = await _client.rpc(
+      'enqueue_site_build',
+      params: {'p_business_id': businessId, 'p_content': content.toJson()},
+    );
     return (res as num).toInt();
   }
 }
 
-final siteContentRepositoryProvider = Provider<SiteContentRepository>(
-  (ref) => SupabaseSiteContentRepository(Supabase.instance.client),
-);
+final siteContentRepositoryProvider = Provider<SiteContentRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoSiteContentRepository(demo.store);
+  return SupabaseSiteContentRepository(Supabase.instance.client);
+});

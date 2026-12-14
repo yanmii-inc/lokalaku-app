@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'bootstrap.dart';
 import 'config.dart';
+import 'demo/demo_mode.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/config_provider.dart';
 import 'services/invite_link_source.dart';
@@ -35,12 +36,7 @@ Future<void> main() async {
     }
   });
 
-  runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const LokalakuApp(),
-    ),
-  );
+  runApp(UncontrolledProviderScope(container: container, child: const LokalakuApp()));
 }
 
 class LokalakuApp extends ConsumerWidget {
@@ -50,6 +46,7 @@ class LokalakuApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(configProvider).valueOrNull;
     final savedLocale = ref.watch(localeProvider).valueOrNull;
+    final demoSession = ref.watch(demoSessionProvider);
     return MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -62,8 +59,10 @@ class LokalakuApp extends ConsumerWidget {
       locale: savedLocale ?? Locale(config?.defaultLocale ?? 'id'),
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
       // Without config (first run offline) Supabase is uninitialized and
-      // only the boot/retry screen can render.
-      home: supabaseReady ? const AppRoot() : const _BootScreen(),
+      // only the boot/retry screen can render, unless demo mode is active.
+      home: (supabaseReady || demoSession != null)
+          ? AppRoot(key: ValueKey('root-${demoSession?.generation ?? 0}'))
+          : const _BootScreen(),
     );
   }
 }
@@ -85,10 +84,8 @@ class _BootScreen extends ConsumerWidget {
             children: [
               Text(l10n.configLoadFailed),
               const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => ref.invalidate(configProvider),
-                child: Text(l10n.retry),
-              ),
+              TextButton(onPressed: () => ref.invalidate(configProvider), child: Text(l10n.retry)),
+              if (kDemoEntryEnabled) const DemoModeEntryButtons(),
             ],
           ),
         ),

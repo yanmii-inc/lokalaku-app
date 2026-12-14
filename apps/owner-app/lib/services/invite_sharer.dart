@@ -4,6 +4,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
+
 abstract class InviteSharer {
   Future<void> share(String text, {String? subject});
 }
@@ -13,11 +16,13 @@ class SharePlusInviteSharer implements InviteSharer {
 
   @override
   Future<void> share(String text, {String? subject}) {
-    return SharePlus.instance.share(
-      ShareParams(text: text, title: subject),
-    );
+    return SharePlus.instance.share(ShareParams(text: text, title: subject));
   }
 }
 
-final inviteSharerProvider =
-    Provider<InviteSharer>((ref) => const SharePlusInviteSharer());
+final inviteSharerProvider = Provider<InviteSharer>((ref) {
+  if (ref.watch(demoSessionProvider) != null) {
+    return DemoInviteSharer();
+  }
+  return const SharePlusInviteSharer();
+});

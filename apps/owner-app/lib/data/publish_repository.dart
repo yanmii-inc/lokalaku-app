@@ -5,6 +5,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
+
 abstract class PublishRepository {
   /// The business's site row, or null when nothing was built yet.
   Future<SiteState?> load(String businessId);
@@ -17,21 +20,14 @@ abstract class PublishRepository {
 }
 
 class SiteState {
-  const SiteState({
-    required this.version,
-    required this.buildStatus,
-    this.publishedAt,
-    this.url,
-  });
+  const SiteState({required this.version, required this.buildStatus, this.publishedAt, this.url});
 
   factory SiteState.fromRow(Map<String, dynamic> row) => SiteState(
-        version: (row['version'] ?? 0) as int,
-        buildStatus: (row['build_status'] ?? 'queued') as String,
-        publishedAt: row['published_at'] == null
-            ? null
-            : DateTime.parse(row['published_at'] as String),
-        url: row['url'] as String?,
-      );
+    version: (row['version'] ?? 0) as int,
+    buildStatus: (row['build_status'] ?? 'queued') as String,
+    publishedAt: row['published_at'] == null ? null : DateTime.parse(row['published_at'] as String),
+    url: row['url'] as String?,
+  );
 
   final int version;
   final String buildStatus; // queued | building | done | failed
@@ -59,19 +55,17 @@ class SupabasePublishRepository implements PublishRepository {
 
   @override
   Future<void> publish(String businessId) =>
-      _client.rpc('set_site_published', params: {
-        'p_business_id': businessId,
-        'p_published': true,
-      });
+      _client.rpc('set_site_published', params: {'p_business_id': businessId, 'p_published': true});
 
   @override
-  Future<void> unpublish(String businessId) =>
-      _client.rpc('set_site_published', params: {
-        'p_business_id': businessId,
-        'p_published': false,
-      });
+  Future<void> unpublish(String businessId) => _client.rpc(
+    'set_site_published',
+    params: {'p_business_id': businessId, 'p_published': false},
+  );
 }
 
-final publishRepositoryProvider = Provider<PublishRepository>(
-  (ref) => SupabasePublishRepository(Supabase.instance.client),
-);
+final publishRepositoryProvider = Provider<PublishRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoPublishRepository(demo.store);
+  return SupabasePublishRepository(Supabase.instance.client);
+});

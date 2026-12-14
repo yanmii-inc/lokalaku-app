@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-label="Ilustrasi Toko Kopi Contoh (Demo)">
+  <rect width="1200" height="600" fill="#e7f5ee" />
+  <rect x="40" y="40" width="1120" height="520" rx="24" fill="#ffffff" stroke="#0b7a4b" stroke-width="4" />
+  <circle cx="600" cy="240" r="80" fill="#0b7a4b" opacity="0.12" />
+  <text x="600" y="255" text-anchor="middle" font-family="system-ui, sans-serif" font-size="64" font-weight="700" fill="#0b7a4b">DEMO</text>
+  <text x="600" y="360" text-anchor="middle" font-family="system-ui, sans-serif" font-size="36" font-weight="600" fill="#1a1a1a">Toko Kopi Contoh — Data Simulasi Lokal</text>
+  <text x="600" y="410" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#666666">Lokalaku Tenant Site Demo Mode</text>
+</svg>

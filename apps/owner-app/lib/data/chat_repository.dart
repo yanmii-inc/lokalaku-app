@@ -8,6 +8,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import 'chat_models.dart';
 
 /// Domain deltas driving inbox/thread refetches. Payload shapes stay the
@@ -19,11 +21,7 @@ sealed class ChatEvent {
 }
 
 class MessageEvent extends ChatEvent {
-  const MessageEvent({
-    required this.conversationId,
-    required this.messageId,
-    required this.sender,
-  });
+  const MessageEvent({required this.conversationId, required this.messageId, required this.sender});
 
   final String conversationId;
   final String messageId;
@@ -53,10 +51,7 @@ class ConversationEvent extends ChatEvent {
   int get hashCode => conversationId.hashCode;
 }
 
-ChatEvent? chatEventFromRow({
-  required String table,
-  required Map<String, dynamic> newRecord,
-}) {
+ChatEvent? chatEventFromRow({required String table, required Map<String, dynamic> newRecord}) {
   switch (table) {
     case 'messages':
       final conversationId = newRecord['conversation_id'];
@@ -152,10 +147,7 @@ class SupabaseChatRepository implements ChatRepository {
         .eq('business_id', businessId)
         .order('last_message_at', ascending: false, nullsFirst: false)
         .order('created_at', ascending: false);
-    return [
-      for (final r in rows)
-        Conversation.fromDbRow(Map<String, dynamic>.from(r as Map)),
-    ];
+    return [for (final r in rows) Conversation.fromDbRow(Map<String, dynamic>.from(r as Map))];
   }
 
   @override
@@ -168,8 +160,7 @@ class SupabaseChatRepository implements ChatRepository {
         .order('id')
         .limit(500);
     final messages = [
-      for (final r in rows)
-        ChatMessage.fromDbRow(Map<String, dynamic>.from(r as Map)),
+      for (final r in rows) ChatMessage.fromDbRow(Map<String, dynamic>.from(r as Map)),
     ];
     // Created_at then id — never arrival order (contract §7 rule 2).
     messages.sort(ChatMessage.byTime);
@@ -183,10 +174,7 @@ class SupabaseChatRepository implements ChatRepository {
         .select()
         .eq('business_id', businessId)
         .order('sort');
-    return [
-      for (final r in rows)
-        QuickReply.fromDbRow(Map<String, dynamic>.from(r as Map)),
-    ];
+    return [for (final r in rows) QuickReply.fromDbRow(Map<String, dynamic>.from(r as Map))];
   }
 
   @override
@@ -246,38 +234,23 @@ class SupabaseChatRepository implements ChatRepository {
         .eq('conversation_id', conversationId)
         .eq('sender', 'visitor')
         .isFilter('read_at', null);
-    await _client
-        .from('conversations')
-        .update({'unread_owner': false})
-        .eq('id', conversationId);
+    await _client.from('conversations').update({'unread_owner': false}).eq('id', conversationId);
   }
 
   @override
   Future<void> resolveConversation(String conversationId) async {
-    await _client
-        .from('conversations')
-        .update({'status': 'closed'})
-        .eq('id', conversationId);
+    await _client.from('conversations').update({'status': 'closed'}).eq('id', conversationId);
   }
 
   @override
   Future<void> blockVisitor(String visitorId) async {
     // RLS grants exactly the blocked column to members (BACK-002).
-    await _client
-        .from('visitors')
-        .update({'blocked': true})
-        .eq('id', visitorId);
+    await _client.from('visitors').update({'blocked': true}).eq('id', visitorId);
   }
 
   @override
-  Future<void> reportSpam({
-    required String businessId,
-    required String note,
-  }) async {
-    await _client.from('reports').insert({
-      'business_id': businessId,
-      'reporter_note': note,
-    });
+  Future<void> reportSpam({required String businessId, required String note}) async {
+    await _client.from('reports').insert({'business_id': businessId, 'reporter_note': note});
   }
 
   @override
@@ -293,10 +266,7 @@ class SupabaseChatRepository implements ChatRepository {
       value: businessId,
     );
     void forward(PostgresChangePayload payload) {
-      final event = chatEventFromRow(
-        table: payload.table,
-        newRecord: payload.newRecord,
-      );
+      final event = chatEventFromRow(table: payload.table, newRecord: payload.newRecord);
       if (event != null) controller.add(event);
     }
 
@@ -340,8 +310,7 @@ class SupabaseChatRepository implements ChatRepository {
       final typing = <String>{
         for (final state in channel.presenceState())
           for (final presence in state.presences)
-            if (presence.payload['typing'] == true &&
-                presence.payload['visitor_id'] is String)
+            if (presence.payload['typing'] == true && presence.payload['visitor_id'] is String)
               presence.payload['visitor_id'] as String,
       };
       controller.add(typing);
@@ -375,8 +344,7 @@ class SupabaseChatRepository implements ChatRepository {
   // mechanism as visitor typing, different keys.
   final _viewersSubs = <String, StreamController<Map<String, Set<String>>>>{};
   final _viewersChannels = <String, RealtimeChannel>{};
-  final _trackedViews =
-      <String, ({String conversationId, String userId})>{};
+  final _trackedViews = <String, ({String conversationId, String userId})>{};
 
   void _emitViewers(String businessId) {
     final channel = _viewersChannels[businessId];
@@ -400,8 +368,7 @@ class SupabaseChatRepository implements ChatRepository {
     final existing = _viewersSubs[businessId];
     if (existing != null) return existing.stream;
 
-    final controller =
-        StreamController<Map<String, Set<String>>>.broadcast();
+    final controller = StreamController<Map<String, Set<String>>>.broadcast();
     final channel = _client.channel('business-presence:$businessId');
     void onPresence(_) => _emitViewers(businessId);
     channel
@@ -413,10 +380,9 @@ class SupabaseChatRepository implements ChatRepository {
         // Re-apply the tracked view if track came before subscribe.
         final tracked = _trackedViews[businessId];
         if (tracked != null) {
-          unawaited(channel.track({
-            'member_id': tracked.userId,
-            'conversation_id': tracked.conversationId,
-          }));
+          unawaited(
+            channel.track({'member_id': tracked.userId, 'conversation_id': tracked.conversationId}),
+          );
         }
         _emitViewers(businessId);
       });
@@ -431,14 +397,10 @@ class SupabaseChatRepository implements ChatRepository {
     required String conversationId,
     required String userId,
   }) async {
-    _trackedViews[businessId] =
-        (conversationId: conversationId, userId: userId);
+    _trackedViews[businessId] = (conversationId: conversationId, userId: userId);
     final channel = _viewersChannels[businessId];
     if (channel != null) {
-      unawaited(channel.track({
-        'member_id': userId,
-        'conversation_id': conversationId,
-      }));
+      unawaited(channel.track({'member_id': userId, 'conversation_id': conversationId}));
     }
   }
 
@@ -459,27 +421,32 @@ class SupabaseChatRepository implements ChatRepository {
 }
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoChatRepository(demo.store);
   return SupabaseChatRepository(Supabase.instance.client);
 });
 
 /// Realtime deltas for the inbox (single subscription per business,
 /// contract §1). AutoDispose removes the channel when nobody listens.
-final chatChangesProvider = StreamProvider.autoDispose
-    .family<ChatEvent, String>((ref, businessId) {
+final chatChangesProvider = StreamProvider.autoDispose.family<ChatEvent, String>((ref, businessId) {
   final repo = ref.watch(chatRepositoryProvider);
   ref.onDispose(() => repo.disposeChanges(businessId));
   return repo.changes(businessId);
 });
 
-final typingVisitorsProvider = StreamProvider.autoDispose
-    .family<Set<String>, String>((ref, businessId) {
+final typingVisitorsProvider = StreamProvider.autoDispose.family<Set<String>, String>((
+  ref,
+  businessId,
+) {
   final repo = ref.watch(chatRepositoryProvider);
   ref.onDispose(() => repo.disposeTyping(businessId));
   return repo.typing(businessId);
 });
 
-final conversationsProvider = FutureProvider.autoDispose
-    .family<List<Conversation>, String>((ref, businessId) async {
+final conversationsProvider = FutureProvider.autoDispose.family<List<Conversation>, String>((
+  ref,
+  businessId,
+) async {
   // Any delta (new message, flags changed) refetches the list.
   ref.watch(chatChangesProvider(businessId));
   return ref.watch(chatRepositoryProvider).conversations(businessId);
@@ -487,14 +454,18 @@ final conversationsProvider = FutureProvider.autoDispose
 
 typedef ThreadKey = ({String businessId, String conversationId});
 
-final threadProvider = FutureProvider.autoDispose
-    .family<List<ChatMessage>, ThreadKey>((ref, key) async {
+final threadProvider = FutureProvider.autoDispose.family<List<ChatMessage>, ThreadKey>((
+  ref,
+  key,
+) async {
   ref.watch(chatChangesProvider(key.businessId));
   return ref.watch(chatRepositoryProvider).messages(key.conversationId);
 });
 
-final quickRepliesProvider = FutureProvider.autoDispose
-    .family<List<QuickReply>, String>((ref, businessId) {
+final quickRepliesProvider = FutureProvider.autoDispose.family<List<QuickReply>, String>((
+  ref,
+  businessId,
+) {
   return ref.watch(chatRepositoryProvider).quickReplies(businessId);
 });
 
@@ -503,7 +474,7 @@ final quickRepliesProvider = FutureProvider.autoDispose
 /// down when the last thread view closes.
 final conversationViewersProvider = StreamProvider.autoDispose
     .family<Map<String, Set<String>>, String>((ref, businessId) {
-  final repo = ref.watch(chatRepositoryProvider);
-  ref.onDispose(() => repo.disposeViewers(businessId));
-  return repo.conversationViewers(businessId);
-});
+      final repo = ref.watch(chatRepositoryProvider);
+      ref.onDispose(() => repo.disposeViewers(businessId));
+      return repo.conversationViewers(businessId);
+    });

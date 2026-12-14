@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/callback_repository.dart';
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 
 abstract class CallbackLauncher {
   Future<bool> dial(String phone);
@@ -28,10 +30,7 @@ class UrlLauncherCallbackLauncher implements CallbackLauncher {
   }
 
   @override
-  Future<bool> whatsapp({
-    required String phone,
-    required String message,
-  }) {
+  Future<bool> whatsapp({required String phone, required String message}) {
     return launchUrl(
       Uri.https('wa.me', '/${phoneDigits(phone)}', {'text': message}),
       mode: LaunchMode.externalApplication,
@@ -39,6 +38,9 @@ class UrlLauncherCallbackLauncher implements CallbackLauncher {
   }
 }
 
-final callbackLauncherProvider = Provider<CallbackLauncher>(
-  (ref) => const UrlLauncherCallbackLauncher(),
-);
+final callbackLauncherProvider = Provider<CallbackLauncher>((ref) {
+  if (ref.watch(demoSessionProvider) != null) {
+    return DemoCallbackLauncher();
+  }
+  return const UrlLauncherCallbackLauncher();
+});

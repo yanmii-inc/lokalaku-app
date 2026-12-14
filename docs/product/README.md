@@ -13,4 +13,7 @@ The product and technical requirements live in [`PRD.md`](../../PRD.md). It defi
 ## Related Docs
 
 - [`PRD.md`](../../PRD.md) — full product & technical requirements
+- [`domain-model.md`](./domain-model.md) — business concepts, relationships, rules, and open questions derived from the PRD
+- [`information-architecture.md`](./information-architecture.md) — role-based navigation, task flows, and screen responsibilities
+- [`product-design.md`](./product-design.md) — UX/UI principles, visual direction, layouts, and interaction patterns
 - [`docs/open-core-strategy.md`](../open-core-strategy.md) — open-source vs. hosted service boundary

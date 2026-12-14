@@ -14,6 +14,7 @@ import '../auth/auth_providers.dart';
 import '../auth/membership_loader.dart';
 import '../data/notification_repository.dart';
 import '../data/team_repository.dart';
+import '../demo/demo_mode.dart';
 import '../features/generation/generation_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/publish/publish_screen.dart';
@@ -34,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(localeProvider).value;
+    final demoSession = ref.watch(demoSessionProvider);
     final isOwner = active.role == 'owner';
 
     return Scaffold(
@@ -42,9 +44,7 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             onSelected: (code) {
-              ref
-                  .read(localeProvider.notifier)
-                  .set(Locale(code));
+              ref.read(localeProvider.notifier).set(Locale(code));
             },
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'id', child: Text('Bahasa Indonesia')),
@@ -62,134 +62,154 @@ class HomeScreen extends ConsumerWidget {
             },
             itemBuilder: (context) => [
               PopupMenuItem(value: 'logout', child: Text(l10n.signOut)),
-              PopupMenuItem(
-                  value: 'delete_account', child: Text(l10n.deleteAccount)),
+              PopupMenuItem(value: 'delete_account', child: Text(l10n.deleteAccount)),
             ],
           ),
         ],
       ),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(active.businessId),
-            _healthWarning(context, ref, l10n, active.businessId),
-            // TASK-MOB-012 AC3: both roles can be on duty — availability is
-            // per member, the server aggregates it for routing.
-            OnDutyToggle(businessId: active.businessId),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('home-inbox'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => InboxScreen(businessId: active.businessId),
-                ),
-              ),
-              icon: const Icon(Icons.forum_outlined),
-              label: Text(l10n.inboxTitle),
-            ),
-            const SizedBox(height: 16),
-            // Staff land here with the notification health check one tap
-            // away (§6.1: invite acceptance lands on inbox + health check).
-            if (!isOwner)
-              FilledButton.icon(
-                key: const Key('home-health'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        NotificationHealthScreen(businessId: active.businessId),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (demoSession != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Card(
+                    key: const Key('demo-banner'),
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'DEMO (${demoSession.role == DemoRole.owner ? 'Owner' : 'Staff'})',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          TextButton(
+                            key: const Key('demo-reset'),
+                            onPressed: () => ref.read(demoSessionProvider.notifier).reset(),
+                            child: const Text('Reset Demo'),
+                          ),
+                          TextButton(
+                            key: const Key('demo-exit'),
+                            onPressed: () => ref.read(demoSessionProvider.notifier).exit(),
+                            child: const Text('Exit Demo'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.notifications_active_outlined),
-                label: Text(l10n.healthTitle),
-              ),
-            // AC4: owner-only surfaces are hidden for staff — the server
-            // enforces permissions regardless (§6.12).
-            if (isOwner) ...[
-              FilledButton.icon(
-                key: const Key('home-team'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => TeamScreen(businessId: active.businessId),
-                  ),
-                ),
-                icon: const Icon(Icons.group_outlined),
-                label: Text(l10n.teamTitle),
-              ),
+              Text(active.businessId),
+              _healthWarning(context, ref, l10n, active.businessId),
+              // TASK-MOB-012 AC3: both roles can be on duty — availability is
+              // per member, the server aggregates it for routing.
+              OnDutyToggle(businessId: active.businessId),
               const SizedBox(height: 16),
               FilledButton.icon(
-                key: const Key('home-edit-profile'),
+                key: const Key('home-inbox'),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        ProfileEditorScreen(businessId: active.businessId),
-                  ),
+                  MaterialPageRoute(builder: (_) => InboxScreen(businessId: active.businessId)),
                 ),
-                icon: const Icon(Icons.store),
-                label: Text(l10n.profileTitle),
+                icon: const Icon(Icons.forum_outlined),
+                label: Text(l10n.inboxTitle),
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('home-generate'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        GenerationScreen(businessId: active.businessId),
+              // Staff land here with the notification health check one tap
+              // away (§6.1: invite acceptance lands on inbox + health check).
+              if (!isOwner)
+                FilledButton.icon(
+                  key: const Key('home-health'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => NotificationHealthScreen(businessId: active.businessId),
+                    ),
                   ),
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: Text(l10n.healthTitle),
                 ),
-                icon: const Icon(Icons.auto_awesome),
-                label: Text(l10n.generateTitle),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('home-publish'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        PublishScreen(businessId: active.businessId),
+              // AC4: owner-only surfaces are hidden for staff — the server
+              // enforces permissions regardless (§6.12).
+              if (isOwner) ...[
+                FilledButton.icon(
+                  key: const Key('home-team'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => TeamScreen(businessId: active.businessId)),
                   ),
+                  icon: const Icon(Icons.group_outlined),
+                  label: Text(l10n.teamTitle),
                 ),
-                icon: const Icon(Icons.public),
-                label: Text(l10n.publishTitle),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('home-insights'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        InsightsScreen(businessId: active.businessId),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('home-edit-profile'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ProfileEditorScreen(businessId: active.businessId),
+                    ),
                   ),
+                  icon: const Icon(Icons.store),
+                  label: Text(l10n.profileTitle),
                 ),
-                icon: const Icon(Icons.insights_outlined),
-                label: Text(l10n.insightsTitle),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('home-settings'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        SettingsScreen(businessId: active.businessId),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('home-generate'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => GenerationScreen(businessId: active.businessId),
+                    ),
                   ),
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text(l10n.generateTitle),
                 ),
-                icon: const Icon(Icons.settings_outlined),
-                label: Text(l10n.settingsTitle),
-              ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('home-publish'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => PublishScreen(businessId: active.businessId)),
+                  ),
+                  icon: const Icon(Icons.public),
+                  label: Text(l10n.publishTitle),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('home-insights'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => InsightsScreen(businessId: active.businessId),
+                    ),
+                  ),
+                  icon: const Icon(Icons.insights_outlined),
+                  label: Text(l10n.insightsTitle),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  key: const Key('home-settings'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SettingsScreen(businessId: active.businessId),
+                    ),
+                  ),
+                  icon: const Icon(Icons.settings_outlined),
+                  label: Text(l10n.settingsTitle),
+                ),
+              ],
+              // AC5: staff self-leave (§6.12 "a staff member can also leave a
+              // business by themselves"); the server's last-owner guard makes
+              // this a staff-only surface.
+              if (!isOwner) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  key: const Key('home-leave'),
+                  onPressed: () => _confirmLeave(context, ref, l10n),
+                  icon: const Icon(Icons.logout),
+                  label: Text(l10n.leaveBusiness),
+                ),
+              ],
             ],
-            // AC5: staff self-leave (§6.12 "a staff member can also leave a
-            // business by themselves"); the server's last-owner guard makes
-            // this a staff-only surface.
-            if (!isOwner) ...[
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                key: const Key('home-leave'),
-                onPressed: () => _confirmLeave(context, ref, l10n),
-                icon: const Icon(Icons.logout),
-                label: Text(l10n.leaveBusiness),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -198,11 +218,7 @@ class HomeScreen extends ConsumerWidget {
   /// AC5: self-leave with confirmation. After leaving, a staff account has
   /// no membership left — return to sign-in rather than the owner setup
   /// flow (memberships reload drives the gate; empty → sign out).
-  Future<void> _confirmLeave(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-  ) async {
+  Future<void> _confirmLeave(BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -225,9 +241,7 @@ class HomeScreen extends ConsumerWidget {
     );
     if (ok != true) return;
     try {
-      await ref
-          .read(teamRepositoryProvider)
-          .leaveBusiness(active.businessId);
+      await ref.read(teamRepositoryProvider).leaveBusiness(active.businessId);
     } catch (_) {
       // Last-owner guard or network: stay put and say so.
       if (context.mounted) {
@@ -264,8 +278,7 @@ class HomeScreen extends ConsumerWidget {
                 child: InkWell(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          NotificationHealthScreen(businessId: businessId),
+                      builder: (_) => NotificationHealthScreen(businessId: businessId),
                     ),
                   ),
                   child: Padding(
@@ -273,16 +286,15 @@ class HomeScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.notification_important,
-                            color: Theme.of(context).colorScheme.onErrorContainer),
+                        Icon(
+                          Icons.notification_important,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             l10n.healthWarning,
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onErrorContainer),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
                           ),
                         ),
                       ],
@@ -341,9 +353,7 @@ class _OnDutyToggleState extends ConsumerState<OnDutyToggle> {
       final on = await ref.read(myOnDutyProvider(_businessId).future);
       if (!mounted || !on) return;
       final l10n = AppLocalizations.of(context);
-      await ref
-          .read(onDutyServiceMonitorProvider)
-          .start(title: l10n?.onDutyReady ?? 'Lokalaku');
+      await ref.read(onDutyServiceMonitorProvider).start(title: l10n?.onDutyReady ?? 'Lokalaku');
     } catch (_) {
       // The flag is unreachable (offline/signed out) — no notification
       // either; the health screen is the place that surfaces this.

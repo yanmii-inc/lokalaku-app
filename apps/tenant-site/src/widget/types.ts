@@ -27,6 +27,7 @@ export interface WidgetConfig {
   // §8.6 contact options (WEB-004): fetched live from /public/config at
   // init; optional because build-time configs predate it.
   contact?: ContactConfig;
+  demo?: boolean; // opt-in local demo mode (TASK-WEB-006)
 }
 
 /** §8.6 WhatsApp/tel options — always-live via the /public/config overlay. */

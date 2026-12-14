@@ -12,6 +12,7 @@
  */
 
 import { Api } from './api.ts';
+import { createDemoTransport } from './demo.ts';
 import { getSessionId, getVisitorId } from './identity.ts';
 import { solveChallenge } from './pow.ts';
 import { RealtimeClient } from './realtime.ts';
@@ -35,8 +36,9 @@ export interface WidgetDeps {
 
 export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: RealtimeClient } {
   const cfg = deps.cfg;
-  const fetchFn = deps.fetchFn ?? fetch.bind(globalThis);
-  const socketCtor = deps.socketCtor ?? WebSocket;
+  const demoTransport = cfg.demo ? createDemoTransport(cfg) : null;
+  const fetchFn = deps.fetchFn ?? demoTransport?.fetchFn ?? fetch.bind(globalThis);
+  const socketCtor = deps.socketCtor ?? demoTransport?.socketCtor ?? WebSocket;
   const visitorId = getVisitorId();
   const sessionId = getSessionId(cfg.site_key);
   const api = new Api(cfg, fetchFn, visitorId, sessionId);

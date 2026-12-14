@@ -47,6 +47,7 @@ export interface WidgetEndpoints {
   business_id: string; // canonical uuid
   site_key: string; // tenant key for edge functions
   realtime_contract: string; // design/01 §10
+  demo?: boolean; // opt-in local demo mode (TASK-WEB-006)
 }
 
 export interface BusinessData {

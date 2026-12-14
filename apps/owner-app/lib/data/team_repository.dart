@@ -14,6 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/auth_providers.dart';
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import '../providers/config_provider.dart';
 import 'team_models.dart';
 
@@ -47,19 +49,13 @@ abstract class TeamRepository {
 
   /// Owner creates a single-use staff invite; returns the RAW token exactly
   /// once (the server stores only its hash).
-  Future<String> createInvite({
-    required String businessId,
-    required String invitedName,
-  });
+  Future<String> createInvite({required String businessId, required String invitedName});
 
   Future<void> revokeInvite(String inviteId);
 
   /// Owner removes a member. Takes effect immediately server-side: access
   /// revoked, device tokens unregistered, on-duty cleared.
-  Future<void> removeMember({
-    required String businessId,
-    required String userId,
-  });
+  Future<void> removeMember({required String businessId, required String userId});
 
   /// Staff self-leave (AC5). The server refuses when the caller is the last
   /// owner — that path is owner-only in the UI anyway.
@@ -107,8 +103,7 @@ class SupabaseTeamRepository implements TeamRepository {
     String businessId, {
     Duration window = kTeamActivityWindow,
   }) async {
-    final since =
-        DateTime.now().toUtc().subtract(window).toIso8601String();
+    final since = DateTime.now().toUtc().subtract(window).toIso8601String();
 
     // First visitor message per conversation anchors first-reply latency
     // (the same definition metrics_first_reply uses, migration 43).
@@ -120,8 +115,7 @@ class SupabaseTeamRepository implements TeamRepository {
     final firstAt = <String, DateTime>{
       for (final c in convs.cast<Map>())
         if (c['first_message_at'] != null)
-          c['id'] as String: DateTime.parse(c['first_message_at'] as String)
-              .toUtc(),
+          c['id'] as String: DateTime.parse(c['first_message_at'] as String).toUtc(),
     };
 
     final msgs = await _client
@@ -149,23 +143,17 @@ class SupabaseTeamRepository implements TeamRepository {
       final current = seenConversations[conversationId];
       if (current == null) {
         seenConversations[conversationId] = userId;
-        firstReplyLatencies.putIfAbsent(userId, () => []).add(
-              at.difference(firstAt[conversationId]!).inMilliseconds,
-            );
+        firstReplyLatencies
+            .putIfAbsent(userId, () => [])
+            .add(at.difference(firstAt[conversationId]!).inMilliseconds);
       }
     }
 
     return {
-      for (final userId in {
-        ...replies.keys,
-        ...lastActive.keys,
-        ...firstReplyLatencies.keys,
-      })
+      for (final userId in {...replies.keys, ...lastActive.keys, ...firstReplyLatencies.keys})
         userId: MemberActivity(
           repliesSent: replies[userId] ?? 0,
-          medianFirstReplySeconds: _medianSeconds(
-            firstReplyLatencies[userId] ?? const [],
-          ),
+          medianFirstReplySeconds: _medianSeconds(firstReplyLatencies[userId] ?? const []),
           lastActiveAt: lastActive[userId],
         ),
     };
@@ -176,9 +164,7 @@ class SupabaseTeamRepository implements TeamRepository {
     if (milliseconds.isEmpty) return null;
     final sorted = [...milliseconds]..sort();
     final mid = sorted.length ~/ 2;
-    final medianMs = sorted.length.isOdd
-        ? sorted[mid]
-        : (sorted[mid - 1] + sorted[mid]) ~/ 2;
+    final medianMs = sorted.length.isOdd ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) ~/ 2;
     return (medianMs / 1000).round();
   }
 
@@ -197,10 +183,9 @@ class SupabaseTeamRepository implements TeamRepository {
     // one = problem.
     return {
       for (final r in rows.cast<Map>())
-        r['user_id'] as String:
-            r['last_push_ok_at'] == null
-                ? MemberNotificationHealth.problem
-                : MemberNotificationHealth.ok,
+        r['user_id'] as String: r['last_push_ok_at'] == null
+            ? MemberNotificationHealth.problem
+            : MemberNotificationHealth.ok,
     };
   }
 
@@ -224,15 +209,11 @@ class SupabaseTeamRepository implements TeamRepository {
   }
 
   @override
-  Future<String> createInvite({
-    required String businessId,
-    required String invitedName,
-  }) async {
-    final res = await _client.rpc('create_invite', params: {
-      'p_business_id': businessId,
-      'p_role': 'staff',
-      'p_invited_name': invitedName,
-    });
+  Future<String> createInvite({required String businessId, required String invitedName}) async {
+    final res = await _client.rpc(
+      'create_invite',
+      params: {'p_business_id': businessId, 'p_role': 'staff', 'p_invited_name': invitedName},
+    );
     return res as String;
   }
 
@@ -242,14 +223,8 @@ class SupabaseTeamRepository implements TeamRepository {
   }
 
   @override
-  Future<void> removeMember({
-    required String businessId,
-    required String userId,
-  }) async {
-    await _client.rpc('remove_member', params: {
-      'p_business_id': businessId,
-      'p_user_id': userId,
-    });
+  Future<void> removeMember({required String businessId, required String userId}) async {
+    await _client.rpc('remove_member', params: {'p_business_id': businessId, 'p_user_id': userId});
   }
 
   @override
@@ -294,57 +269,58 @@ class SupabaseTeamRepository implements TeamRepository {
 }
 
 final teamRepositoryProvider = Provider<TeamRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) {
+    return DemoTeamRepository(demo.store, currentUserId: demo.userId);
+  }
   return SupabaseTeamRepository(Supabase.instance.client);
 });
 
 /// https origin invite links live on (same app-link origin as magic links;
 /// the /invite path is added to the manifest intent filter).
 final inviteLinkOriginProvider = Provider<String>((ref) {
-  return ref.watch(configProvider).valueOrNull?.endpoints.appLinkOrigin ??
-      kDefaultAppLinkOrigin;
+  return ref.watch(configProvider).valueOrNull?.endpoints.appLinkOrigin ?? kDefaultAppLinkOrigin;
 });
 
 /// The URL encoded by the QR and handed to the share sheet. The staff side
 /// extracts the token from ?token= (services/invite_link_source.dart).
-String buildInviteUrl(String origin, String token) =>
-    '$origin/invite?token=$token';
+String buildInviteUrl(String origin, String token) => '$origin/invite?token=$token';
 
 /// Active roster merged with light activity + notification health.
-final teamMembersProvider = FutureProvider.autoDispose
-    .family<List<TeamMember>, String>((ref, businessId) async {
+final teamMembersProvider = FutureProvider.autoDispose.family<List<TeamMember>, String>((
+  ref,
+  businessId,
+) async {
   final repo = ref.watch(teamRepositoryProvider);
   final members = await repo.members(businessId);
   if (members.isEmpty) return const [];
   final activity = await repo.activity(businessId);
-  final health = await repo.notificationHealth(
-    businessId,
-    members.map((m) => m.userId).toList(),
-  );
+  final health = await repo.notificationHealth(businessId, members.map((m) => m.userId).toList());
   return [
     for (final m in members)
-      m.merge(
-        activity: activity[m.userId],
-        notificationHealth: health[m.userId],
-      ),
+      m.merge(activity: activity[m.userId], notificationHealth: health[m.userId]),
   ];
 });
 
-final pendingInvitesProvider = FutureProvider.autoDispose
-    .family<List<PendingInvite>, String>((ref, businessId) {
+final pendingInvitesProvider = FutureProvider.autoDispose.family<List<PendingInvite>, String>((
+  ref,
+  businessId,
+) {
   return ref.watch(teamRepositoryProvider).pendingInvites(businessId);
 });
 
 /// userId -> display_name for the shared-inbox surfaces (TASK-MOB-012):
 /// claim hint, handled badge, sender labels. Deliberately lighter than
 /// [teamMembersProvider] — no activity or health reads.
-final memberNamesProvider = FutureProvider.autoDispose
-    .family<Map<String, String>, String>((ref, businessId) async {
+final memberNamesProvider = FutureProvider.autoDispose.family<Map<String, String>, String>((
+  ref,
+  businessId,
+) async {
   final members = await ref.watch(teamRepositoryProvider).members(businessId);
   return {for (final m in members) m.userId: m.displayName};
 });
 
 /// The signed-in member's own on-duty flag (TASK-MOB-012 AC3).
-final myOnDutyProvider = FutureProvider.autoDispose
-    .family<bool, String>((ref, businessId) {
+final myOnDutyProvider = FutureProvider.autoDispose.family<bool, String>((ref, businessId) {
   return ref.watch(teamRepositoryProvider).myOnDuty(businessId);
 });

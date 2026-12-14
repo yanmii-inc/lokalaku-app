@@ -3,6 +3,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../bootstrap.dart';
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import '../providers/config_provider.dart';
 import 'auth_controller.dart';
 import 'auth_gateway.dart';
@@ -15,6 +18,8 @@ const String kDefaultAppLinkOrigin = 'https://app.lokalaku.id';
 /// Current user id for RLS-pinned writes (messages.sender_user_id must
 /// equal auth.uid() per the BACK-002 insert policy).
 final authUidProvider = Provider<String>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return demo.userId;
   final user = Supabase.instance.client.auth.currentUser;
   if (user == null) {
     throw StateError('authUidProvider read while signed out');
@@ -23,10 +28,25 @@ final authUidProvider = Provider<String>((ref) {
 });
 
 final authGatewayProvider = Provider<AuthGateway>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) {
+    return DemoAuthGateway(
+      userId: demo.userId,
+      onSignOut: () => ref.read(demoSessionProvider.notifier).exit(),
+    );
+  }
+  if (!supabaseReady) return const NoopAuthGateway();
   return SupabaseAuthGateway(Supabase.instance.client);
 });
 
 final membershipLoaderProvider = Provider<MembershipLoader>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) {
+    return (String userId) async => [
+      BusinessMembership(businessId: 'demo-biz-1', role: demo.role.name),
+    ];
+  }
+  if (!supabaseReady) return (String userId) async => const [];
   final client = Supabase.instance.client;
   return (String userId) async {
     final rows = await client
@@ -35,23 +55,29 @@ final membershipLoaderProvider = Provider<MembershipLoader>((ref) {
         .eq('user_id', userId)
         .eq('status', 'active');
     return rows
-        .map<BusinessMembership>((r) => BusinessMembership(
-              businessId: r['business_id'] as String,
-              role: r['role'] as String,
-            ))
+        .map<BusinessMembership>(
+          (r) =>
+              BusinessMembership(businessId: r['business_id'] as String, role: r['role'] as String),
+        )
         .toList();
   };
 });
 
-final authControllerProvider = StateNotifierProvider<AuthController, AuthUi>(
-  (ref) {
-    final config = ref.watch(configProvider).value;
-    return AuthController(
+final authControllerProvider = StateNotifierProvider<AuthController, AuthUi>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) {
+    return DemoAuthController(
       gateway: ref.watch(authGatewayProvider),
-      redirectOrigin: config?.endpoints.appLinkOrigin ?? kDefaultAppLinkOrigin,
+      redirectOrigin: kDefaultAppLinkOrigin,
+      userId: demo.userId,
     );
-  },
-);
+  }
+  final config = ref.watch(configProvider).valueOrNull;
+  return AuthController(
+    gateway: ref.watch(authGatewayProvider),
+    redirectOrigin: config?.endpoints.appLinkOrigin ?? kDefaultAppLinkOrigin,
+  );
+});
 
 class MembershipController extends StateNotifier<MembershipUi> {
   MembershipController(this._loader) : super(const MembershipsLoading());
@@ -73,9 +99,7 @@ class MembershipController extends StateNotifier<MembershipUi> {
     if (userId == null) return;
     try {
       final items = await _loader(userId);
-      state = items.isEmpty
-          ? const MembershipsNone()
-          : MembershipsReady(items);
+      state = items.isEmpty ? const MembershipsNone() : MembershipsReady(items);
     } catch (_) {
       // Never dead-end: setup screen offers the next step.
       state = const MembershipsNone();
@@ -83,8 +107,6 @@ class MembershipController extends StateNotifier<MembershipUi> {
   }
 }
 
-final membershipControllerProvider =
-    StateNotifierProvider<MembershipController, MembershipUi>(
+final membershipControllerProvider = StateNotifierProvider<MembershipController, MembershipUi>(
   (ref) => MembershipController(ref.watch(membershipLoaderProvider)),
 );
-

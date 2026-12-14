@@ -2,8 +2,10 @@
 // Single-page business site (TASK-WEB-001, PRD §8.3 section order).
 // Zero client JS in this task — the widget island mounts later (TASK-WEB-002).
 import Base from '../layouts/Base.astro';
-import { sampleBusiness as business } from '../data/business.ts';
+import { getBusinessData } from '../data/demo.ts';
 import { computeOpenStatus } from '../lib/open-status.ts';
+
+const business = getBusinessData();
 
 const status = computeOpenStatus(business.hours, business.timezone, business.holiday_note);
 const hero = business.photos.find((p) => p.is_hero) ?? business.photos[0];

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "dev:demo": "LOKALAKU_DEMO=true astro dev",
     "build": "node scripts/build-widget.mjs && astro build",
+    "build:demo": "LOKALAKU_DEMO=true node scripts/build-widget.mjs && LOKALAKU_DEMO=true astro build",
     "build:widget": "node scripts/build-widget.mjs",
     "preview": "astro preview",
     "test": "vitest run",

@@ -10,6 +10,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
+
 import '../auth/auth_providers.dart';
 import 'notification_models.dart';
 
@@ -29,8 +32,7 @@ class UnsupportedNotificationProbe implements NotificationProbe {
 
   @override
   Future<DeviceProbe> probe() async =>
-      const DeviceProbe(
-          supported: false, brand: '', model: '', osVersion: '', platform: '');
+      const DeviceProbe(supported: false, brand: '', model: '', osVersion: '', platform: '');
 
   @override
   Future<bool> requestNotificationPermission() async => false;
@@ -62,11 +64,7 @@ abstract class NotificationRepository {
 
   Future<bool> sendTestPush(String userId);
 
-  Future<void> logAppEvent(
-    String businessId,
-    String type, [
-    Map<String, Object?> props = const {},
-  ]);
+  Future<void> logAppEvent(String businessId, String type, [Map<String, Object?> props = const {}]);
 }
 
 class SupabaseNotificationRepository implements NotificationRepository {
@@ -89,11 +87,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
 
   @override
   Future<bool> hasRegisteredToken(String userId) async {
-    final rows = await _client
-        .from('devices')
-        .select('id')
-        .eq('user_id', userId)
-        .limit(1);
+    final rows = await _client.from('devices').select('id').eq('user_id', userId).limit(1);
     return rows.isNotEmpty;
   }
 
@@ -153,18 +147,24 @@ class SupabaseNotificationRepository implements NotificationRepository {
     String type, [
     Map<String, Object?> props = const {},
   ]) async {
-    await _client.rpc('log_app_event', params: {
-      'p_business_id': businessId,
-      'p_type': type,
-      'p_props': props,
-    });
+    await _client.rpc(
+      'log_app_event',
+      params: {'p_business_id': businessId, 'p_type': type, 'p_props': props},
+    );
   }
 }
 
-final notificationProbeProvider = Provider<NotificationProbe>(
-    (ref) => const UnsupportedNotificationProbe());
+final notificationProbeProvider = Provider<NotificationProbe>((ref) {
+  if (ref.watch(demoSessionProvider) != null) {
+    return DemoNotificationProbe();
+  }
+  return const UnsupportedNotificationProbe();
+});
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
+  if (ref.watch(demoSessionProvider) != null) {
+    return DemoNotificationRepository();
+  }
   return SupabaseNotificationRepository(Supabase.instance.client);
 });
 
@@ -196,8 +196,10 @@ class NotificationBootstrap {
       osVersion: osVersion,
     );
     if (isNew) {
-      await _repo.logAppEvent(businessId, 'token_refreshed',
-          {'platform': platform, 'model': model});
+      await _repo.logAppEvent(businessId, 'token_refreshed', {
+        'platform': platform,
+        'model': model,
+      });
     }
     return isNew;
   }
@@ -206,8 +208,10 @@ class NotificationBootstrap {
 /// Probe + receipt state for the health screen (and the home warning).
 /// Unhealthy sessions log notification_health_failed once (with brand,
 /// §12) — reachability quality is a first-class signal (PRD §1.3).
-final notificationHealthProvider = FutureProvider.autoDispose
-    .family<NotificationHealth, String>((ref, businessId) async {
+final notificationHealthProvider = FutureProvider.autoDispose.family<NotificationHealth, String>((
+  ref,
+  businessId,
+) async {
   final probe = ref.watch(notificationProbeProvider);
   final repo = ref.watch(notificationRepositoryProvider);
   final userId = ref.watch(authUidProvider);
@@ -217,8 +221,12 @@ final notificationHealthProvider = FutureProvider.autoDispose
   if (health.isUnknown) return health;
   if (!health.isHealthy && !ref.read(healthFailureLoggedProvider)) {
     ref.read(healthFailureLoggedProvider.notifier).state = true;
-    unawaited(repo.logAppEvent(businessId, 'notification_health_failed',
-        {'brand': snapshot.oemBrand.name, 'model': snapshot.model}));
+    unawaited(
+      repo.logAppEvent(businessId, 'notification_health_failed', {
+        'brand': snapshot.oemBrand.name,
+        'model': snapshot.model,
+      }),
+    );
   }
   return health;
 });

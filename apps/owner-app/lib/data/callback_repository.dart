@@ -10,6 +10,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import '../services/push_router.dart';
 
 // ===== Phone helpers (shared by the editor validation + wa.me links) =====
@@ -43,19 +45,21 @@ class Callback {
   });
 
   factory Callback.fromDbRow(Map<String, dynamic> row) => Callback(
-        id: row['id'] as String,
-        businessId: row['business_id'] as String,
-        visitorId: row['visitor_id'] as String?,
-        name: (row['name'] ?? '') as String,
-        phone: (row['phone'] ?? '') as String,
-        note: row['note'] as String?,
-        status: (row['status'] ?? 'new') as String,
-        createdAt:
-            row['created_at'] == null ? null : DateTime.parse(row['created_at'] as String).toUtc(),
-        handledAt:
-            row['handled_at'] == null ? null : DateTime.parse(row['handled_at'] as String).toUtc(),
-        handledByUserId: row['handled_by_user_id'] as String?,
-      );
+    id: row['id'] as String,
+    businessId: row['business_id'] as String,
+    visitorId: row['visitor_id'] as String?,
+    name: (row['name'] ?? '') as String,
+    phone: (row['phone'] ?? '') as String,
+    note: row['note'] as String?,
+    status: (row['status'] ?? 'new') as String,
+    createdAt: row['created_at'] == null
+        ? null
+        : DateTime.parse(row['created_at'] as String).toUtc(),
+    handledAt: row['handled_at'] == null
+        ? null
+        : DateTime.parse(row['handled_at'] as String).toUtc(),
+    handledByUserId: row['handled_by_user_id'] as String?,
+  );
 
   final String id;
   final String businessId;
@@ -70,19 +74,18 @@ class Callback {
 
   bool get isNew => status == 'new';
 
-  Callback withHandled({required String userId, required DateTime at}) =>
-      Callback(
-        id: id,
-        businessId: businessId,
-        visitorId: visitorId,
-        name: name,
-        phone: phone,
-        note: note,
-        status: 'handled',
-        createdAt: createdAt,
-        handledAt: at,
-        handledByUserId: userId,
-      );
+  Callback withHandled({required String userId, required DateTime at}) => Callback(
+    id: id,
+    businessId: businessId,
+    visitorId: visitorId,
+    name: name,
+    phone: phone,
+    note: note,
+    status: 'handled',
+    createdAt: createdAt,
+    handledAt: at,
+    handledByUserId: userId,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -99,8 +102,18 @@ class Callback {
       other.handledByUserId == handledByUserId;
 
   @override
-  int get hashCode => Object.hash(id, businessId, visitorId, name, phone, note,
-      status, createdAt, handledAt, handledByUserId);
+  int get hashCode => Object.hash(
+    id,
+    businessId,
+    visitorId,
+    name,
+    phone,
+    note,
+    status,
+    createdAt,
+    handledAt,
+    handledByUserId,
+  );
 }
 
 /// The owner-editable §6.2 contact options: numbers in their own columns
@@ -146,8 +159,8 @@ class ContactSettings {
       other.whatsappPrefill == whatsappPrefill;
 
   @override
-  int get hashCode => Object.hash(
-      whatsapp, contactPhone, whatsappEnabled, telEnabled, whatsappPrefill);
+  int get hashCode =>
+      Object.hash(whatsapp, contactPhone, whatsappEnabled, telEnabled, whatsappPrefill);
 }
 
 // ===== Repository =====
@@ -158,19 +171,13 @@ abstract class CallbackRepository {
 
   /// AC1 "Mark done": status='handled' + handled_at + handled_by_user_id —
   /// exactly the column set migration 53 grants to members.
-  Future<void> markDone({
-    required String callbackId,
-    required String userId,
-  });
+  Future<void> markDone({required String callbackId, required String userId});
 
   Future<ContactSettings> loadContactSettings(String businessId);
 
   /// Numbers go to their columns; toggles merge into settings_json.chat
   /// read-modify-write so sibling namespaces (push, profile) survive.
-  Future<void> saveContactSettings(
-    String businessId,
-    ContactSettings settings,
-  );
+  Future<void> saveContactSettings(String businessId, ContactSettings settings);
 }
 
 class SupabaseCallbackRepository implements CallbackRepository {
@@ -186,22 +193,19 @@ class SupabaseCallbackRepository implements CallbackRepository {
         .eq('business_id', businessId)
         .order('created_at', ascending: false)
         .limit(100);
-    return [
-      for (final r in rows)
-        Callback.fromDbRow(Map<String, dynamic>.from(r as Map)),
-    ];
+    return [for (final r in rows) Callback.fromDbRow(Map<String, dynamic>.from(r as Map))];
   }
 
   @override
-  Future<void> markDone({
-    required String callbackId,
-    required String userId,
-  }) async {
-    await _client.from('callbacks').update({
-      'status': 'handled',
-      'handled_at': DateTime.now().toUtc().toIso8601String(),
-      'handled_by_user_id': userId,
-    }).eq('id', callbackId);
+  Future<void> markDone({required String callbackId, required String userId}) async {
+    await _client
+        .from('callbacks')
+        .update({
+          'status': 'handled',
+          'handled_at': DateTime.now().toUtc().toIso8601String(),
+          'handled_by_user_id': userId,
+        })
+        .eq('id', callbackId);
   }
 
   @override
@@ -215,30 +219,30 @@ class SupabaseCallbackRepository implements CallbackRepository {
   }
 
   @override
-  Future<void> saveContactSettings(
-    String businessId,
-    ContactSettings settings,
-  ) async {
+  Future<void> saveContactSettings(String businessId, ContactSettings settings) async {
     final row = await _client
         .from('businesses')
         .select('settings_json')
         .eq('id', businessId)
         .single();
-    final settingsJson =
-        Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
-    final chat =
-        Map<String, dynamic>.from((settingsJson['chat'] ?? const {}) as Map);
+    final settingsJson = Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
+    final chat = Map<String, dynamic>.from((settingsJson['chat'] ?? const {}) as Map);
     chat['whatsapp_enabled'] = settings.whatsappEnabled;
     chat['tel_enabled'] = settings.telEnabled;
-    await _client.from('businesses').update({
-      'whatsapp': settings.whatsapp,
-      'contact_phone': settings.contactPhone,
-      'settings_json': {...settingsJson, 'chat': chat},
-    }).eq('id', businessId);
+    await _client
+        .from('businesses')
+        .update({
+          'whatsapp': settings.whatsapp,
+          'contact_phone': settings.contactPhone,
+          'settings_json': {...settingsJson, 'chat': chat},
+        })
+        .eq('id', businessId);
   }
 }
 
 final callbackRepositoryProvider = Provider<CallbackRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoCallbackRepository(demo.store);
   return SupabaseCallbackRepository(Supabase.instance.client);
 });
 
@@ -257,8 +261,10 @@ final callbackPushBusProvider = Provider<StreamController<AppPush>>((ref) {
 /// publication, so a member's view stays fresh via (a) callback_* pushes —
 /// each matching push invalidates this provider — (b) pull-to-refresh and
 /// (c) refetch on app resume (InboxScreen's lifecycle observer).
-final callbacksProvider = FutureProvider.autoDispose
-    .family<List<Callback>, String>((ref, businessId) async {
+final callbacksProvider = FutureProvider.autoDispose.family<List<Callback>, String>((
+  ref,
+  businessId,
+) async {
   final bus = ref.watch(callbackPushBusProvider);
   final sub = bus.stream.listen((push) {
     if (push is! CallbackPush) return;
@@ -272,7 +278,9 @@ final callbacksProvider = FutureProvider.autoDispose
 
 /// The owner's contact settings (numbers + toggles + prefill), read once
 /// per business for the callback actions and the profile editor section.
-final contactSettingsProvider = FutureProvider.autoDispose
-    .family<ContactSettings, String>((ref, businessId) {
+final contactSettingsProvider = FutureProvider.autoDispose.family<ContactSettings, String>((
+  ref,
+  businessId,
+) {
   return ref.watch(callbackRepositoryProvider).loadContactSettings(businessId);
 });

@@ -4,6 +4,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import 'profile_models.dart';
 
 abstract class ProfileRepository {
@@ -37,8 +39,7 @@ class SupabaseProfileRepository implements ProfileRepository {
         .select('settings_json')
         .eq('id', businessId)
         .single();
-    final currentSettings =
-        Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
+    final currentSettings = Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
     await _client
         .from('businesses')
         .update(profile.toDbPatch(currentSettings))
@@ -52,12 +53,15 @@ class SupabaseProfileRepository implements ProfileRepository {
   }
 }
 
-final profileRepositoryProvider =
-    Provider<ProfileRepository>((ref) => SupabaseProfileRepository(
-          Supabase.instance.client,
-        ));
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoProfileRepository(demo.store);
+  return SupabaseProfileRepository(Supabase.instance.client);
+});
 
-final profileProvider = FutureProvider.autoDispose
-    .family<BusinessProfile, String>((ref, businessId) {
+final profileProvider = FutureProvider.autoDispose.family<BusinessProfile, String>((
+  ref,
+  businessId,
+) {
   return ref.watch(profileRepositoryProvider).load(businessId);
 });

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_controller.dart';
 import '../auth/auth_providers.dart';
+import '../demo/demo_mode.dart';
 import '../l10n/app_localizations.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -61,9 +62,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             FilledButton(
               onPressed: sending
                   ? null
-                  : () => ref
-                      .read(authControllerProvider.notifier)
-                      .sendMagicLink(_email.text.trim()),
+                  : () =>
+                        ref.read(authControllerProvider.notifier).sendMagicLink(_email.text.trim()),
               child: sending
                   ? const SizedBox(
                       width: 18,
@@ -80,6 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 },
                 child: Text(l10n.useOtherEmail),
               ),
+            if (kDemoEntryEnabled) const DemoModeEntryButtons(),
           ],
         ),
       ),

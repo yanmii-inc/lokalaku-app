@@ -16,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import '../providers/config_provider.dart';
 import 'photo_models.dart';
 
@@ -60,14 +62,10 @@ abstract class PhotoCompressor {
 
 /// §6.3 target box: longest edge exactly [longEdge], aspect preserved,
 /// never upscale (small originals keep their size — the worker does too).
-(int, int) computeTargetDimensions(int width, int height,
-    {int longEdge = kPhotoLongEdge}) {
+(int, int) computeTargetDimensions(int width, int height, {int longEdge = kPhotoLongEdge}) {
   final longest = width > height ? width : height;
   if (longest <= longEdge) return (width, height);
-  return (
-    (width * longEdge / longest).round(),
-    (height * longEdge / longest).round(),
-  );
+  return ((width * longEdge / longest).round(), (height * longEdge / longest).round());
 }
 
 class PluginPhotoCompressor implements PhotoCompressor {
@@ -92,8 +90,7 @@ class PluginPhotoCompressor implements PhotoCompressor {
   }
 
   Future<(int, int)> _dimensions(String path) async {
-    final codec =
-        await ui.instantiateImageCodec(await File(path).readAsBytes());
+    final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
     final frame = await codec.getNextFrame();
     final dims = (frame.image.width, frame.image.height);
     frame.image.dispose();
@@ -107,11 +104,7 @@ class PluginPhotoCompressor implements PhotoCompressor {
 /// A signed upload slot created by the edge function. Valid ~10 minutes;
 /// retry always re-begins rather than reusing a possibly-expired token.
 class PhotoUploadTicket {
-  const PhotoUploadTicket({
-    required this.photoId,
-    required this.storageKey,
-    required this.token,
-  });
+  const PhotoUploadTicket({required this.photoId, required this.storageKey, required this.token});
 
   final String photoId;
   final String storageKey;
@@ -122,8 +115,7 @@ abstract class PhotoRepository {
   Future<List<Photo>> list(String businessId);
 
   /// Creates the `photos` row + signed URL. Throws [PhotoCapReached] at 12.
-  Future<PhotoUploadTicket> beginUpload(
-      {required String businessId, String? altText});
+  Future<PhotoUploadTicket> beginUpload({required String businessId, String? altText});
 
   Future<void> putOriginal(PhotoUploadTicket ticket, Uint8List bytes);
 
@@ -149,19 +141,16 @@ class SupabasePhotoRepository implements PhotoRepository {
 
   @override
   Future<List<Photo>> list(String businessId) async {
-    final rows = await _client
-        .from('photos')
-        .select()
-        .eq('business_id', businessId)
-        .order('sort');
+    final rows = await _client.from('photos').select().eq('business_id', businessId).order('sort');
     return rows.map(Photo.fromMap).toList();
   }
 
   @override
-  Future<PhotoUploadTicket> beginUpload(
-      {required String businessId, String? altText}) async {
-    final res = await _client.functions.invoke('photo-upload',
-        body: {'business_id': businessId, if (altText != null) 'alt_text': altText});
+  Future<PhotoUploadTicket> beginUpload({required String businessId, String? altText}) async {
+    final res = await _client.functions.invoke(
+      'photo-upload',
+      body: {'business_id': businessId, if (altText != null) 'alt_text': altText},
+    );
     final data = Map<String, dynamic>.from(res.data as Map);
     if (data['error'] == 'photo_cap_reached') throw const PhotoCapReached();
     return PhotoUploadTicket(
@@ -172,10 +161,9 @@ class SupabasePhotoRepository implements PhotoRepository {
   }
 
   @override
-  Future<void> putOriginal(PhotoUploadTicket ticket, Uint8List bytes) =>
-      _client.storage
-          .from('photos')
-          .uploadBinaryToSignedUrl(ticket.storageKey, ticket.token, bytes);
+  Future<void> putOriginal(PhotoUploadTicket ticket, Uint8List bytes) => _client.storage
+      .from('photos')
+      .uploadBinaryToSignedUrl(ticket.storageKey, ticket.token, bytes);
 
   @override
   Future<void> cancelUpload(PhotoUploadTicket ticket) async {
@@ -184,9 +172,7 @@ class SupabasePhotoRepository implements PhotoRepository {
 
   @override
   Future<void> setHero(String businessId, String photoId) async {
-    await _client
-        .from('photos')
-        .update({'is_hero': true}).eq('id', photoId);
+    await _client.from('photos').update({'is_hero': true}).eq('id', photoId);
     // Clear the rest; two statements under owner RLS keep this simple.
     await _client
         .from('photos')
@@ -203,9 +189,7 @@ class SupabasePhotoRepository implements PhotoRepository {
   @override
   Future<void> reorder(String businessId, List<String> photoIdsInOrder) async {
     for (var i = 0; i < photoIdsInOrder.length; i++) {
-      await _client
-          .from('photos')
-          .update({'sort': i}).eq('id', photoIdsInOrder[i]);
+      await _client.from('photos').update({'sort': i}).eq('id', photoIdsInOrder[i]);
     }
   }
 
@@ -219,19 +203,24 @@ class SupabasePhotoRepository implements PhotoRepository {
 /// Supabase base URL for public `assets` links (AC5). Comes from the app
 /// config (never hardcoded, §4.3); tests override this provider directly.
 final supabaseUrlProvider = Provider<String>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return 'https://demo.invalid';
   return ref.watch(configProvider).valueOrNull?.supabaseUrl ?? '';
 });
 
-final photoPickerProvider =
-    Provider<PhotoPicker>((ref) => PluginPhotoPicker());
+final photoPickerProvider = Provider<PhotoPicker>((ref) => PluginPhotoPicker());
 
-final photoCompressorProvider =
-    Provider<PhotoCompressor>((ref) => PluginPhotoCompressor());
+final photoCompressorProvider = Provider<PhotoCompressor>((ref) => PluginPhotoCompressor());
 
-final photoRepositoryProvider =
-    Provider<PhotoRepository>((ref) => SupabasePhotoRepository(Supabase.instance.client));
+final photoRepositoryProvider = Provider<PhotoRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoPhotoRepository(demo.store);
+  return SupabasePhotoRepository(Supabase.instance.client);
+});
 
-final photosProvider = FutureProvider.autoDispose
-    .family<List<Photo>, String>((ref, businessId) async {
+final photosProvider = FutureProvider.autoDispose.family<List<Photo>, String>((
+  ref,
+  businessId,
+) async {
   return ref.watch(photoRepositoryProvider).list(businessId);
 });

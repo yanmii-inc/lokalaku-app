@@ -4,6 +4,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
+
 abstract class InsightsRepository {
   Future<WeeklyInsights> load(String businessId);
 }
@@ -19,14 +22,13 @@ class WeeklyInsights {
   });
 
   factory WeeklyInsights.fromJson(Map<String, dynamic> j) => WeeklyInsights(
-        pageViews: (j['page_views'] ?? 0) as int,
-        chatsOpened: (j['chats_opened'] ?? 0) as int,
-        visitorMessages: (j['visitor_messages'] ?? 0) as int,
-        leadsCaptured: (j['leads_captured'] ?? 0) as int,
-        unanswered: (j['unanswered'] ?? 0) as int,
-        avgFirstReplySeconds:
-            ((j['first_reply'] as Map? ?? const {})['avg_seconds'] ?? 0) as int,
-      );
+    pageViews: (j['page_views'] ?? 0) as int,
+    chatsOpened: (j['chats_opened'] ?? 0) as int,
+    visitorMessages: (j['visitor_messages'] ?? 0) as int,
+    leadsCaptured: (j['leads_captured'] ?? 0) as int,
+    unanswered: (j['unanswered'] ?? 0) as int,
+    avgFirstReplySeconds: ((j['first_reply'] as Map? ?? const {})['avg_seconds'] ?? 0) as int,
+  );
 
   final int pageViews;
   final int chatsOpened;
@@ -50,19 +52,22 @@ class SupabaseInsightsRepository implements InsightsRepository {
 
   @override
   Future<WeeklyInsights> load(String businessId) async {
-    final res = await _client
-        .rpc('insights_week', params: {'p_business_id': businessId});
+    final res = await _client.rpc('insights_week', params: {'p_business_id': businessId});
     return WeeklyInsights.fromJson(Map<String, dynamic>.from(res as Map));
   }
 }
 
-final insightsRepositoryProvider = Provider<InsightsRepository>(
-  (ref) => SupabaseInsightsRepository(Supabase.instance.client),
-);
+final insightsRepositoryProvider = Provider<InsightsRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoInsightsRepository(demo.store);
+  return SupabaseInsightsRepository(Supabase.instance.client);
+});
 
 /// Weekly digest provider (autoDispose family).
-final weeklyInsightsProvider = FutureProvider.autoDispose
-    .family<WeeklyInsights, String>((ref, businessId) {
+final weeklyInsightsProvider = FutureProvider.autoDispose.family<WeeklyInsights, String>((
+  ref,
+  businessId,
+) {
   return ref.watch(insightsRepositoryProvider).load(businessId);
 });
 

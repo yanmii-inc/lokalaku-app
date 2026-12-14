@@ -5,6 +5,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
 import 'chat_models.dart';
 
 abstract class SettingsRepository {
@@ -30,33 +32,25 @@ abstract class SettingsRepository {
 }
 
 class AutoReplySettings {
-  const AutoReplySettings({
-    this.autoreplyText = '',
-    this.expectedReplyMinutes = 60,
-  });
+  const AutoReplySettings({this.autoreplyText = '', this.expectedReplyMinutes = 60});
 
-  factory AutoReplySettings.fromProfile(Map<String, dynamic> profile) =>
-      AutoReplySettings(
-        autoreplyText: (profile['autoreply_text'] ?? '') as String,
-        expectedReplyMinutes: (profile['expected_reply_minutes'] ?? 60) as int,
-      );
+  factory AutoReplySettings.fromProfile(Map<String, dynamic> profile) => AutoReplySettings(
+    autoreplyText: (profile['autoreply_text'] ?? '') as String,
+    expectedReplyMinutes: (profile['expected_reply_minutes'] ?? 60) as int,
+  );
 
   final String autoreplyText;
   final int expectedReplyMinutes;
 }
 
 class BlockedVisitor {
-  const BlockedVisitor({
-    required this.id,
-    required this.displayName,
-    required this.blocked,
-  });
+  const BlockedVisitor({required this.id, required this.displayName, required this.blocked});
 
   factory BlockedVisitor.fromRow(Map<String, dynamic> row) => BlockedVisitor(
-        id: row['id'] as String,
-        displayName: (row['display_name'] ?? '') as String,
-        blocked: (row['blocked'] ?? false) as bool,
-      );
+    id: row['id'] as String,
+    displayName: (row['display_name'] ?? '') as String,
+    blocked: (row['blocked'] ?? false) as bool,
+  );
 
   final String id;
   final String displayName;
@@ -75,34 +69,30 @@ class SupabaseSettingsRepository implements SettingsRepository {
         .select('settings_json')
         .eq('id', businessId)
         .single();
-    final settings =
-        Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
+    final settings = Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
     return AutoReplySettings.fromProfile(
       Map<String, dynamic>.from((settings['profile'] ?? const {}) as Map),
     );
   }
 
   @override
-  Future<void> saveAutoReply(
-    String businessId,
-    AutoReplySettings settings,
-  ) async {
+  Future<void> saveAutoReply(String businessId, AutoReplySettings settings) async {
     // Read-modify-write keeps sibling namespaces (push) intact.
     final row = await _client
         .from('businesses')
         .select('settings_json')
         .eq('id', businessId)
         .single();
-    final currentSettings =
-        Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
-    final profile = Map<String, dynamic>.from(
-      (currentSettings['profile'] ?? const {}) as Map,
-    );
+    final currentSettings = Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
+    final profile = Map<String, dynamic>.from((currentSettings['profile'] ?? const {}) as Map);
     profile['autoreply_text'] = settings.autoreplyText;
     profile['expected_reply_minutes'] = settings.expectedReplyMinutes;
-    await _client.from('businesses').update({
-      'settings_json': {...currentSettings, 'profile': profile},
-    }).eq('id', businessId);
+    await _client
+        .from('businesses')
+        .update({
+          'settings_json': {...currentSettings, 'profile': profile},
+        })
+        .eq('id', businessId);
   }
 
   @override
@@ -112,9 +102,7 @@ class SupabaseSettingsRepository implements SettingsRepository {
         .select()
         .eq('business_id', businessId)
         .order('sort');
-    return rows
-        .map((r) => QuickReply.fromDbRow(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return rows.map((r) => QuickReply.fromDbRow(Map<String, dynamic>.from(r as Map))).toList();
   }
 
   @override
@@ -144,9 +132,7 @@ class SupabaseSettingsRepository implements SettingsRepository {
         .eq('business_id', businessId)
         .eq('blocked', true)
         .order('display_name');
-    return rows
-        .map((r) => BlockedVisitor.fromRow(Map<String, dynamic>.from(r as Map)))
-        .toList();
+    return rows.map((r) => BlockedVisitor.fromRow(Map<String, dynamic>.from(r as Map))).toList();
   }
 
   @override
@@ -158,6 +144,8 @@ class SupabaseSettingsRepository implements SettingsRepository {
       _client.from('businesses').delete().eq('id', businessId);
 }
 
-final settingsRepositoryProvider = Provider<SettingsRepository>(
-  (ref) => SupabaseSettingsRepository(Supabase.instance.client),
-);
+final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return DemoSettingsRepository(demo.store);
+  return SupabaseSettingsRepository(Supabase.instance.client);
+});

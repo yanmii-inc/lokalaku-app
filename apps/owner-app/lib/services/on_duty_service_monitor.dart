@@ -13,6 +13,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../demo/demo_mode.dart';
+import '../demo/demo_repositories.dart';
+
 abstract class OnDutyServiceMonitor {
   /// Shows the persistent notification (starts the foreground service).
   Future<void> start({required String title});
@@ -29,10 +32,7 @@ class MethodChannelOnDutyServiceMonitor implements OnDutyServiceMonitor {
   @override
   Future<void> start({required String title}) async {
     try {
-      await _channel.invokeMethod<void>(
-        'start',
-        {'title': title, 'type': 'dataSync'},
-      );
+      await _channel.invokeMethod<void>('start', {'title': title, 'type': 'dataSync'});
     } on PlatformException {
       // Native side present but refused (e.g. permission) — the duty state
       // is server-side and unaffected; the health screen is the place that
@@ -54,6 +54,9 @@ class MethodChannelOnDutyServiceMonitor implements OnDutyServiceMonitor {
   }
 }
 
-final onDutyServiceMonitorProvider = Provider<OnDutyServiceMonitor>(
-  (ref) => const MethodChannelOnDutyServiceMonitor(),
-);
+final onDutyServiceMonitorProvider = Provider<OnDutyServiceMonitor>((ref) {
+  if (ref.watch(demoSessionProvider) != null) {
+    return DemoOnDutyServiceMonitor();
+  }
+  return const MethodChannelOnDutyServiceMonitor();
+});
