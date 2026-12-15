@@ -8,6 +8,7 @@ import type { ChatMessage, ContactConfig, PendingMessage, StatusLine } from './t
 
 export interface UIHandlers {
   onBubbleClick: () => void;
+  onClose: () => void;
   onSend: (body: string) => void;
   onTypingInput: () => void;
   onLeadSubmit: (name: string, whatsapp: string) => void;
@@ -56,7 +57,7 @@ export function createUI(handlers: UIHandlers): WidgetUI {
       .lk-panel.visible { display: flex; }
       .lk-head { background: #0E5244; color: #FFFFFF; padding: 10px 14px; }
       .lk-head strong { font-size: 1rem; }
-      .lk-close { float: right; background: none; border: 0; color: #FFFFFF; font-size: 18px; cursor: pointer; min-width: 44px; min-height: 28px; }
+      .lk-close { float: right; background: none; border: 0; color: #FFFFFF; font-size: 18px; cursor: pointer; min-width: 44px; min-height: 44px; }
       .lk-status { font-size: .8rem; opacity: .92; }
       .lk-msgs { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; background: #ECEEEC; }
       .lk-msg { max-width: 85%; padding: 7px 10px; border-radius: 6px; background: #F2F4F1; color: #191C1B; overflow-wrap: break-word; }
@@ -87,7 +88,7 @@ export function createUI(handlers: UIHandlers): WidgetUI {
       .lk-cb button { min-height: 40px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 4px; background: #0E5244; color: #FFFFFF; cursor: pointer; }
     </style>
     <button class="lk-bubble" aria-label="Buka chat">💬</button>
-    <section class="lk-panel" role="dialog" aria-label="Chat" hidden>
+    <section class="lk-panel" role="dialog" aria-modal="true" aria-label="Chat" hidden>
       <header class="lk-head">
         <button class="lk-close" aria-label="Tutup chat">✕</button>
         <strong class="lk-title"></strong>
@@ -98,9 +99,9 @@ export function createUI(handlers: UIHandlers): WidgetUI {
         <a class="lk-tel" hidden>Telepon</a>
         <button type="button" class="lk-cb-open">Minta dihubungi</button>
       </div>
-      <div class="lk-msgs" aria-live="polite"></div>
-      <div class="lk-typing"></div>
-      <div class="lk-notice"></div>
+      <div class="lk-msgs" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div class="lk-typing" role="status" aria-live="polite"></div>
+      <div class="lk-notice" role="alert"></div>
       <form class="lk-form">
         <input class="lk-input" placeholder="Tulis pesan…" aria-label="Pesan" maxlength="2000" autocomplete="off" />
         <button type="submit" aria-label="Kirim pesan">➤</button>
@@ -121,7 +122,7 @@ export function createUI(handlers: UIHandlers): WidgetUI {
           <input class="lk-cb-note" placeholder="Catatan (opsional)" aria-label="Catatan" maxlength="500" />
           <button type="submit">Kirim permintaan</button>
         </form>
-        <p class="lk-cb-done" hidden>Terima kasih! Permintaanmu sudah masuk — kami akan menghubungi kamu.</p>
+        <p class="lk-cb-done" role="status" hidden>Terima kasih! Permintaanmu sudah masuk — kami akan menghubungi kamu.</p>
       </div>
     </section>`;
   document.body.append(root);
@@ -136,7 +137,15 @@ export function createUI(handlers: UIHandlers): WidgetUI {
   const lead = $('.lk-lead');
 
   bubble.addEventListener('click', handlers.onBubbleClick);
-  $('.lk-close').addEventListener('click', () => handlers.onBubbleClick());
+  $('.lk-close').addEventListener('click', handlers.onClose);
+  panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      handlers.onClose();
+    } else if (e.key === 'Tab') {
+      trapTab(panel, e);
+    }
+  });
   $('.lk-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const body = input.value.trim();
@@ -252,6 +261,29 @@ export function createUI(handlers: UIHandlers): WidgetUI {
     },
   };
   return ui;
+}
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
+
+function trapTab(container: HTMLElement, e: KeyboardEvent): void {
+  const items = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => !el.closest('[hidden]') && (el.offsetParent !== null || el === document.activeElement),
+  );
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!container.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
 }
 
 function escapeHtml(s: string): string {

@@ -31,6 +31,12 @@
   display: none !important;
 }
 
+/* One visible focus ring for every keyboard control. */
+:focus-visible {
+  outline: 2px solid #0E5244;
+  outline-offset: 2px;
+}
+
 @keyframes typingBounce {
   0%,
   60%,
@@ -102,5 +108,11 @@
   }
   .popup-btn.popup-popping {
     animation: none;
+  }
+  .typing-dot-1,
+  .typing-dot-2,
+  .typing-dot-3 {
+    animation: none;
+    opacity: 0.6;
   }
 }

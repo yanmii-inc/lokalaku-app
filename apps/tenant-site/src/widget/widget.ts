@@ -73,6 +73,7 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
     deps.ui ??
     createUI({
       onBubbleClick: togglePanel,
+      onClose: closePanel,
       onSend: send,
       onTypingInput: () => visitorTyping(true),
       onLeadSubmit: submitLead,
@@ -341,10 +342,14 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
 
   // ===== Panel open/close: the visitor opens it, never the site (§8.5) =====
   let everOpened = false;
+  function closePanel(): void {
+    ui.close();
+    ui.bubble.classList.add('visible');
+    ui.bubble.focus();
+  }
   function togglePanel(): void {
     if (ui.isOpen()) {
-      ui.close();
-      ui.bubble.classList.add('visible');
+      closePanel();
     } else {
       ui.open();
       ui.hideBubble();

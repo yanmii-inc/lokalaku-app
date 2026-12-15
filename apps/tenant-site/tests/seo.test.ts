@@ -67,6 +67,44 @@ describe('structure & prototype layout', () => {
   });
 });
 
+describe('accessibility (TASK-WEB-017 S4)', () => {
+  it('has a skip link and a labelled main landmark', () => {
+    const html = indexHtml();
+    expect(html).toContain('href="#main-content"');
+    expect(html).toContain('Skip to content');
+    expect(html).toContain('id="main-content"');
+  });
+
+  it('marks the chat drawer and lightbox as dialogs and labels inputs', () => {
+    const html = indexHtml();
+    expect(html).toMatch(/id="chat-drawer"[^>]*role="dialog"[^>]*aria-modal="true"/);
+    expect(html).toMatch(/id="lightbox-modal"[^>]*role="dialog"[^>]*aria-modal="true"/);
+    expect(html).toContain('aria-label="Message"');
+    expect(html).toContain('aria-label="Write a comment for update 1"');
+    expect(html).toContain('aria-label="Write a comment for update 2"');
+    expect(html).toContain('aria-label="Write a comment for update 3"');
+    expect(html).toContain('role="log"');
+  });
+
+  it('exposes expanded state for gallery and comment toggles', () => {
+    const html = indexHtml();
+    expect(html).toMatch(/id="btn-toggle-gallery"[^>]*aria-expanded="false"[^>]*aria-controls="gallery-grid"/);
+    expect(html).toContain('aria-controls="comment-1"');
+    expect(html).toContain('aria-controls="comment-2"');
+    expect(html).toContain('aria-controls="comment-3"');
+  });
+
+  it('ships a visible focus ring and reduced-motion rules', () => {
+    const dir = path.join(dist, '_astro');
+    const css = readdirSync(dir)
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => readFileSync(path.join(dir, f), 'utf8'))
+      .join('\n');
+    expect(css).toContain(':focus-visible');
+    expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+  });
+});
+
 describe('local assets (no remote CDN, fonts, or icon font)', () => {
   const builtCss = () => {
     const dir = path.join(dist, '_astro');

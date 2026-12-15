@@ -49,13 +49,20 @@ const galleryImages = [
 
 <Base business={business}>
   <div class="min-h-screen flex flex-col">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:px-gutter-md focus:py-gutter-sm focus:rounded-full focus:bg-light-primary focus:text-light-on-primary font-label text-label-md"
+    >
+      Skip to content
+    </a>
+
     <!-- Minimal Editorial Header -->
     <header class="sticky top-0 z-30 bg-light-surface/95 border-b border-light-outline-variant/50">
       <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-sm">
           <img
             src={logoUrl}
-            alt="The Cave Coffee and Bakery emblem"
+            alt=""
             class="w-8 h-8 rounded-full object-cover border border-light-outline-variant"
           />
           <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">
@@ -116,6 +123,8 @@ const galleryImages = [
             data-component-variant="with-icon"
             type="button"
             onclick="openChatDrawer()"
+            aria-controls="chat-drawer"
+            aria-haspopup="dialog"
             class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change"
           >
             <Icon name="chat" class="text-[16px]" />
@@ -125,7 +134,7 @@ const galleryImages = [
       </div>
     </header>
 
-    <main class="flex-1">
+    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
       <!-- Full-Bleed Architectural Hero with Parallax & Static Map Fallback -->
       <section id="hero" class="relative w-full">
         <div class="relative w-full h-[420px] md:h-[480px] overflow-hidden bg-light-surface-container-high border-b border-light-outline-variant/60">
@@ -180,11 +189,9 @@ const galleryImages = [
               data-component-id="avatar-image"
               data-component-type="avatar"
               data-component-variant="image"
-              role="img"
-              aria-label="The Cave Coffee and Bakery circular logo"
               class="-mt-16 sm:-mt-20 w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden border-4 border-light-surface bg-light-surface-container-lowest shadow-lg shrink-0"
             >
-              <img src={logoUrl} alt="The Cave Coffee and Bakery Logo" class="w-full h-full object-cover" />
+              <img src={logoUrl} alt="The Cave Coffee and Bakery logo" class="w-full h-full object-cover" />
             </div>
 
             <div class="pt-1">
@@ -221,6 +228,8 @@ const galleryImages = [
               data-component-variant="secondary"
               type="button"
               onclick="openChatDrawer(true)"
+              aria-controls="chat-drawer"
+              aria-haspopup="dialog"
               class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:bg-light-surface-variant transition-colors duration-state-change"
             >
               <Icon name="call" class="text-[18px]" />
@@ -377,6 +386,8 @@ const galleryImages = [
                 type="button"
                 onclick="toggleFullGallery()"
                 id="btn-toggle-gallery"
+                aria-expanded="false"
+                aria-controls="gallery-grid"
                 class="font-label text-label-lg text-light-primary hover:underline shrink-0"
                 data-design-text-token="label-lg"
               >
@@ -385,11 +396,11 @@ const galleryImages = [
             </div>
 
             <!-- Collage-Style Physical Photo-Leaf Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-12 gap-gutter-md p-gutter-sm">
+            <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-12 gap-gutter-md p-gutter-sm">
               <!-- Collage Item 1 (Tall Left Feature) -->
               <button
                 type="button"
-                onclick={`openLightbox('${galleryImages[0].src}', '${galleryImages[0].caption}')`}
+                onclick={`openLightbox('${galleryImages[0].src}', '${galleryImages[0].caption}', '${galleryImages[0].alt}')`}
                 aria-label={galleryImages[0].ariaLabel}
                 class="group relative col-span-2 sm:col-span-7 sm:row-span-2 h-64 sm:h-[368px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm -rotate-3 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
               >
@@ -418,7 +429,7 @@ const galleryImages = [
               <!-- Collage Item 2 (Top Right) -->
               <button
                 type="button"
-                onclick={`openLightbox('${galleryImages[1].src}', '${galleryImages[1].caption}')`}
+                onclick={`openLightbox('${galleryImages[1].src}', '${galleryImages[1].caption}', '${galleryImages[1].alt}')`}
                 aria-label={galleryImages[1].ariaLabel}
                 class="group relative col-span-1 sm:col-span-5 h-44 sm:h-[176px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm rotate-3 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
               >
@@ -447,7 +458,7 @@ const galleryImages = [
               <!-- Collage Item 3 (Bottom Right) -->
               <button
                 type="button"
-                onclick={`openLightbox('${galleryImages[2].src}', '${galleryImages[2].caption}')`}
+                onclick={`openLightbox('${galleryImages[2].src}', '${galleryImages[2].caption}', '${galleryImages[2].alt}')`}
                 aria-label={galleryImages[2].ariaLabel}
                 class="group relative col-span-1 sm:col-span-5 h-44 sm:h-[176px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm -rotate-2 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
               >
@@ -476,7 +487,7 @@ const galleryImages = [
               <!-- Extra Item 4 (Hidden on initial home view, expands full width below collage) -->
               <button
                 type="button"
-                onclick={`openLightbox('${galleryImages[3].src}', '${galleryImages[3].caption}')`}
+                onclick={`openLightbox('${galleryImages[3].src}', '${galleryImages[3].caption}', '${galleryImages[3].alt}')`}
                 aria-label={galleryImages[3].ariaLabel}
                 class="extra-gallery-item hidden group relative col-span-2 sm:col-span-12 h-48 sm:h-56 p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm rotate-1 hover:rotate-0 md:hover:scale-[1.1] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
               >
@@ -534,10 +545,13 @@ const galleryImages = [
                 <footer class="flex items-center gap-gutter-lg pl-11">
                   <button
                     type="button"
-                    onclick="toggleCommentBox('comment-1')"
+                    onclick="toggleCommentBox('comment-1', this)"
+                    aria-expanded="false"
+                    aria-controls="comment-1"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
                     <Icon name="chat_bubble_outline" class="text-[17px]" />
+                    <span class="sr-only">Comments on update 1:</span>
                     <span id="count-comment-1" data-design-text-token="label-md">2</span>
                   </button>
                   <button
@@ -572,6 +586,7 @@ const galleryImages = [
                     <input
                       type="text"
                       placeholder="Write a comment..."
+                      aria-label="Write a comment for update 1"
                       required
                       class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                     />
@@ -608,10 +623,13 @@ const galleryImages = [
                 <footer class="flex items-center gap-gutter-lg pl-11">
                   <button
                     type="button"
-                    onclick="toggleCommentBox('comment-2')"
+                    onclick="toggleCommentBox('comment-2', this)"
+                    aria-expanded="false"
+                    aria-controls="comment-2"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
                     <Icon name="chat_bubble_outline" class="text-[17px]" />
+                    <span class="sr-only">Comments on update 2:</span>
                     <span id="count-comment-2" data-design-text-token="label-md">1</span>
                   </button>
                   <button
@@ -643,6 +661,7 @@ const galleryImages = [
                     <input
                       type="text"
                       placeholder="Write a comment..."
+                      aria-label="Write a comment for update 2"
                       required
                       class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                     />
@@ -676,10 +695,13 @@ const galleryImages = [
                 <footer class="flex items-center gap-gutter-lg pl-11">
                   <button
                     type="button"
-                    onclick="toggleCommentBox('comment-3')"
+                    onclick="toggleCommentBox('comment-3', this)"
+                    aria-expanded="false"
+                    aria-controls="comment-3"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
                     <Icon name="chat_bubble_outline" class="text-[17px]" />
+                    <span class="sr-only">Comments on update 3:</span>
                     <span id="count-comment-3" data-design-text-token="label-md">1</span>
                   </button>
                   <button
@@ -711,6 +733,7 @@ const galleryImages = [
                     <input
                       type="text"
                       placeholder="Write a comment..."
+                      aria-label="Write a comment for update 3"
                       required
                       class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                     />
@@ -752,6 +775,8 @@ const galleryImages = [
       id="floating-chat-button"
       type="button"
       onclick="openChatDrawer()"
+      aria-controls="chat-drawer"
+      aria-haspopup="dialog"
       class="popup-btn group flex items-center rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-xl hover:border-light-primary"
       aria-label="Open chat with The Cave Coffee and Bakery"
     >
@@ -771,8 +796,10 @@ const galleryImages = [
   <!-- Full-Height Expandable Chat Drawer -->
   <aside
     id="chat-drawer"
-    class="fixed top-3 bottom-3 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[420px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl flex flex-col overflow-hidden hidden"
+    role="dialog"
+    aria-modal="true"
     aria-label="Live chat with The Cave Coffee and Bakery"
+    class="fixed top-3 bottom-3 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[420px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl flex flex-col overflow-hidden hidden"
   >
     <!-- Chat Header: Online Status + Voice Call + Close -->
     <header class="px-gutter-md py-gutter-md bg-light-surface-container-low border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm shrink-0">
@@ -848,7 +875,7 @@ const galleryImages = [
     </div>
 
     <!-- Conversation Area -->
-    <div id="chat-messages" class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-md bg-light-surface">
+    <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-md bg-light-surface">
       <div
         class="self-center px-gutter-md py-1 rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm"
         data-design-text-token="mono-sm"
@@ -875,7 +902,7 @@ const galleryImages = [
         </div>
         <div class="flex items-center gap-1 text-light-primary">
           <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:02</span>
-          <Icon name="done_all" class="text-[15px]" label="Read" />
+          <Icon name="done_all" class="text-[15px]" />
           <span class="font-label text-label-sm" data-design-text-token="label-sm">Read</span>
         </div>
       </div>
@@ -961,6 +988,7 @@ const galleryImages = [
           id="chat-input"
           type="text"
           placeholder="Tulis pesan..."
+          aria-label="Message"
           class="flex-1 rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
         />
         <button
@@ -977,16 +1005,21 @@ const galleryImages = [
   <!-- Gallery Detail Modal (Shows Description ONLY in Detail Mode) -->
   <div
     id="lightbox-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lightbox-caption"
     class="fixed inset-0 z-50 bg-light-inverse-surface/80 flex items-center justify-center p-gutter-lg hidden"
     onclick="closeLightbox()"
   >
     <div class="max-w-2xl w-full rounded-lg bg-light-surface-container-lowest overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-      <img id="lightbox-img" src="" alt="Gallery detail view" class="w-full max-h-[65vh] object-cover" />
+      <img id="lightbox-img" src="" alt="" class="w-full max-h-[65vh] object-cover" />
       <div class="p-gutter-lg flex items-start justify-between gap-gutter-md">
         <p id="lightbox-caption" class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md"></p>
         <button
+          id="lightbox-close"
           type="button"
           onclick="closeLightbox()"
+          aria-label="Close gallery photo"
           class="px-gutter-md py-1.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md shrink-0"
           data-design-text-token="label-md"
         >
@@ -1018,9 +1051,14 @@ const galleryImages = [
   </script>
 
   <script is:inline>
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var drawerReturnFocus = null;
+    var lightboxReturnFocus = null;
+
     window.addEventListener(
       'scroll',
       function () {
+        if (reduceMotion) return;
         var y = window.scrollY || window.pageYOffset;
         var offset = Math.min(y * 0.25, 90);
         var media = document.getElementById('hero-media-layer');
@@ -1085,21 +1123,74 @@ const galleryImages = [
         el.classList.toggle('hidden', !isHidden);
       });
       btn.textContent = isHidden ? 'Show latest (3)' : 'View all (4)';
+      btn.setAttribute('aria-expanded', String(isHidden));
     }
 
-    function openLightbox(src, description) {
-      document.getElementById('lightbox-img').src = src;
+    function restoreFocus(target, fallback) {
+      var el = target && target !== document.body && document.contains(target) ? target : fallback;
+      if (el && typeof el.focus === 'function') el.focus();
+    }
+
+    function openLightbox(src, description, alt) {
+      lightboxReturnFocus = document.activeElement;
+      var img = document.getElementById('lightbox-img');
+      img.src = src;
+      img.alt = alt || description;
       document.getElementById('lightbox-caption').textContent = description;
       document.getElementById('lightbox-modal').classList.remove('hidden');
+      document.getElementById('lightbox-close').focus();
     }
 
     function closeLightbox() {
       document.getElementById('lightbox-modal').classList.add('hidden');
+      restoreFocus(lightboxReturnFocus, null);
+      lightboxReturnFocus = null;
     }
 
-    function toggleCommentBox(id) {
-      document.getElementById(id).classList.toggle('hidden');
+    function toggleCommentBox(id, trigger) {
+      var box = document.getElementById(id);
+      var isHidden = box.classList.toggle('hidden');
+      if (trigger) trigger.setAttribute('aria-expanded', String(!isHidden));
     }
+
+    function trapFocus(container, e) {
+      if (e.key !== 'Tab') return;
+      var nodes = container.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      var items = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (el.closest('.hidden')) continue;
+        items.push(el);
+      }
+      if (!items.length) return;
+      var first = items[0];
+      var last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      var modal = document.getElementById('lightbox-modal');
+      var modalOpen = modal && !modal.classList.contains('hidden');
+      var drawer = document.getElementById('chat-drawer');
+      var drawerOpen = drawer && !drawer.classList.contains('hidden');
+      if (e.key === 'Escape') {
+        if (modalOpen) closeLightbox();
+        else if (drawerOpen) closeChatDrawer();
+        return;
+      }
+      if (e.key === 'Tab') {
+        if (modalOpen) trapFocus(modal, e);
+        else if (drawerOpen) trapFocus(drawer, e);
+      }
+    });
 
     function submitComment(e, listId, countId) {
       e.preventDefault();
@@ -1116,17 +1207,25 @@ const galleryImages = [
     }
 
     function openChatDrawer(startCall) {
-      document.getElementById('chat-drawer').classList.remove('hidden');
-      document.getElementById('floating-chat-popup').classList.add('hidden');
+      var drawer = document.getElementById('chat-drawer');
+      if (drawer.classList.contains('hidden')) {
+        drawerReturnFocus = document.activeElement;
+        drawer.classList.remove('hidden');
+        document.getElementById('floating-chat-popup').classList.add('hidden');
+      }
       if (startCall) {
         document.getElementById('voice-call-bar').classList.remove('hidden');
       }
+      document.getElementById('chat-input').focus();
     }
 
     function closeChatDrawer() {
       document.getElementById('chat-drawer').classList.add('hidden');
       document.getElementById('floating-chat-popup').classList.remove('hidden');
-      document.getElementById('floating-chat-button').classList.add('popup-open');
+      var popupButton = document.getElementById('floating-chat-button');
+      popupButton.classList.add('popup-open');
+      restoreFocus(drawerReturnFocus, popupButton);
+      drawerReturnFocus = null;
     }
 
     function toggleVoiceCall() {
