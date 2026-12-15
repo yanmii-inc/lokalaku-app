@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Self-hosted font files (latin subset, variable weight). */
+@font-face {
+  font-family: 'Wix Madefor Display';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/wixmadefor-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/instrumentsans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('/fonts/redhatmono-latin.woff2') format('woff2');
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.typing-dot-1 {
+  animation: typingBounce 1.2s infinite 0s;
+}
+.typing-dot-2 {
+  animation: typingBounce 1.2s infinite 0.18s;
+}
+.typing-dot-3 {
+  animation: typingBounce 1.2s infinite 0.36s;
+}
+@keyframes popupCirclePop {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.popup-btn {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  transform-origin: bottom right;
+  transition:
+    padding 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    gap 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.popup-btn.popup-popping {
+  animation: popupCirclePop 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.popup-copy {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s ease-out;
+}
+.popup-btn.popup-open {
+  padding: 16px 16px 16px 32px;
+  gap: 16px;
+}
+.popup-btn.popup-open .popup-copy {
+  max-width: 260px;
+  opacity: 1;
+  transition-delay: 0.12s, 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup-btn,
+  .popup-copy {
+    transition: none;
+  }
+  .popup-btn.popup-popping {
+    animation: none;
+  }
+}

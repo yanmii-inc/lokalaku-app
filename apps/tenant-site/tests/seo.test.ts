@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { sampleBusiness, type BusinessData } from '../src/data/business.ts';
 import { buildJsonLd, hasValidCoords } from '../src/lib/structured-data.ts';
@@ -64,6 +64,45 @@ describe('structure & prototype layout', () => {
     const html = indexHtml();
     expect(html).toContain('Open now');
     expect(html).toContain('/report');
+  });
+});
+
+describe('local assets (no remote CDN, fonts, or icon font)', () => {
+  const builtCss = () => {
+    const dir = path.join(dist, '_astro');
+    return readdirSync(dir)
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => readFileSync(path.join(dir, f), 'utf8'))
+      .join('\n');
+  };
+
+  it('ships no remote Tailwind, font, or icon-font requests', () => {
+    const html = indexHtml();
+    const css = builtCss();
+    for (const remote of ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net']) {
+      expect(html).not.toContain(remote);
+      expect(css).not.toContain(remote);
+    }
+    expect(html).not.toContain('material-symbols');
+  });
+
+  it('links compiled local CSS and preloads self-hosted fonts', () => {
+    const html = indexHtml();
+    expect(html).toMatch(/<link[^>]+rel="stylesheet"[^>]+href="\/_astro\/[^"]+\.css"/);
+    expect(html).toContain('href="/fonts/instrumentsans-latin.woff2"');
+    expect(html).toContain('href="/fonts/wixmadefor-latin.woff2"');
+    for (const font of ['instrumentsans-latin.woff2', 'wixmadefor-latin.woff2', 'redhatmono-latin.woff2']) {
+      expect(existsSync(path.join(dist, 'fonts', font))).toBe(true);
+    }
+    const css = builtCss();
+    expect(css).toContain('@font-face');
+    expect(css).toContain('/fonts/redhatmono-latin.woff2');
+  });
+
+  it('renders icons as inline SVG instead of a font', () => {
+    const html = indexHtml();
+    expect(html).toContain('viewBox="0 -960 960 960"');
+    expect(html).toContain('fill="currentColor"');
   });
 });
 

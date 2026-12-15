@@ -64,15 +64,30 @@ A published site fetches its live endpoints and feature flags from the public co
 
 ---
 
+## 🎨 Local styles, fonts, and icons
+
+No page loads assets from a remote CDN.
+
+- **Tailwind** is compiled at build time. Tokens live in [`tailwind.config.mjs`](tailwind.config.mjs).
+- **Fonts** are self-hosted WOFF2 files in [`public/fonts/`](public/fonts/). Add `@font-face` rules in [`src/styles/global.css`](src/styles/global.css).
+- **Icons** are inline SVGs. [`src/lib/icons.ts`](src/lib/icons.ts) holds the path data, and [`src/components/Icon.astro`](src/components/Icon.astro) renders `<Icon name="…" />`. To add an icon, download its 24px SVG from Material Symbols and add it to `icons.ts`.
+
+See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for font and icon licenses.
+
+---
+
 ## 📁 Structure
 
 ```text
 tenant-site/
-├── src/               # Astro pages, components, layouts, and widget source
+├── src/               # Astro pages, components, layouts, styles, icon data, and widget source
+├── public/fonts/      # Self-hosted WOFF2 font files
 ├── scripts/           # Widget bundler (esbuild)
 ├── tests/             # Vitest behaviour & budget tests
 ├── budgets.json       # Widget gzipped size budget configuration
 ├── lighthouserc.json  # Lighthouse CI assertions
+├── tailwind.config.mjs # Design tokens and Tailwind content paths
+├── postcss.config.mjs # PostCSS plugins for the local Tailwind build
 └── astro.config.mjs   # Astro configuration
 ```
 

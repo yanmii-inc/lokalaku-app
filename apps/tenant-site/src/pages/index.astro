@@ -1,6 +1,8 @@
 ---
 // Senja Calm Local tenant landing page (applied from docs/design/lokalaku-mvp-prototype).
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { icons } from '../lib/icons.ts';
 import type { BusinessData } from '../data/business.ts';
 import { getBusinessData } from '../data/demo.ts';
 
@@ -9,6 +11,11 @@ interface Props {
 }
 
 const business = Astro.props.business ?? getBusinessData();
+const chatIcons = {
+  done_all: icons.done_all,
+  attach_file: icons.attach_file,
+  mic: icons.mic,
+};
 
 const logoUrl = '/images/logo.jpg';
 const mapSnapshotUrl = '/images/map-snapshot.jpg';
@@ -100,7 +107,7 @@ const galleryImages = [
             onclick="showToast('Page link copied to clipboard')"
             class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant/60 font-label text-label-md hover:bg-light-surface-container-high transition-colors duration-state-change"
           >
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
+            <Icon name="share" class="text-[16px]" />
             <span data-design-text-token="label-md">Share</span>
           </button>
           <button
@@ -111,7 +118,7 @@ const galleryImages = [
             onclick="openChatDrawer()"
             class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change"
           >
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            <Icon name="chat" class="text-[16px]" />
             <span data-design-text-token="label-md">Chat</span>
           </button>
         </div>
@@ -145,7 +152,7 @@ const galleryImages = [
               data-component-variant="with-icon"
               class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/60 font-label text-label-md shadow-sm shrink-0 whitespace-nowrap"
             >
-              <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">storefront</span>
+              <Icon name="storefront" class="text-[16px] text-light-primary" />
               <span data-design-text-token="label-md">Local Business</span>
             </span>
           </div>
@@ -183,7 +190,7 @@ const galleryImages = [
             <div class="pt-1">
               <div class="flex flex-wrap items-center gap-gutter-sm">
                 <span class="font-label text-label-md text-light-primary flex items-center gap-1" data-design-text-token="label-md">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+                  <Icon name="verified" class="text-[16px]" />
                   Verified Local Tenant
                 </span>
                 <span class="text-light-outline-variant" aria-hidden="true">•</span>
@@ -205,7 +212,7 @@ const galleryImages = [
               data-component-variant="primary"
               class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
             >
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions</span>
+              <Icon name="directions" class="text-[18px]" />
               <span data-design-text-token="label-lg">Get directions</span>
             </a>
             <button
@@ -216,7 +223,7 @@ const galleryImages = [
               onclick="openChatDrawer(true)"
               class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:bg-light-surface-variant transition-colors duration-state-change"
             >
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+              <Icon name="call" class="text-[18px]" />
               <span data-design-text-token="label-lg">Voice call</span>
             </button>
           </div>
@@ -238,7 +245,7 @@ const galleryImages = [
               <dl class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
                 <div class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
                   <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
-                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">location_on</span>
+                    <Icon name="location_on" class="text-[18px] text-light-primary" />
                     Address
                   </dt>
                   <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
@@ -248,7 +255,7 @@ const galleryImages = [
 
                 <div id="detail-row-phone" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
                   <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
-                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">call</span>
+                    <Icon name="call" class="text-[18px] text-light-primary" />
                     Phone &amp; WhatsApp
                   </dt>
                   <dd class="sm:col-span-8 font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
@@ -258,7 +265,7 @@ const galleryImages = [
 
                 <div id="detail-row-email" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
                   <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
-                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">mail</span>
+                    <Icon name="mail" class="text-[18px] text-light-primary" />
                     Email
                   </dt>
                   <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
@@ -268,7 +275,7 @@ const galleryImages = [
 
                 <div class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
                   <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
-                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">schedule</span>
+                    <Icon name="schedule" class="text-[18px] text-light-primary" />
                     Service Hours
                   </dt>
                   <dd class="sm:col-span-8 flex flex-col gap-1.5">
@@ -301,21 +308,21 @@ const galleryImages = [
                   href="#updates"
                   class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
                 >
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+                  <Icon name="photo_camera" class="text-[16px]" />
                   <span data-design-text-token="label-md">Instagram</span>
                 </a>
                 <a
                   href="#updates"
                   class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
                 >
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">alternate_email</span>
+                  <Icon name="alternate_email" class="text-[16px]" />
                   <span data-design-text-token="label-md">Threads</span>
                 </a>
                 <a
                   href="#updates"
                   class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
                 >
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">language</span>
+                  <Icon name="language" class="text-[16px]" />
                   <span data-design-text-token="label-md">Website</span>
                 </a>
               </div>
@@ -352,7 +359,7 @@ const galleryImages = [
                 class="absolute bottom-4 right-4 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/70 shadow-md hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors duration-state-change"
               >
                 <span class="font-label text-label-md" data-design-text-token="label-md">Open in Maps</span>
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+                <Icon name="north_east" class="text-[16px]" />
               </button>
             </div>
           </div>
@@ -403,7 +410,7 @@ const galleryImages = [
                     class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
                     aria-hidden="true"
                   >
-                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                    <Icon name="open_in_full" class="text-[18px]" />
                   </span>
                 </div>
               </button>
@@ -432,7 +439,7 @@ const galleryImages = [
                     class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
                     aria-hidden="true"
                   >
-                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                    <Icon name="open_in_full" class="text-[18px]" />
                   </span>
                 </div>
               </button>
@@ -461,7 +468,7 @@ const galleryImages = [
                     class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
                     aria-hidden="true"
                   >
-                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                    <Icon name="open_in_full" class="text-[18px]" />
                   </span>
                 </div>
               </button>
@@ -490,7 +497,7 @@ const galleryImages = [
                     class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
                     aria-hidden="true"
                   >
-                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                    <Icon name="open_in_full" class="text-[18px]" />
                   </span>
                 </div>
               </button>
@@ -530,7 +537,7 @@ const galleryImages = [
                     onclick="toggleCommentBox('comment-1')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat_bubble_outline</span>
+                    <Icon name="chat_bubble_outline" class="text-[17px]" />
                     <span id="count-comment-1" data-design-text-token="label-md">2</span>
                   </button>
                   <button
@@ -538,7 +545,7 @@ const galleryImages = [
                     onclick="dmAboutUpdate('Batch kedua sourdough & cardamom bun masih tersedia kak?')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">send</span>
+                    <Icon name="send" class="text-[17px]" />
                     <span data-design-text-token="label-md">DM</span>
                   </button>
                   <button
@@ -546,7 +553,7 @@ const galleryImages = [
                     onclick="showToast('Update link copied')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">share</span>
+                    <Icon name="share" class="text-[17px]" />
                     <span data-design-text-token="label-md">Share</span>
                   </button>
                 </footer>
@@ -604,7 +611,7 @@ const galleryImages = [
                     onclick="toggleCommentBox('comment-2')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat_bubble_outline</span>
+                    <Icon name="chat_bubble_outline" class="text-[17px]" />
                     <span id="count-comment-2" data-design-text-token="label-md">1</span>
                   </button>
                   <button
@@ -612,7 +619,7 @@ const galleryImages = [
                     onclick="dmAboutUpdate('Apakah masih ada meja kosong di courtyard sekarang?')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">send</span>
+                    <Icon name="send" class="text-[17px]" />
                     <span data-design-text-token="label-md">DM</span>
                   </button>
                   <button
@@ -620,7 +627,7 @@ const galleryImages = [
                     onclick="showToast('Update link copied')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">share</span>
+                    <Icon name="share" class="text-[17px]" />
                     <span data-design-text-token="label-md">Share</span>
                   </button>
                 </footer>
@@ -672,7 +679,7 @@ const galleryImages = [
                     onclick="toggleCommentBox('comment-3')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat_bubble_outline</span>
+                    <Icon name="chat_bubble_outline" class="text-[17px]" />
                     <span id="count-comment-3" data-design-text-token="label-md">1</span>
                   </button>
                   <button
@@ -680,7 +687,7 @@ const galleryImages = [
                     onclick="dmAboutUpdate('Halo kak, mau pre-order loyang sourdough untuk akhir pekan ya.')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">send</span>
+                    <Icon name="send" class="text-[17px]" />
                     <span data-design-text-token="label-md">DM</span>
                   </button>
                   <button
@@ -688,7 +695,7 @@ const galleryImages = [
                     onclick="showToast('Update link copied')"
                     class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
                   >
-                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">share</span>
+                    <Icon name="share" class="text-[17px]" />
                     <span data-design-text-token="label-md">Share</span>
                   </button>
                 </footer>
@@ -756,7 +763,7 @@ const galleryImages = [
         </p>
       </div>
       <div class="relative w-12 h-12 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">chat</span>
+        <Icon name="chat" class="text-[24px]" />
       </div>
     </button>
   </div>
@@ -798,7 +805,7 @@ const galleryImages = [
           aria-label="Start voice call"
           class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container hover:bg-light-surface-variant transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+          <Icon name="call" class="text-[20px]" />
         </button>
         <button
           type="button"
@@ -806,7 +813,7 @@ const galleryImages = [
           aria-label="Close chat"
           class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          <Icon name="close" class="text-[20px]" />
         </button>
       </div>
     </header>
@@ -814,7 +821,7 @@ const galleryImages = [
     <!-- Active Voice Call Banner (Shown when Voice Call is tapped) -->
     <div id="voice-call-bar" class="hidden px-gutter-md py-gutter-md bg-light-primary text-light-on-primary flex items-center justify-between gap-gutter-sm shrink-0">
       <div class="flex items-center gap-gutter-sm">
-        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">graphic_eq</span>
+        <Icon name="graphic_eq" class="text-[22px]" />
         <div>
           <p class="font-label text-label-md" data-design-text-token="label-md">Voice call connected</p>
           <p id="call-timer" class="font-mono text-mono-sm text-light-on-primary/90 tabular-nums" data-design-text-token="mono-sm">00:12</p>
@@ -827,7 +834,7 @@ const galleryImages = [
           aria-label="Mute microphone"
           class="w-9 h-9 rounded bg-light-primary-container flex items-center justify-center hover:opacity-90"
         >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic_off</span>
+          <Icon name="mic_off" class="text-[18px]" />
         </button>
         <button
           type="button"
@@ -835,7 +842,7 @@ const galleryImages = [
           aria-label="End voice call"
           class="w-9 h-9 rounded bg-light-error text-light-on-error flex items-center justify-center hover:opacity-90"
         >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_end</span>
+          <Icon name="call_end" class="text-[18px]" />
         </button>
       </div>
     </div>
@@ -868,7 +875,7 @@ const galleryImages = [
         </div>
         <div class="flex items-center gap-1 text-light-primary">
           <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:02</span>
-          <span class="material-symbols-outlined text-[15px]" aria-label="Read">done_all</span>
+          <Icon name="done_all" class="text-[15px]" label="Read" />
           <span class="font-label text-label-sm" data-design-text-token="label-sm">Read</span>
         </div>
       </div>
@@ -882,7 +889,7 @@ const galleryImages = [
             aria-label="Play voice note"
             class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
           >
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+            <Icon name="play_arrow" class="text-[18px]" />
           </button>
           <div class="flex items-center gap-1 h-6" aria-hidden="true">
             <span class="w-1 h-2 rounded-sm bg-light-primary/60"></span>
@@ -919,7 +926,7 @@ const galleryImages = [
           onclick="attachSample('File: order-list.pdf')"
           class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">attach_file</span>
+          <Icon name="attach_file" class="text-[15px]" />
           <span data-design-text-token="label-sm">File</span>
         </button>
         <button
@@ -927,7 +934,7 @@ const galleryImages = [
           onclick="attachSample('Photo from gallery')"
           class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_library</span>
+          <Icon name="photo_library" class="text-[15px]" />
           <span data-design-text-token="label-sm">Gallery</span>
         </button>
         <button
@@ -935,7 +942,7 @@ const galleryImages = [
           onclick="attachSample('Camera snapshot')"
           class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+          <Icon name="photo_camera" class="text-[15px]" />
           <span data-design-text-token="label-sm">Camera</span>
         </button>
       </div>
@@ -948,7 +955,7 @@ const galleryImages = [
           aria-label="Send voice note"
           class="w-10 h-10 rounded bg-light-surface-container text-light-on-surface hover:bg-light-secondary-container hover:text-light-on-secondary-container flex items-center justify-center shrink-0 transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+          <Icon name="mic" class="text-[20px]" />
         </button>
         <input
           id="chat-input"
@@ -961,7 +968,7 @@ const galleryImages = [
           aria-label="Send message"
           class="w-10 h-10 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container flex items-center justify-center shrink-0 transition-colors duration-state-change"
         >
-          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">send</span>
+          <Icon name="send" class="text-[19px]" />
         </button>
       </form>
     </footer>
@@ -996,6 +1003,19 @@ const galleryImages = [
     role="status"
     data-design-text-token="label-md"
   ></div>
+
+  <script is:inline define:vars={{ chatIcons }}>
+    // Builds the inline SVG markup used by JS-created chat messages.
+    function lkIcon(name, cls) {
+      return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" width="1em" height="1em" fill="currentColor" class="inline-block align-middle shrink-0 ' +
+        cls +
+        '" aria-hidden="true">' +
+        chatIcons[name] +
+        '</svg>'
+      );
+    }
+  </script>
 
   <script is:inline>
     window.addEventListener(
@@ -1131,7 +1151,7 @@ const galleryImages = [
         '</div>' +
         '<div class="flex items-center gap-1 text-light-primary">' +
         '<span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Just now</span>' +
-        '<span class="material-symbols-outlined text-[15px]">done_all</span>' +
+        lkIcon('done_all', 'text-[15px]') +
         '<span class="font-label text-label-sm">Read</span>' +
         '</div>';
       container.insertBefore(wrapper, typing);
@@ -1150,7 +1170,7 @@ const galleryImages = [
     function attachSample(label) {
       appendOutgoingMessage(
         '<p class="font-body text-body-md flex items-center gap-1.5">' +
-          '<span class="material-symbols-outlined text-[17px]">attach_file</span>' +
+          lkIcon('attach_file', 'text-[17px]') +
           label +
           '</p>',
       );
@@ -1159,7 +1179,7 @@ const galleryImages = [
     function sendVoiceNote() {
       appendOutgoingMessage(
         '<div class="flex items-center gap-2">' +
-          '<span class="material-symbols-outlined text-[18px]">mic</span>' +
+          lkIcon('mic', 'text-[18px]') +
           '<span class="font-mono text-mono-sm tabular-nums">Voice note • 0:06</span>' +
           '</div>',
       );

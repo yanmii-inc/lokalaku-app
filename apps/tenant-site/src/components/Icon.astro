@@ -1,0 +1,25 @@
+---
+// Inline Material Symbols icon. Icons are local SVG data, so no icon font loads.
+import { icons, type IconName } from '../lib/icons.ts';
+
+interface Props {
+  name: IconName;
+  class?: string;
+  label?: string;
+}
+
+const { name, class: className = '', label } = Astro.props;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 -960 960 960"
+  width="1em"
+  height="1em"
+  fill="currentColor"
+  class:list={['inline-block align-middle shrink-0', className]}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  set:html={icons[name]}
+/>
