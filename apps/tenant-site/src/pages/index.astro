@@ -1,111 +1,1311 @@
 ---
-// Single-page business site (TASK-WEB-001, PRD §8.3 section order).
-// Zero client JS in this task — the widget island mounts later (TASK-WEB-002).
+// Senja Calm Local tenant landing page (applied from docs/design/lokalaku-mvp-prototype).
 import Base from '../layouts/Base.astro';
+import type { BusinessData } from '../data/business.ts';
 import { getBusinessData } from '../data/demo.ts';
-import { computeOpenStatus } from '../lib/open-status.ts';
 
-const business = getBusinessData();
+interface Props {
+  business?: BusinessData;
+}
 
-const status = computeOpenStatus(business.hours, business.timezone, business.holiday_note);
-const hero = business.photos.find((p) => p.is_hero) ?? business.photos[0];
+const business = Astro.props.business ?? getBusinessData();
 
-const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const hoursSorted = [...business.hours].sort((a, b) => a.day - b.day);
-const mapUrl = `https://www.openstreetmap.org/?mlat=${business.lat}&mlon=${business.lng}#map=17/${business.lat}/${business.lng}`;
+const logoUrl = '/images/logo.jpg';
+const mapSnapshotUrl = '/images/map-snapshot.jpg';
+const galleryImages = [
+  {
+    src: '/images/gallery-1.jpg',
+    alt: 'Freshly baked cardamom buns and country sourdough',
+    caption: 'Freshly baked cardamom buns and country sourdough straight from the morning oven at 08:30.',
+    ariaLabel: 'Inspect gallery photo: cardamom buns and sourdough',
+  },
+  {
+    src: '/images/gallery-2.jpg',
+    alt: 'Sunlit courtyard seating corner',
+    caption: 'Our quiet sunlit courtyard seating with timber tables and manual brew setup.',
+    ariaLabel: 'Inspect gallery photo: sunlit courtyard seating',
+  },
+  {
+    src: '/images/gallery-3.jpg',
+    alt: 'Iced matcha and pour-over coffee',
+    caption: 'Afternoon iced matcha latte and single-origin V60 pour-over on travertine stone.',
+    ariaLabel: 'Inspect gallery photo: iced matcha and pour-over',
+  },
+  {
+    src: '/images/gallery-4.jpg',
+    alt: 'Friendly barista behind timber counter',
+    caption: 'Our friendly counter team preparing your daily brew and baked goods.',
+    ariaLabel: 'Inspect gallery photo: counter barista',
+  },
+];
 ---
 
 <Base business={business}>
-  <section id="hero" style="padding-top:16px">
-    {hero && (
-      <img
-        src={hero.src}
-        srcset={hero.srcset}
-        sizes="(max-width: 640px) 100vw, 640px"
-        width={hero.width}
-        height={hero.height}
-        alt={hero.alt}
-        loading="eager"
-        fetchpriority="high"
-      />
-    )}
-    <h1 style="margin-top:12px">{business.name}</h1>
-    <p class="muted">{business.category} · {business.address}</p>
-    <p>
-      <span class={`badge ${status.open ? '' : 'closed'}`}>{status.label}</span>
-      {status.detail && <span class="muted" style="margin-left:8px">{status.detail}</span>}
-    </p>
-    <p style="margin-top:12px">
-      <a href="#kontak" style="color:var(--accent); font-weight:600">Hubungi kami ↓</a>
-    </p>
-  </section>
+  <div class="min-h-screen flex flex-col">
+    <!-- Minimal Editorial Header -->
+    <header class="sticky top-0 z-30 bg-light-surface/95 border-b border-light-outline-variant/50">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img
+            src={logoUrl}
+            alt="The Cave Coffee and Bakery emblem"
+            class="w-8 h-8 rounded-full object-cover border border-light-outline-variant"
+          />
+          <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">
+            The Cave Coffee and Bakery
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+            <span class="w-2 h-2 rounded-full bg-online-dot" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">Open now</span>
+          </span>
+        </div>
 
-  <section id="jawaban-cepat">
-    <h2>Jawaban cepat</h2>
-    {business.quick_answers.map((qa) => (
-      <details style="border-bottom:1px solid #eee; padding:8px 0">
-        <summary style="cursor:pointer; font-weight:600">{qa.q}</summary>
-        <p>{qa.a}</p>
-      </details>
-    ))}
-  </section>
+        <nav class="hidden md:flex items-center gap-gutter-xl" aria-label="Page sections">
+          <a
+            href="#details"
+            class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+            data-design-text-token="label-lg"
+          >
+            Details
+          </a>
+          <a
+            href="#location"
+            class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+            data-design-text-token="label-lg"
+          >
+            Location
+          </a>
+          <a
+            href="#gallery"
+            class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+            data-design-text-token="label-lg"
+          >
+            Gallery
+          </a>
+          <a
+            href="#updates"
+            class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+            data-design-text-token="label-lg"
+          >
+            Updates
+          </a>
+        </nav>
 
-  <section id="tentang">
-    <h2>Tentang</h2>
-    <p>{business.about}</p>
-  </section>
+        <div class="flex items-center gap-gutter-sm">
+          <button
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            onclick="showToast('Page link copied to clipboard')"
+            class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant/60 font-label text-label-md hover:bg-light-surface-container-high transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
+            <span data-design-text-token="label-md">Share</span>
+          </button>
+          <button
+            data-component-id="button-with-icon"
+            data-component-type="button"
+            data-component-variant="with-icon"
+            type="button"
+            onclick="openChatDrawer()"
+            class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            <span data-design-text-token="label-md">Chat</span>
+          </button>
+        </div>
+      </div>
+    </header>
 
-  <section id="menu">
-    <h2>Menu &amp; layanan</h2>
-    <ul style="list-style:none; padding:0">
-      {business.services.map((s) => (
-        <li style="padding:10px 0; border-bottom:1px solid #eee">
-          <strong>{s.name}</strong>
-          {s.price_text && <span style="float:right">{s.price_text}</span>}
-          {s.note && <p class="muted">{s.note}</p>}
-        </li>
-      ))}
-    </ul>
-  </section>
+    <main class="flex-1">
+      <!-- Full-Bleed Architectural Hero with Parallax & Static Map Fallback -->
+      <section id="hero" class="relative w-full">
+        <div class="relative w-full h-[420px] md:h-[480px] overflow-hidden bg-light-surface-container-high border-b border-light-outline-variant/60">
+          <!-- Mode 1: Hero Photo / Promo Banner (Parallax Layer) -->
+          <div id="hero-media-layer" class="absolute inset-0 will-change-transform">
+            <img
+              id="hero-photo"
+              src="/images/hero-storefront.jpg"
+              alt="The Cave Coffee and Bakery sunlit storefront with timber framing and greenery"
+              width="1344"
+              height="756"
+              loading="eager"
+              fetchpriority="high"
+              class="w-full h-[125%] -top-[12%] relative object-cover"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/85 via-light-inverse-surface/25 to-transparent"></div>
+          </div>
 
-  <section id="galeri">
-    <h2>Galeri</h2>
-    <div style="display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
-      {business.photos.map((p) => (
-        <img
-          src={p.src}
-          srcset={p.srcset}
-          width={p.width}
-          height={p.height}
-          alt={p.alt}
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
+          <!-- Mode 2: Static Map Snapshot Fallback (When hero image is not set) -->
+          <div id="hero-map-fallback" class="absolute inset-0 will-change-transform hidden">
+            <img
+              src={mapSnapshotUrl}
+              alt="Static neighborhood map snapshot showing tenant location"
+              class="w-full h-[125%] -top-[12%] relative object-cover"
+            />
+            <div class="absolute inset-0 bg-light-surface/15"></div>
+
+            <!-- Fancy Custom Marker Labeled "We're here!" -->
+            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+              <div class="px-gutter-md py-gutter-xs rounded-full bg-light-tertiary text-light-on-tertiary shadow-xl flex items-center gap-gutter-xs border-2 border-light-surface-container-lowest">
+                <span class="w-2 h-2 rounded-full bg-light-surface-container-lowest" aria-hidden="true"></span>
+                <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">We&#39;re here!</span>
+              </div>
+              <div class="w-0.5 h-5 bg-light-tertiary"></div>
+              <div class="w-8 h-8 rounded-full bg-light-tertiary/20 flex items-center justify-center">
+                <div class="w-3 h-3 rounded-full bg-light-tertiary border-2 border-light-surface-container-lowest"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hero Top Controls (Max-width aligned) -->
+          <div class="relative z-10 max-w-6xl mx-auto px-page-margin pt-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span
+              data-component-id="chip-with-icon"
+              data-component-type="chip"
+              data-component-variant="with-icon"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/60 font-label text-label-md shadow-sm shrink-0 whitespace-nowrap"
+            >
+              <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">storefront</span>
+              <span data-design-text-token="label-md">Local Business</span>
+            </span>
+
+            <div
+              class="inline-flex items-center rounded-full bg-light-surface-container-lowest/95 p-1 border border-light-outline-variant/60 shadow-sm shrink-0"
+              role="group"
+              aria-label="Hero media mode"
+            >
+              <button
+                id="btn-hero-photo"
+                type="button"
+                onclick="setHeroMode('photo')"
+                class="px-gutter-md py-1 rounded-full font-label text-label-sm bg-light-primary text-light-on-primary transition-colors duration-state-change whitespace-nowrap"
+                data-design-text-token="label-sm"
+              >
+                Promo photo
+              </button>
+              <button
+                id="btn-hero-map"
+                type="button"
+                onclick="setHeroMode('map')"
+                class="px-gutter-md py-1 rounded-full font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap"
+                data-design-text-token="label-sm"
+              >
+                Map fallback
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Bottom Title Overlay -->
+          <div
+            id="hero-caption"
+            class="absolute inset-x-0 bottom-0 z-10 pt-20 pb-8 bg-gradient-to-t from-light-inverse-surface/90 via-light-inverse-surface/50 to-transparent text-light-on-primary"
+          >
+            <div class="max-w-6xl mx-auto px-page-margin pl-32 sm:pl-44 md:pl-48">
+              <p class="font-label text-label-md text-light-on-primary mb-1" data-design-text-token="label-md">
+                Jl. Slamet Riyadi No. 214, Surakarta
+              </p>
+              <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-primary text-balance" data-design-text-token="display-lg">
+                The Cave Coffee and Bakery
+              </h1>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overlapping Circular Tenant Logo + Identity Bar -->
+        <div class="max-w-6xl mx-auto px-page-margin relative z-20 pt-gutter-md flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row items-start gap-gutter-md sm:gap-gutter-lg">
+            <div
+              data-component-id="avatar-image"
+              data-component-type="avatar"
+              data-component-variant="image"
+              role="img"
+              aria-label="The Cave Coffee and Bakery circular logo"
+              class="-mt-16 sm:-mt-20 w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden border-4 border-light-surface bg-light-surface-container-lowest shadow-lg shrink-0"
+            >
+              <img src={logoUrl} alt="The Cave Coffee and Bakery Logo" class="w-full h-full object-cover" />
+            </div>
+
+            <div class="pt-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="font-label text-label-md text-light-primary flex items-center gap-1" data-design-text-token="label-md">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+                  Verified Local Tenant
+                </span>
+                <span class="text-light-outline-variant" aria-hidden="true">•</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+                  Open today 07:00 – 20:00 WIB
+                </span>
+              </div>
+              <p class="font-body text-body-lg text-light-on-surface-variant mt-2 max-w-xl text-pretty" data-design-text-token="body-lg">
+                Small-batch sourdough, cardamom buns, and manual brew coffee in a quiet courtyard. Open for dine-in, takeaway, and neighborhood pre-orders.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a
+              href="#location"
+              data-component-id="button-primary"
+              data-component-type="button"
+              data-component-variant="primary"
+              class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions</span>
+              <span data-design-text-token="label-lg">Get directions</span>
+            </a>
+            <button
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              onclick="openChatDrawer(true)"
+              class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:bg-light-surface-variant transition-colors duration-state-change"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-lg">Voice call</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 1: Single Rounded Split Card (About & Contacts + Flush Edge-to-Edge Map) -->
+      <section id="details" class="max-w-6xl mx-auto px-page-margin pt-gutter-xl">
+        <div class="rounded-xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant/50 shadow-lg grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <!-- Left 6 cols: Key-Value Tenant Details -->
+          <div class="lg:col-span-6 p-gutter-lg md:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  About &amp; Contacts
+                </h2>
+                <div
+                  class="inline-flex items-center rounded-full bg-light-surface-container p-1 border border-light-outline-variant/60"
+                  role="group"
+                  aria-label="Detail availability preview"
+                >
+                  <button
+                    id="btn-details-full"
+                    type="button"
+                    onclick="setDetailsMode('full')"
+                    class="px-gutter-sm py-1 rounded-full font-label text-label-sm bg-light-surface-container-lowest text-light-on-surface shadow-sm transition-colors duration-state-change"
+                    data-design-text-token="label-sm"
+                  >
+                    All details
+                  </button>
+                  <button
+                    id="btn-details-minimal"
+                    type="button"
+                    onclick="setDetailsMode('minimal')"
+                    class="px-gutter-sm py-1 rounded-full font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
+                    data-design-text-token="label-sm"
+                  >
+                    No phone / email
+                  </button>
+                </div>
+              </div>
+
+              <dl class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
+                <div class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
+                  <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">location_on</span>
+                    Address
+                  </dt>
+                  <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                    Jl. Slamet Riyadi No. 214, Laweyan, Surakarta 57141
+                  </dd>
+                </div>
+
+                <div id="detail-row-phone" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
+                  <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">call</span>
+                    Phone &amp; WhatsApp
+                  </dt>
+                  <dd class="sm:col-span-8 font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+                    +62 812-2345-6789
+                  </dd>
+                </div>
+
+                <div id="detail-row-email" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
+                  <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">mail</span>
+                    Email
+                  </dt>
+                  <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                    halo@thecavecoffee.id
+                  </dd>
+                </div>
+
+                <div class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
+                  <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">schedule</span>
+                    Service Hours
+                  </dt>
+                  <dd class="sm:col-span-8 flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
+                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Mon – Thu</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07:00 – 20:00 WIB</span>
+                    </div>
+                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
+                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Fri – Sat</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07:00 – 22:00 WIB</span>
+                    </div>
+                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
+                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sunday</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">08:00 – 18:00 WIB</span>
+                    </div>
+                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
+                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Public Holidays</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Closed</span>
+                    </div>
+                  </dd>
+                </div>
+              </dl>
+
+              <p
+                id="detail-chat-fallback"
+                class="hidden font-body text-body-sm text-light-on-surface-variant bg-light-surface-container-low border-l-2 border-light-primary px-gutter-md py-gutter-sm"
+                data-design-text-token="body-sm"
+              >
+                Direct phone and email are not listed for this tenant. Use the live chat below to reach them directly.
+              </p>
+            </div>
+
+            <!-- Social Links -->
+            <div class="pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm border-t border-light-outline-variant/40">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Connect</span>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <a
+                  href="#updates"
+                  class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+                  <span data-design-text-token="label-md">Instagram</span>
+                </a>
+                <a
+                  href="#updates"
+                  class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">alternate_email</span>
+                  <span data-design-text-token="label-md">Threads</span>
+                </a>
+                <a
+                  href="#updates"
+                  class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
+                >
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">language</span>
+                  <span data-design-text-token="label-md">Website</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 6 cols: Map Inset with Thin 4px Padding & Square Left Corners -->
+          <div id="location" class="lg:col-span-6 p-gutter-xs flex flex-col">
+            <div class="relative flex-1 min-h-[360px] rounded-b-lg lg:rounded-bl-none lg:rounded-r-lg bg-light-surface-container border border-light-outline-variant/40 overflow-hidden group">
+              <img
+                src={mapSnapshotUrl}
+                alt="Neighborhood map showing The Cave Coffee and Bakery on Jalan Slamet Riyadi"
+                loading="lazy"
+                class="w-full h-full object-cover"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/20 via-transparent to-transparent pointer-events-none"></div>
+
+              <!-- Stylish Custom Pin ("We're here!") with Concentric Rings -->
+              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+                <div class="px-gutter-md py-1.5 rounded-full bg-light-tertiary text-light-on-tertiary shadow-lg flex items-center gap-1.5 border-2 border-light-surface-container-lowest">
+                  <span class="w-2 h-2 rounded-full bg-light-surface-container-lowest" aria-hidden="true"></span>
+                  <span class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">We&#39;re here!</span>
+                </div>
+                <div class="w-0.5 h-4 bg-light-tertiary"></div>
+                <div class="w-9 h-9 -mt-2 rounded-full bg-light-tertiary/20 flex items-center justify-center">
+                  <div class="w-3.5 h-3.5 rounded-full bg-light-tertiary border-2 border-light-surface-container-lowest shadow"></div>
+                </div>
+              </div>
+
+              <!-- Minimal Floating Direction Trigger in Bottom-Right Corner -->
+              <button
+                type="button"
+                onclick="showToast('Opening directions to Jl. Slamet Riyadi No. 214')"
+                class="absolute bottom-4 right-4 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/70 shadow-md hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors duration-state-change"
+              >
+                <span class="font-label text-label-md" data-design-text-token="label-md">Open in Maps</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">north_east</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Band 2: Instagram / Pinterest Pure-Photo Gallery + Compact Threads-Style Updates -->
+      <section class="max-w-6xl mx-auto px-page-margin pt-section pb-section">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <!-- Left 7 cols: Instagram / Pinterest Pure-Photo Grid -->
+          <div id="gallery" class="lg:col-span-7 flex flex-col gap-gutter-md">
+            <div class="flex items-baseline justify-between gap-gutter-md">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Gallery</h2>
+              <button
+                type="button"
+                onclick="toggleFullGallery()"
+                id="btn-toggle-gallery"
+                class="font-label text-label-lg text-light-primary hover:underline shrink-0"
+                data-design-text-token="label-lg"
+              >
+                View all (4)
+              </button>
+            </div>
+
+            <!-- Collage-Style Physical Photo-Leaf Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-gutter-md p-gutter-sm">
+              <!-- Collage Item 1 (Tall Left Feature) -->
+              <button
+                type="button"
+                onclick={`openLightbox('${galleryImages[0].src}', '${galleryImages[0].caption}')`}
+                aria-label={galleryImages[0].ariaLabel}
+                class="group relative col-span-2 sm:col-span-7 sm:row-span-2 h-64 sm:h-[368px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm -rotate-3 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+              >
+                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
+                  <img
+                    src={galleryImages[0].src}
+                    alt={galleryImages[0].alt}
+                    loading="lazy"
+                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
+                  />
+                  <span
+                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
+                    aria-hidden="true"
+                  >
+                    01
+                  </span>
+                  <span
+                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
+                    aria-hidden="true"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                  </span>
+                </div>
+              </button>
+
+              <!-- Collage Item 2 (Top Right) -->
+              <button
+                type="button"
+                onclick={`openLightbox('${galleryImages[1].src}', '${galleryImages[1].caption}')`}
+                aria-label={galleryImages[1].ariaLabel}
+                class="group relative col-span-1 sm:col-span-5 h-44 sm:h-[176px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm rotate-3 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+              >
+                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
+                  <img
+                    src={galleryImages[1].src}
+                    alt={galleryImages[1].alt}
+                    loading="lazy"
+                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
+                  />
+                  <span
+                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
+                    aria-hidden="true"
+                  >
+                    02
+                  </span>
+                  <span
+                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
+                    aria-hidden="true"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                  </span>
+                </div>
+              </button>
+
+              <!-- Collage Item 3 (Bottom Right) -->
+              <button
+                type="button"
+                onclick={`openLightbox('${galleryImages[2].src}', '${galleryImages[2].caption}')`}
+                aria-label={galleryImages[2].ariaLabel}
+                class="group relative col-span-1 sm:col-span-5 h-44 sm:h-[176px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm -rotate-2 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+              >
+                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
+                  <img
+                    src={galleryImages[2].src}
+                    alt={galleryImages[2].alt}
+                    loading="lazy"
+                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
+                  />
+                  <span
+                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
+                    aria-hidden="true"
+                  >
+                    03
+                  </span>
+                  <span
+                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
+                    aria-hidden="true"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                  </span>
+                </div>
+              </button>
+
+              <!-- Extra Item 4 (Hidden on initial home view, expands full width below collage) -->
+              <button
+                type="button"
+                onclick={`openLightbox('${galleryImages[3].src}', '${galleryImages[3].caption}')`}
+                aria-label={galleryImages[3].ariaLabel}
+                class="extra-gallery-item hidden group relative col-span-2 sm:col-span-12 h-48 sm:h-56 p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm rotate-1 hover:rotate-0 md:hover:scale-[1.1] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+              >
+                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
+                  <img
+                    src={galleryImages[3].src}
+                    alt={galleryImages[3].alt}
+                    loading="lazy"
+                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
+                  />
+                  <span
+                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
+                    aria-hidden="true"
+                  >
+                    04
+                  </span>
+                  <span
+                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
+                    aria-hidden="true"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">open_in_full</span>
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right 5 cols: Compact X / Threads-Style Updates Timeline -->
+          <div id="updates" class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-baseline justify-between gap-gutter-md">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Quick Updates</h2>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">Live feed</span>
+            </div>
+
+            <div class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
+              <!-- Thread Post 1 -->
+              <article class="py-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start gap-gutter-sm">
+                  <div class="flex flex-col items-center shrink-0">
+                    <img
+                      src={logoUrl}
+                      alt="The Cave Coffee and Bakery avatar"
+                      class="w-9 h-9 rounded-full object-cover border border-light-outline-variant"
+                    />
+                    <div class="w-px h-6 bg-light-outline-variant/60 mt-1.5"></div>
+                  </div>
+                  <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
+                    <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                      Sore ini batch kedua roti sourdough &amp; cardamom bun baru keluar oven. Masih hangat, bisa langsung mampir atau titip pesan lewat chat ya kak.
+                    </p>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">25m</span>
+                  </div>
+                </div>
+
+                <footer class="flex items-center gap-gutter-lg pl-11">
+                  <button
+                    type="button"
+                    onclick="toggleCommentBox('comment-1')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat_bubble_outline</span>
+                    <span id="count-comment-1" data-design-text-token="label-md">2</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="dmAboutUpdate('Batch kedua sourdough & cardamom bun masih tersedia kak?')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">send</span>
+                    <span data-design-text-token="label-md">DM</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="showToast('Update link copied')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">share</span>
+                    <span data-design-text-token="label-md">Share</span>
+                  </button>
+                </footer>
+
+                <!-- Inline Comment Drawer -->
+                <div id="comment-1" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
+                  <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-1">
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                      <span class="font-semibold text-light-on-surface">Rina P.</span> Tolong sisain 2 cardamom bun ya kak, 15 menit lagi sampai!
+                    </p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                      <span class="font-semibold text-light-on-surface">The Cave</span> Siap kak Rina, sudah kami simpan di counter.
+                    </p>
+                  </div>
+                  <form onsubmit="submitComment(event, 'list-comment-1', 'count-comment-1')" class="flex items-center gap-gutter-sm">
+                    <input
+                      type="text"
+                      placeholder="Write a comment..."
+                      required
+                      class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                    />
+                    <button
+                      type="submit"
+                      class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+                      data-design-text-token="label-sm"
+                    >
+                      Post
+                    </button>
+                  </form>
+                </div>
+              </article>
+
+              <!-- Thread Post 2 -->
+              <article class="py-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start gap-gutter-sm">
+                  <div class="flex flex-col items-center shrink-0">
+                    <img
+                      src={logoUrl}
+                      alt="The Cave Coffee and Bakery avatar"
+                      class="w-9 h-9 rounded-full object-cover border border-light-outline-variant"
+                    />
+                    <div class="w-px h-6 bg-light-outline-variant/60 mt-1.5"></div>
+                  </div>
+                  <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
+                    <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                      Parkir motor &amp; sepeda di halaman samping sudah teduh dan gratis. Wi-Fi courtyard juga baru saja di-upgrade buat yang mau kerja santai.
+                    </p>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">3h</span>
+                  </div>
+                </div>
+
+                <footer class="flex items-center gap-gutter-lg pl-11">
+                  <button
+                    type="button"
+                    onclick="toggleCommentBox('comment-2')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat_bubble_outline</span>
+                    <span id="count-comment-2" data-design-text-token="label-md">1</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="dmAboutUpdate('Apakah masih ada meja kosong di courtyard sekarang?')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">send</span>
+                    <span data-design-text-token="label-md">DM</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="showToast('Update link copied')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">share</span>
+                    <span data-design-text-token="label-md">Share</span>
+                  </button>
+                </footer>
+
+                <!-- Inline Comment Drawer -->
+                <div id="comment-2" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
+                  <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-2">
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                      <span class="font-semibold text-light-on-surface">Dimas A.</span> Nyaman banget tadi pagi kerja di pojok taman!
+                    </p>
+                  </div>
+                  <form onsubmit="submitComment(event, 'list-comment-2', 'count-comment-2')" class="flex items-center gap-gutter-sm">
+                    <input
+                      type="text"
+                      placeholder="Write a comment..."
+                      required
+                      class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                    />
+                    <button
+                      type="submit"
+                      class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+                      data-design-text-token="label-sm"
+                    >
+                      Post
+                    </button>
+                  </form>
+                </div>
+              </article>
+
+              <!-- Thread Post 3 -->
+              <article class="py-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start gap-gutter-sm">
+                  <img
+                    src={logoUrl}
+                    alt="The Cave Coffee and Bakery avatar"
+                    class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0"
+                  />
+                  <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
+                    <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                      Bawa tumbler sendiri dapat potongan Rp 3.000 untuk semua menu manual brew &amp; es kopi susu. Pre-order loyang sourdough akhir pekan juga sudah dibuka.
+                    </p>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">1d</span>
+                  </div>
+                </div>
+
+                <footer class="flex items-center gap-gutter-lg pl-11">
+                  <button
+                    type="button"
+                    onclick="toggleCommentBox('comment-3')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat_bubble_outline</span>
+                    <span id="count-comment-3" data-design-text-token="label-md">1</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="dmAboutUpdate('Halo kak, mau pre-order loyang sourdough untuk akhir pekan ya.')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">send</span>
+                    <span data-design-text-token="label-md">DM</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="showToast('Update link copied')"
+                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
+                  >
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">share</span>
+                    <span data-design-text-token="label-md">Share</span>
+                  </button>
+                </footer>
+
+                <!-- Inline Comment Drawer -->
+                <div id="comment-3" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
+                  <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-3">
+                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                      <span class="font-semibold text-light-on-surface">Sari P.</span> Siap bawa tumbler besok pagi!
+                    </p>
+                  </div>
+                  <form onsubmit="submitComment(event, 'list-comment-3', 'count-comment-3')" class="flex items-center gap-gutter-sm">
+                    <input
+                      type="text"
+                      placeholder="Write a comment..."
+                      required
+                      class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                    />
+                    <button
+                      type="submit"
+                      class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+                      data-design-text-token="label-sm"
+                    >
+                      Post
+                    </button>
+                  </form>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Calm Footer -->
+    <footer class="border-t border-light-outline-variant/50 bg-light-surface-container-low">
+      <div class="max-w-6xl mx-auto px-page-margin py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          The Cave Coffee and Bakery — Local Tenant Directory Page
+        </p>
+        <div class="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          <span>Jl. Slamet Riyadi No. 214, Laweyan, Surakarta</span>
+          <a href="/report" rel="nofollow" class="hover:text-light-primary underline-offset-4 hover:underline">
+            Laporkan halaman ini
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Bottom-Right Floating Message Popup ("Mari kak, cari apa?") -->
+  <div id="floating-chat-popup" class="fixed bottom-6 right-6 z-40 hidden">
+    <button
+      id="floating-chat-button"
+      type="button"
+      onclick="openChatDrawer()"
+      class="popup-btn group flex items-center rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-xl hover:border-light-primary"
+      aria-label="Open chat with The Cave Coffee and Bakery"
+    >
+      <div id="floating-chat-copy" class="popup-copy text-left">
+        <p class="font-title text-title-lg text-light-on-surface whitespace-nowrap" data-design-text-token="title-lg">Mari kak, cari apa?</p>
+        <p class="font-body text-body-md text-light-primary flex items-center gap-1.5" data-design-text-token="body-md">
+          <span class="w-2.5 h-2.5 rounded-full bg-online-dot inline-block" aria-hidden="true"></span>
+          Online • Tap to chat
+        </p>
+      </div>
+      <div class="relative w-12 h-12 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">chat</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- Full-Height Expandable Chat Drawer -->
+  <aside
+    id="chat-drawer"
+    class="fixed top-3 bottom-3 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[420px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl flex flex-col overflow-hidden hidden"
+    aria-label="Live chat with The Cave Coffee and Bakery"
+  >
+    <!-- Chat Header: Online Status + Voice Call + Close -->
+    <header class="px-gutter-md py-gutter-md bg-light-surface-container-low border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm shrink-0">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <div class="relative shrink-0">
+          <img
+            src={logoUrl}
+            alt="The Cave Coffee and Bakery"
+            class="w-10 h-10 rounded-full object-cover border border-light-outline-variant"
+          />
+          <span
+            class="w-3 h-3 rounded-full bg-online-dot border-2 border-light-surface-container-lowest absolute bottom-0 right-0"
+            aria-hidden="true"
+          ></span>
+        </div>
+        <div class="min-w-0">
+          <h3 class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">
+            The Cave Coffee and Bakery
+          </h3>
+          <p class="font-body text-body-sm text-light-primary flex items-center gap-1" data-design-text-token="body-sm">
+            Online • Replies in 2m
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button
+          type="button"
+          onclick="toggleVoiceCall()"
+          aria-label="Start voice call"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container hover:bg-light-surface-variant transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+        </button>
+        <button
+          type="button"
+          onclick="closeChatDrawer()"
+          aria-label="Close chat"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Voice Call Banner (Shown when Voice Call is tapped) -->
+    <div id="voice-call-bar" class="hidden px-gutter-md py-gutter-md bg-light-primary text-light-on-primary flex items-center justify-between gap-gutter-sm shrink-0">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">graphic_eq</span>
+        <div>
+          <p class="font-label text-label-md" data-design-text-token="label-md">Voice call connected</p>
+          <p id="call-timer" class="font-mono text-mono-sm text-light-on-primary/90 tabular-nums" data-design-text-token="mono-sm">00:12</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <button
+          type="button"
+          onclick="showToast('Microphone muted')"
+          aria-label="Mute microphone"
+          class="w-9 h-9 rounded bg-light-primary-container flex items-center justify-center hover:opacity-90"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic_off</span>
+        </button>
+        <button
+          type="button"
+          onclick="toggleVoiceCall()"
+          aria-label="End voice call"
+          class="w-9 h-9 rounded bg-light-error text-light-on-error flex items-center justify-center hover:opacity-90"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call_end</span>
+        </button>
+      </div>
     </div>
-  </section>
 
-  <section id="jam-lokasi">
-    <h2>Jam buka &amp; lokasi</h2>
-    <table style="width:100%; font-size:.95rem">
-      {hoursSorted.map((h) => (
-        <tr>
-          <td>{dayNames[h.day]}</td>
-          <td style="text-align:right">{h.open.replace(':', '.')} – {h.close.replace(':', '.')}</td>
-        </tr>
-      ))}
-    </table>
-    {business.holiday_note && <p class="muted">{business.holiday_note}</p>}
-    <p style="margin-top:12px">
-      📍 {business.address} · <a href={mapUrl} rel="noopener nofollow" target="_blank">Buka di peta</a>
-    </p>
-  </section>
+    <!-- Conversation Area -->
+    <div id="chat-messages" class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-md bg-light-surface">
+      <div
+        class="self-center px-gutter-md py-1 rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm"
+        data-design-text-token="mono-sm"
+      >
+        Today
+      </div>
 
-  <section id="kontak">
-    <h2>Hubungi kami</h2>
-    {business.contact.web_chat && (
-      <p class="muted">Chat: gunakan tombol chat di kanan bawah layar.</p>
-    )}
-    <!-- Call/callback/WhatsApp slots render client-side when the widget mounts (TASK-WEB-002/004) -->
-  </section>
+      <!-- Incoming Greeting -->
+      <div class="max-w-[82%] self-start flex flex-col gap-1">
+        <div class="rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm">
+          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+            Halo! Mari kak, cari apa? Kami lagi ready sourdough, cardamom bun, dan kopi seduh manual hari ini.
+          </p>
+        </div>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:01</span>
+      </div>
+
+      <!-- Outgoing Sender Message with Read Indicator -->
+      <div class="max-w-[82%] self-end flex flex-col items-end gap-1">
+        <div class="rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm">
+          <p class="font-body text-body-md" data-design-text-token="body-md">
+            Halo kak, mau tanya apakah sourdough country loaf masih ada?
+          </p>
+        </div>
+        <div class="flex items-center gap-1 text-light-primary">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:02</span>
+          <span class="material-symbols-outlined text-[15px]" aria-label="Read">done_all</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Read</span>
+        </div>
+      </div>
+
+      <!-- Incoming Voice Note Message -->
+      <div class="max-w-[82%] self-start flex flex-col gap-1">
+        <div class="rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+          <button
+            type="button"
+            onclick="showToast('Playing voice note (0:14)')"
+            aria-label="Play voice note"
+            class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+          </button>
+          <div class="flex items-center gap-1 h-6" aria-hidden="true">
+            <span class="w-1 h-2 rounded-sm bg-light-primary/60"></span>
+            <span class="w-1 h-4 rounded-sm bg-light-primary"></span>
+            <span class="w-1 h-5 rounded-sm bg-light-primary"></span>
+            <span class="w-1 h-3 rounded-sm bg-light-primary/70"></span>
+            <span class="w-1 h-5 rounded-sm bg-light-primary"></span>
+            <span class="w-1 h-2 rounded-sm bg-light-primary/60"></span>
+            <span class="w-1 h-4 rounded-sm bg-light-primary/80"></span>
+            <span class="w-1 h-3 rounded-sm bg-light-primary/60"></span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums ml-1" data-design-text-token="mono-sm">0:14</span>
+        </div>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:03</span>
+      </div>
+
+      <!-- Typing Indicator -->
+      <div
+        id="typing-indicator"
+        class="self-start flex items-center gap-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm"
+      >
+        <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-1" aria-hidden="true"></span>
+        <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-2" aria-hidden="true"></span>
+        <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-3" aria-hidden="true"></span>
+        <span class="font-body text-body-sm text-light-on-surface-variant ml-1" data-design-text-token="body-sm">The Cave is typing...</span>
+      </div>
+    </div>
+
+    <!-- Chat Composer: Attachment, Gallery, Camera, Voice Note, Text Input -->
+    <footer class="p-gutter-sm bg-light-surface-container-low border-t border-light-outline-variant/60 flex flex-col gap-gutter-xs shrink-0">
+      <div class="flex items-center gap-gutter-xs px-1">
+        <button
+          type="button"
+          onclick="attachSample('File: order-list.pdf')"
+          class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">attach_file</span>
+          <span data-design-text-token="label-sm">File</span>
+        </button>
+        <button
+          type="button"
+          onclick="attachSample('Photo from gallery')"
+          class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_library</span>
+          <span data-design-text-token="label-sm">Gallery</span>
+        </button>
+        <button
+          type="button"
+          onclick="attachSample('Camera snapshot')"
+          class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+          <span data-design-text-token="label-sm">Camera</span>
+        </button>
+      </div>
+
+      <form onsubmit="sendChatMessage(event)" class="flex items-center gap-gutter-xs">
+        <button
+          type="button"
+          id="btn-voice-note"
+          onclick="sendVoiceNote()"
+          aria-label="Send voice note"
+          class="w-10 h-10 rounded bg-light-surface-container text-light-on-surface hover:bg-light-secondary-container hover:text-light-on-secondary-container flex items-center justify-center shrink-0 transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+        </button>
+        <input
+          id="chat-input"
+          type="text"
+          placeholder="Tulis pesan..."
+          class="flex-1 rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          class="w-10 h-10 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container flex items-center justify-center shrink-0 transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">send</span>
+        </button>
+      </form>
+    </footer>
+  </aside>
+
+  <!-- Gallery Detail Modal (Shows Description ONLY in Detail Mode) -->
+  <div
+    id="lightbox-modal"
+    class="fixed inset-0 z-50 bg-light-inverse-surface/80 flex items-center justify-center p-gutter-lg hidden"
+    onclick="closeLightbox()"
+  >
+    <div class="max-w-2xl w-full rounded-lg bg-light-surface-container-lowest overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" alt="Gallery detail view" class="w-full max-h-[65vh] object-cover" />
+      <div class="p-gutter-lg flex items-start justify-between gap-gutter-md">
+        <p id="lightbox-caption" class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md"></p>
+        <button
+          type="button"
+          onclick="closeLightbox()"
+          class="px-gutter-md py-1.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md shrink-0"
+          data-design-text-token="label-md"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-gutter-lg py-gutter-sm rounded-full bg-light-inverse-surface text-light-inverse-on-surface font-label text-label-md shadow-lg hidden"
+    role="status"
+    data-design-text-token="label-md"
+  ></div>
+
+  <script is:inline>
+    window.addEventListener(
+      'scroll',
+      function () {
+        var y = window.scrollY || window.pageYOffset;
+        var offset = Math.min(y * 0.25, 90);
+        var media = document.getElementById('hero-media-layer');
+        var mapFallback = document.getElementById('hero-map-fallback');
+        if (media) media.style.transform = 'translateY(' + offset + 'px)';
+        if (mapFallback) mapFallback.style.transform = 'translateY(' + offset + 'px)';
+      },
+      { passive: true },
+    );
+
+    function playPopupChime() {
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var ctx = new AudioCtx();
+        var now = ctx.currentTime;
+        var notes = [
+          { freq: 880, start: 0 },
+          { freq: 1174.66, start: 0.11 },
+        ];
+        notes.forEach(function (note) {
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = note.freq;
+          var t = now + note.start;
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.4);
+        });
+        setTimeout(function () {
+          if (ctx.state !== 'closed') ctx.close();
+        }, 1200);
+      } catch (e) {
+        // Sound is optional; ignore autoplay or audio errors.
+      }
+    }
+
+    setTimeout(function () {
+      var popup = document.getElementById('floating-chat-popup');
+      var button = document.getElementById('floating-chat-button');
+      var drawer = document.getElementById('chat-drawer');
+      if (!popup || !button) return;
+      if (drawer && !drawer.classList.contains('hidden')) return;
+      popup.classList.remove('hidden');
+      playPopupChime();
+      button.classList.remove('popup-popping');
+      void button.offsetWidth;
+      button.classList.add('popup-popping');
+      setTimeout(function () {
+        button.classList.add('popup-open');
+      }, 320);
+    }, 2000);
+
+    function setHeroMode(mode) {
+      var photoLayer = document.getElementById('hero-media-layer');
+      var mapLayer = document.getElementById('hero-map-fallback');
+      var caption = document.getElementById('hero-caption');
+      var btnPhoto = document.getElementById('btn-hero-photo');
+      var btnMap = document.getElementById('btn-hero-map');
+
+      if (mode === 'map') {
+        photoLayer.classList.add('hidden');
+        mapLayer.classList.remove('hidden');
+        caption.classList.add('hidden');
+        btnMap.classList.add('bg-light-primary', 'text-light-on-primary');
+        btnMap.classList.remove('text-light-on-surface-variant');
+        btnPhoto.classList.remove('bg-light-primary', 'text-light-on-primary');
+        btnPhoto.classList.add('text-light-on-surface-variant');
+      } else {
+        mapLayer.classList.add('hidden');
+        photoLayer.classList.remove('hidden');
+        caption.classList.remove('hidden');
+        btnPhoto.classList.add('bg-light-primary', 'text-light-on-primary');
+        btnPhoto.classList.remove('text-light-on-surface-variant');
+        btnMap.classList.remove('bg-light-primary', 'text-light-on-primary');
+        btnMap.classList.add('text-light-on-surface-variant');
+      }
+    }
+
+    function setDetailsMode(mode) {
+      var phoneRow = document.getElementById('detail-row-phone');
+      var emailRow = document.getElementById('detail-row-email');
+      var fallback = document.getElementById('detail-chat-fallback');
+      var btnFull = document.getElementById('btn-details-full');
+      var btnMin = document.getElementById('btn-details-minimal');
+
+      if (mode === 'minimal') {
+        phoneRow.classList.add('hidden');
+        emailRow.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        btnMin.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
+        btnMin.classList.remove('text-light-on-surface-variant');
+        btnFull.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
+        btnFull.classList.add('text-light-on-surface-variant');
+      } else {
+        phoneRow.classList.remove('hidden');
+        emailRow.classList.remove('hidden');
+        fallback.classList.add('hidden');
+        btnFull.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
+        btnFull.classList.remove('text-light-on-surface-variant');
+        btnMin.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
+        btnMin.classList.add('text-light-on-surface-variant');
+      }
+    }
+
+    function toggleFullGallery() {
+      var extras = document.querySelectorAll('.extra-gallery-item');
+      var btn = document.getElementById('btn-toggle-gallery');
+      var isHidden = extras[0].classList.contains('hidden');
+      extras.forEach(function (el) {
+        el.classList.toggle('hidden', !isHidden);
+      });
+      btn.textContent = isHidden ? 'Show latest (3)' : 'View all (4)';
+    }
+
+    function openLightbox(src, description) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = description;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    }
+
+    function toggleCommentBox(id) {
+      document.getElementById(id).classList.toggle('hidden');
+    }
+
+    function submitComment(e, listId, countId) {
+      e.preventDefault();
+      var input = e.target.querySelector('input');
+      var text = input.value.trim();
+      if (!text) return;
+      var p = document.createElement('p');
+      p.className = 'font-body text-body-sm text-light-on-surface-variant';
+      p.innerHTML = '<span class="font-semibold text-light-on-surface">You</span> ' + text.replace(/</g, '&lt;');
+      document.getElementById(listId).appendChild(p);
+      var countEl = document.getElementById(countId);
+      countEl.textContent = String(parseInt(countEl.textContent, 10) + 1);
+      input.value = '';
+    }
+
+    function openChatDrawer(startCall) {
+      document.getElementById('chat-drawer').classList.remove('hidden');
+      document.getElementById('floating-chat-popup').classList.add('hidden');
+      if (startCall) {
+        document.getElementById('voice-call-bar').classList.remove('hidden');
+      }
+    }
+
+    function closeChatDrawer() {
+      document.getElementById('chat-drawer').classList.add('hidden');
+      document.getElementById('floating-chat-popup').classList.remove('hidden');
+      document.getElementById('floating-chat-button').classList.add('popup-open');
+    }
+
+    function toggleVoiceCall() {
+      document.getElementById('voice-call-bar').classList.toggle('hidden');
+    }
+
+    function dmAboutUpdate(prefill) {
+      openChatDrawer();
+      var input = document.getElementById('chat-input');
+      input.value = prefill;
+      input.focus();
+    }
+
+    function appendOutgoingMessage(htmlBody) {
+      var container = document.getElementById('chat-messages');
+      var typing = document.getElementById('typing-indicator');
+      var wrapper = document.createElement('div');
+      wrapper.className = 'max-w-[82%] self-end flex flex-col items-end gap-1';
+      wrapper.innerHTML =
+        '<div class="rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm">' +
+        htmlBody +
+        '</div>' +
+        '<div class="flex items-center gap-1 text-light-primary">' +
+        '<span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Just now</span>' +
+        '<span class="material-symbols-outlined text-[15px]">done_all</span>' +
+        '<span class="font-label text-label-sm">Read</span>' +
+        '</div>';
+      container.insertBefore(wrapper, typing);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      var input = document.getElementById('chat-input');
+      var text = input.value.trim();
+      if (!text) return;
+      appendOutgoingMessage('<p class="font-body text-body-md">' + text.replace(/</g, '&lt;') + '</p>');
+      input.value = '';
+    }
+
+    function attachSample(label) {
+      appendOutgoingMessage(
+        '<p class="font-body text-body-md flex items-center gap-1.5">' +
+          '<span class="material-symbols-outlined text-[17px]">attach_file</span>' +
+          label +
+          '</p>',
+      );
+    }
+
+    function sendVoiceNote() {
+      appendOutgoingMessage(
+        '<div class="flex items-center gap-2">' +
+          '<span class="material-symbols-outlined text-[18px]">mic</span>' +
+          '<span class="font-mono text-mono-sm tabular-nums">Voice note • 0:06</span>' +
+          '</div>',
+      );
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () {
+        t.classList.add('hidden');
+      }, 2400);
+    }
+  </script>
 </Base>

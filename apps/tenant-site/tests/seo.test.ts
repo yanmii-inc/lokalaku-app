@@ -2,6 +2,8 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { sampleBusiness, type BusinessData } from '../src/data/business.ts';
+import { buildJsonLd, hasValidCoords } from '../src/lib/structured-data.ts';
 
 let dist: string;
 
@@ -43,28 +45,68 @@ describe('SEO (PRD §8.2)', () => {
   });
 });
 
-describe('structure & accessibility (PRD §8.1, §16)', () => {
-  it('renders all §8.3 sections with semantic headings', () => {
+describe('structure & prototype layout', () => {
+  it('renders all Senja Calm Local sections and interactive containers', () => {
     const html = indexHtml();
-    for (const id of ['hero', 'jawaban-cepat', 'tentang', 'menu', 'galeri', 'jam-lokasi', 'kontak']) {
+    for (const id of ['hero', 'details', 'location', 'gallery', 'updates', 'floating-chat-popup', 'chat-drawer', 'lightbox-modal']) {
       expect(html).toContain(`id="${id}"`);
     }
   });
 
-  it('images carry width/height, srcset, and lazy loading below the fold', () => {
+  it('renders hero storefront banner with dimensions and lazy loading below the fold', () => {
     const html = indexHtml();
-    expect(html).toMatch(/<img[^>]+width="1200"[^>]+height="800"/);
-    expect(html).toContain('srcset=');
+    expect(html).toContain('/images/hero-storefront.jpg');
+    expect(html).toMatch(/<img[^>]+width="1344"[^>]+height="756"/);
     expect(html).toContain('loading="lazy"');
   });
 
-  it('shows open/closed badge computed from hours', () => {
-    expect(indexHtml()).toMatch(/Buka sekarang|Tutup/);
+  it('shows open status pill and report link in footer (§11)', () => {
+    const html = indexHtml();
+    expect(html).toContain('Open now');
+    expect(html).toContain('/report');
+  });
+});
+
+describe('universal structured data (JSON-LD)', () => {
+  it('emits LocalBusiness with optional location/hours when present', () => {
+    const ld = buildJsonLd(sampleBusiness);
+    expect(ld['@type']).toBe('LocalBusiness');
+    expect(ld.address).toEqual({ '@type': 'PostalAddress', streetAddress: sampleBusiness.address });
+    expect(ld.telephone).toBe(sampleBusiness.contact.tel_number);
+    expect(ld.geo).toEqual({ '@type': 'GeoCoordinates', latitude: sampleBusiness.lat, longitude: sampleBusiness.lng });
   });
 
-  it('footer attribution and report link present (§8.2, §11)', () => {
-    const html = indexHtml();
-    expect(html).toContain('Dibuat dengan');
-    expect(html).toContain('/report');
+  it('emits Organization and omits absent address, phone, geo, and hours', () => {
+    const community: BusinessData = {
+      ...sampleBusiness,
+      slug: 'komunitas-baca',
+      name: 'Komunitas Baca',
+      category: 'Komunitas',
+      address: '   ',
+      lat: Number.NaN,
+      lng: Number.NaN,
+      hours: [],
+      holiday_note: undefined,
+      services: [],
+      photos: [],
+      quick_answers: [],
+      about: '',
+      contact: { web_chat: true, voice_call: false, request_callback: false },
+    };
+    const ld = buildJsonLd(community);
+    expect(ld['@type']).toBe('Organization');
+    expect(ld.name).toBe('Komunitas Baca');
+    expect(ld.url).toBe(community.site_url);
+    expect(ld).not.toHaveProperty('address');
+    expect(ld).not.toHaveProperty('telephone');
+    expect(ld).not.toHaveProperty('geo');
+    expect(ld).not.toHaveProperty('openingHoursSpecification');
+    expect(ld).not.toHaveProperty('image');
+  });
+
+  it('treats 0,0 coordinates as valid numbers and NaN/undefined as invalid', () => {
+    expect(hasValidCoords(0, 0)).toBe(true);
+    expect(hasValidCoords(Number.NaN, 106.8)).toBe(false);
+    expect(hasValidCoords(undefined, undefined)).toBe(false);
   });
 });

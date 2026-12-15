@@ -1,5 +1,5 @@
 // JSON-LD validation gate (TASK-INFRA-004): parses application/ld+json from the
-// built index.html and asserts the LocalBusiness graph shape TASK-WEB-001 froze.
+// built index.html and validates entity fields when present.
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
@@ -13,20 +13,35 @@ if (!blocks.length) {
 const data = JSON.parse(blocks.map((m) => m[1]).join());
 const graphs = Array.isArray(data) ? data : [data];
 const nodes = graphs.flatMap((g) => (Array.isArray(g['@graph']) ? g['@graph'] : [g]));
-const business = nodes.find((n) =>
-  ['LocalBusiness', 'Store', 'FoodEstablishment', 'ProfessionalService'].includes(n['@type'])
-);
+const SUPPORTED_TYPES = ['LocalBusiness', 'Store', 'FoodEstablishment', 'ProfessionalService', 'Organization'];
+const entity = nodes.find((n) => SUPPORTED_TYPES.includes(n['@type']));
 
-if (!business) {
-  console.error('FAIL: no LocalBusiness node in JSON-LD');
+if (!entity) {
+  console.error('FAIL: no supported entity node in JSON-LD');
   process.exit(1);
 }
 
-const required = ['@type', 'name', 'address', 'telephone', 'url'];
-const missing = required.filter((k) => business[k] == null || business[k] === '');
+const required = ['@type', 'name', 'url'];
+const missing = required.filter((k) => entity[k] == null || entity[k] === '');
 if (missing.length) {
-  console.error(`FAIL: LocalBusiness missing fields: ${missing.join(', ')}`);
+  console.error(`FAIL: JSON-LD entity missing fields: ${missing.join(', ')}`);
   process.exit(1);
 }
 
-console.log(`JSON-LD OK: ${business['@type']} "${business.name}" with ${required.join(', ')}`);
+if (entity.address !== undefined && !entity.address?.streetAddress) {
+  console.error('FAIL: JSON-LD address present without streetAddress');
+  process.exit(1);
+}
+if (entity.telephone !== undefined && String(entity.telephone).trim() === '') {
+  console.error('FAIL: JSON-LD telephone present but empty');
+  process.exit(1);
+}
+if (
+  entity.geo !== undefined &&
+  (typeof entity.geo.latitude !== 'number' || typeof entity.geo.longitude !== 'number')
+) {
+  console.error('FAIL: JSON-LD geo present without numeric latitude/longitude');
+  process.exit(1);
+}
+
+console.log(`JSON-LD OK: ${entity['@type']} "${entity.name}" with ${required.join(', ')}`);

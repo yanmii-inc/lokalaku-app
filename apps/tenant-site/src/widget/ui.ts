@@ -45,45 +45,46 @@ export function createUI(handlers: UIHandlers): WidgetUI {
   root.id = 'lk-widget';
   root.innerHTML = `
     <style>
-      #lk-widget { position: fixed; bottom: 16px; right: 16px; z-index: 9999; font: 15px/1.45 system-ui, sans-serif; }
+      #lk-widget { position: fixed; bottom: 16px; right: 16px; z-index: 9999; font: 15px/1.45 'Instrument Sans', system-ui, -apple-system, sans-serif; color: #191C1B; }
       #lk-widget * { box-sizing: border-box; margin: 0; }
-      .lk-bubble { width: 56px; height: 56px; border-radius: 50%; border: 0; background: #0b7a4b; color: #fff;
-        font-size: 24px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); display: none; }
+      #lk-widget :focus-visible { outline: 2px solid #0E5244; outline-offset: 2px; }
+      .lk-bubble { width: 56px; height: 56px; border-radius: 50%; border: 0; background: #0E5244; color: #FFFFFF;
+        font-size: 24px; cursor: pointer; box-shadow: 0 4px 14px rgba(25,28,27,.22); display: none; }
       .lk-bubble.visible { display: block; }
       .lk-panel { display: none; flex-direction: column; width: min(340px, calc(100vw - 32px)); height: min(480px, 70vh);
-        background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.25); overflow: hidden; }
+        background: #FFFFFF; border: 1px solid #BFC9C4; border-radius: 16px; box-shadow: 0 8px 28px rgba(25,28,27,.2); overflow: hidden; }
       .lk-panel.visible { display: flex; }
-      .lk-head { background: #0b7a4b; color: #fff; padding: 10px 14px; }
+      .lk-head { background: #0E5244; color: #FFFFFF; padding: 10px 14px; }
       .lk-head strong { font-size: 1rem; }
-      .lk-close { float: right; background: none; border: 0; color: #fff; font-size: 18px; cursor: pointer; min-width: 44px; min-height: 28px; }
-      .lk-status { font-size: .8rem; opacity: .9; }
-      .lk-msgs { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
-      .lk-msg { max-width: 85%; padding: 7px 10px; border-radius: 10px; background: #f0f0f0; overflow-wrap: break-word; }
-      .lk-msg.visitor { align-self: flex-end; background: #dcf3e8; }
-      .lk-msg.system { background: transparent; color: #555; font-size: .85rem; align-self: center; }
-      .lk-msg .lk-state { display: block; font-size: .7rem; color: #777; text-align: right; }
-      .lk-typing { font-size: .8rem; color: #777; min-height: 1.1em; padding: 0 14px 4px; }
-      .lk-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #eee; }
-      .lk-form input { flex: 1; min-height: 44px; padding: 0 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
-      .lk-form button { min-width: 44px; min-height: 44px; border: 0; border-radius: 8px; background: #0b7a4b; color: #fff; cursor: pointer; }
-      .lk-lead { display: none; padding: 10px 14px; border-top: 1px solid #eee; background: #fafafa; font-size: .85rem; }
+      .lk-close { float: right; background: none; border: 0; color: #FFFFFF; font-size: 18px; cursor: pointer; min-width: 44px; min-height: 28px; }
+      .lk-status { font-size: .8rem; opacity: .92; }
+      .lk-msgs { flex: 1; overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; background: #ECEEEC; }
+      .lk-msg { max-width: 85%; padding: 7px 10px; border-radius: 6px; background: #F2F4F1; color: #191C1B; overflow-wrap: break-word; }
+      .lk-msg.visitor { align-self: flex-end; background: #CFE8DF; }
+      .lk-msg.system { background: transparent; color: #404945; font-size: .85rem; align-self: center; }
+      .lk-msg .lk-state { display: block; font-size: .7rem; color: #404945; text-align: right; }
+      .lk-typing { font-size: .8rem; color: #404945; min-height: 1.1em; padding: 0 14px 4px; background: #ECEEEC; }
+      .lk-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #BFC9C4; background: #F2F4F1; }
+      .lk-form input { flex: 1; min-height: 44px; padding: 0 10px; border: 1px solid #BFC9C4; border-radius: 4px; font: inherit; background: #FFFFFF; color: #191C1B; }
+      .lk-form button { min-width: 44px; min-height: 44px; border: 0; border-radius: 4px; background: #0E5244; color: #FFFFFF; cursor: pointer; }
+      .lk-lead { display: none; padding: 10px 14px; border-top: 1px solid #BFC9C4; background: #F2F4F1; font-size: .85rem; }
       .lk-lead.visible { display: block; }
-      .lk-lead input { width: 100%; min-height: 40px; margin-top: 6px; padding: 0 8px; border: 1px solid #ccc; border-radius: 8px; }
+      .lk-lead input { width: 100%; min-height: 40px; margin-top: 6px; padding: 0 8px; border: 1px solid #BFC9C4; border-radius: 4px; background: #FFFFFF; color: #191C1B; }
       .lk-lead .lk-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-      .lk-lead button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer; }
-      .lk-lead .lk-ok { background: #0b7a4b; color: #fff; }
-      .lk-lead .lk-no { background: none; color: #555; }
-      .lk-notice { font-size: .8rem; color: #b3261e; padding: 0 14px 6px; min-height: 1em; }
+      .lk-lead button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 4px; cursor: pointer; }
+      .lk-lead .lk-ok { background: #0E5244; color: #FFFFFF; }
+      .lk-lead .lk-no { background: none; color: #404945; }
+      .lk-notice { font-size: .8rem; color: #BA1A1A; padding: 0 14px 6px; min-height: 1em; }
       .lk-contact { display: flex; gap: 6px; padding: 8px 10px 0; }
       .lk-contact a, .lk-contact button {
         flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center;
-        border-radius: 8px; border: 1px solid #ddd; background: #fafafa; color: #1a1a1a;
+        border-radius: 4px; border: 1px solid #BFC9C4; background: #F2F4F1; color: #191C1B;
         font-size: .85rem; text-decoration: none; cursor: pointer; }
       .lk-contact [hidden] { display: none; }
-      .lk-cb { display: none; padding: 10px 14px; border-top: 1px solid #eee; background: #fafafa; font-size: .85rem; }
+      .lk-cb { display: none; padding: 10px 14px; border-top: 1px solid #BFC9C4; background: #F2F4F1; font-size: .85rem; }
       .lk-cb.visible { display: block; }
-      .lk-cb input { width: 100%; min-height: 40px; margin-top: 6px; padding: 0 8px; border: 1px solid #ccc; border-radius: 8px; }
-      .lk-cb button { min-height: 40px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 8px; background: #0b7a4b; color: #fff; cursor: pointer; }
+      .lk-cb input { width: 100%; min-height: 40px; margin-top: 6px; padding: 0 8px; border: 1px solid #BFC9C4; border-radius: 4px; background: #FFFFFF; color: #191C1B; }
+      .lk-cb button { min-height: 40px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 4px; background: #0E5244; color: #FFFFFF; cursor: pointer; }
     </style>
     <button class="lk-bubble" aria-label="Buka chat">💬</button>
     <section class="lk-panel" role="dialog" aria-label="Chat" hidden>
