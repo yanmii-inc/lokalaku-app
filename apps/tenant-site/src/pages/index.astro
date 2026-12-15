@@ -137,28 +137,6 @@ const galleryImages = [
             <div class="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/85 via-light-inverse-surface/25 to-transparent"></div>
           </div>
 
-          <!-- Mode 2: Static Map Snapshot Fallback (When hero image is not set) -->
-          <div id="hero-map-fallback" class="absolute inset-0 will-change-transform hidden">
-            <img
-              src={mapSnapshotUrl}
-              alt="Static neighborhood map snapshot showing tenant location"
-              class="w-full h-[125%] -top-[12%] relative object-cover"
-            />
-            <div class="absolute inset-0 bg-light-surface/15"></div>
-
-            <!-- Fancy Custom Marker Labeled "We're here!" -->
-            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
-              <div class="px-gutter-md py-gutter-xs rounded-full bg-light-tertiary text-light-on-tertiary shadow-xl flex items-center gap-gutter-xs border-2 border-light-surface-container-lowest">
-                <span class="w-2 h-2 rounded-full bg-light-surface-container-lowest" aria-hidden="true"></span>
-                <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">We&#39;re here!</span>
-              </div>
-              <div class="w-0.5 h-5 bg-light-tertiary"></div>
-              <div class="w-8 h-8 rounded-full bg-light-tertiary/20 flex items-center justify-center">
-                <div class="w-3 h-3 rounded-full bg-light-tertiary border-2 border-light-surface-container-lowest"></div>
-              </div>
-            </div>
-          </div>
-
           <!-- Hero Top Controls (Max-width aligned) -->
           <div class="relative z-10 max-w-6xl mx-auto px-page-margin pt-gutter-lg flex flex-wrap items-center gap-gutter-sm">
             <span
@@ -313,14 +291,6 @@ const galleryImages = [
                   </dd>
                 </div>
               </dl>
-
-              <p
-                id="detail-chat-fallback"
-                class="hidden font-body text-body-sm text-light-on-surface-variant bg-light-surface-container-low border-l-2 border-light-primary px-gutter-md py-gutter-sm"
-                data-design-text-token="body-sm"
-              >
-                Direct phone and email are not listed for this tenant. Use the live chat below to reach them directly.
-              </p>
             </div>
 
             <!-- Social Links -->
@@ -1034,9 +1004,7 @@ const galleryImages = [
         var y = window.scrollY || window.pageYOffset;
         var offset = Math.min(y * 0.25, 90);
         var media = document.getElementById('hero-media-layer');
-        var mapFallback = document.getElementById('hero-map-fallback');
         if (media) media.style.transform = 'translateY(' + offset + 'px)';
-        if (mapFallback) mapFallback.style.transform = 'translateY(' + offset + 'px)';
       },
       { passive: true },
     );
