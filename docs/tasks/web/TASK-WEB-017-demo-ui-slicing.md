@@ -33,15 +33,15 @@ Implement the approved tenant-site demo experience as small, reviewable UI slice
 
 Build from the reviewed UX/UI design, information architecture, responsive layouts, and screen-to-schema mapping in `TASK-WEB-016`, plus `TASK-WEB-006` demo fixtures. The local demo must remain isolated from normal production behavior and service calls.
 
-Slices S1–S4 are complete. Slices S5–S6 are the remaining work.
+All slices S1–S6 are complete. The browser review notes are in `docs/design/lokalaku-mvp-prototype/browser-review-2026-12-15.md`.
 
 ---
 
 ## Acceptance Criteria
 
-- [ ] AC1: The approved visitor flows, page/widget navigation, information hierarchy, responsive layouts, and chat/callback states are implemented in reviewable slices and use the documented schema-aligned data mapping.
-- [ ] AC2: Layout works at the agreed mobile and desktop sizes, with keyboard-operable controls, visible focus, and accessible names.
-- [ ] AC3: Tests cover the main demo flow and at least one empty/error state, and verify deterministic interactions without production network requests.
+- [x] AC1: The approved visitor flows, page/widget navigation, information hierarchy, responsive layouts, and chat/callback states are implemented in reviewable slices and use the documented schema-aligned data mapping.
+- [x] AC2: Layout works at the agreed mobile and desktop sizes, with keyboard-operable controls, visible focus, and accessible names.
+- [x] AC3: Tests cover the main demo flow and at least one empty/error state, and verify deterministic interactions without production network requests.
 
 ## Slices
 
@@ -53,8 +53,8 @@ Work is split into small slices. Finish one slice per review before starting the
 | S2 | Chat entry popup, chat drawer, callback form, and deterministic demo replies (from `TASK-WEB-006`) | ✅ |
 | S3 | Local asset build: Tailwind config, self-hosted fonts, and inline SVG icons, with no remote asset requests | ✅ |
 | S4 | Keyboard and accessibility pass on the landing page and demo widget: focus order, visible focus, accessible names, contrast, and reduced motion | ✅ |
-| S5 | Automated tests for the page-level demo flow: chat send/reply, callback request and confirmation, one empty or error state, and no production network requests | 📋 |
-| S6 | Browser review against the prototype at 390/768/1440 px; record gaps and follow-ups in the design notes | 📋 |
+| S5 | Automated tests for the page-level demo flow: chat send/reply, callback request and confirmation, one empty or error state, and no production network requests | ✅ |
+| S6 | Browser review against the prototype at 390/768/1440 px; record gaps and follow-ups in the design notes | ✅ |
 
 ---
 
