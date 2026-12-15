@@ -160,7 +160,7 @@ const galleryImages = [
           </div>
 
           <!-- Hero Top Controls (Max-width aligned) -->
-          <div class="relative z-10 max-w-6xl mx-auto px-page-margin pt-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="relative z-10 max-w-6xl mx-auto px-page-margin pt-gutter-lg flex flex-wrap items-center gap-gutter-sm">
             <span
               data-component-id="chip-with-icon"
               data-component-type="chip"
@@ -170,31 +170,6 @@ const galleryImages = [
               <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">storefront</span>
               <span data-design-text-token="label-md">Local Business</span>
             </span>
-
-            <div
-              class="inline-flex items-center rounded-full bg-light-surface-container-lowest/95 p-1 border border-light-outline-variant/60 shadow-sm shrink-0"
-              role="group"
-              aria-label="Hero media mode"
-            >
-              <button
-                id="btn-hero-photo"
-                type="button"
-                onclick="setHeroMode('photo')"
-                class="px-gutter-md py-1 rounded-full font-label text-label-sm bg-light-primary text-light-on-primary transition-colors duration-state-change whitespace-nowrap"
-                data-design-text-token="label-sm"
-              >
-                Promo photo
-              </button>
-              <button
-                id="btn-hero-map"
-                type="button"
-                onclick="setHeroMode('map')"
-                class="px-gutter-md py-1 rounded-full font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change whitespace-nowrap"
-                data-design-text-token="label-sm"
-              >
-                Map fallback
-              </button>
-            </div>
           </div>
 
           <!-- Hero Bottom Title Overlay -->
@@ -280,30 +255,6 @@ const galleryImages = [
                 <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
                   About &amp; Contacts
                 </h2>
-                <div
-                  class="inline-flex items-center rounded-full bg-light-surface-container p-1 border border-light-outline-variant/60"
-                  role="group"
-                  aria-label="Detail availability preview"
-                >
-                  <button
-                    id="btn-details-full"
-                    type="button"
-                    onclick="setDetailsMode('full')"
-                    class="px-gutter-sm py-1 rounded-full font-label text-label-sm bg-light-surface-container-lowest text-light-on-surface shadow-sm transition-colors duration-state-change"
-                    data-design-text-token="label-sm"
-                  >
-                    All details
-                  </button>
-                  <button
-                    id="btn-details-minimal"
-                    type="button"
-                    onclick="setDetailsMode('minimal')"
-                    class="px-gutter-sm py-1 rounded-full font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change"
-                    data-design-text-token="label-sm"
-                  >
-                    No phone / email
-                  </button>
-                </div>
               </div>
 
               <dl class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
@@ -1137,58 +1088,6 @@ const galleryImages = [
         button.classList.add('popup-open');
       }, 320);
     }, 2000);
-
-    function setHeroMode(mode) {
-      var photoLayer = document.getElementById('hero-media-layer');
-      var mapLayer = document.getElementById('hero-map-fallback');
-      var caption = document.getElementById('hero-caption');
-      var btnPhoto = document.getElementById('btn-hero-photo');
-      var btnMap = document.getElementById('btn-hero-map');
-
-      if (mode === 'map') {
-        photoLayer.classList.add('hidden');
-        mapLayer.classList.remove('hidden');
-        caption.classList.add('hidden');
-        btnMap.classList.add('bg-light-primary', 'text-light-on-primary');
-        btnMap.classList.remove('text-light-on-surface-variant');
-        btnPhoto.classList.remove('bg-light-primary', 'text-light-on-primary');
-        btnPhoto.classList.add('text-light-on-surface-variant');
-      } else {
-        mapLayer.classList.add('hidden');
-        photoLayer.classList.remove('hidden');
-        caption.classList.remove('hidden');
-        btnPhoto.classList.add('bg-light-primary', 'text-light-on-primary');
-        btnPhoto.classList.remove('text-light-on-surface-variant');
-        btnMap.classList.remove('bg-light-primary', 'text-light-on-primary');
-        btnMap.classList.add('text-light-on-surface-variant');
-      }
-    }
-
-    function setDetailsMode(mode) {
-      var phoneRow = document.getElementById('detail-row-phone');
-      var emailRow = document.getElementById('detail-row-email');
-      var fallback = document.getElementById('detail-chat-fallback');
-      var btnFull = document.getElementById('btn-details-full');
-      var btnMin = document.getElementById('btn-details-minimal');
-
-      if (mode === 'minimal') {
-        phoneRow.classList.add('hidden');
-        emailRow.classList.add('hidden');
-        fallback.classList.remove('hidden');
-        btnMin.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
-        btnMin.classList.remove('text-light-on-surface-variant');
-        btnFull.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
-        btnFull.classList.add('text-light-on-surface-variant');
-      } else {
-        phoneRow.classList.remove('hidden');
-        emailRow.classList.remove('hidden');
-        fallback.classList.add('hidden');
-        btnFull.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
-        btnFull.classList.remove('text-light-on-surface-variant');
-        btnMin.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'shadow-sm');
-        btnMin.classList.add('text-light-on-surface-variant');
-      }
-    }
 
     function toggleFullGallery() {
       var extras = document.querySelectorAll('.extra-gallery-item');
