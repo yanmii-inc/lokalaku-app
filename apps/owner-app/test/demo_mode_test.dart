@@ -33,32 +33,29 @@ void main() {
       expect(find.byKey(const Key('demo-enter-owner')), findsOneWidget);
       expect(find.byKey(const Key('demo-enter-staff')), findsOneWidget);
 
-      // Enter owner demo mode.
+      // Enter owner demo mode: the role shell opens on the inbox.
       await tester.tap(find.byKey(const Key('demo-enter-owner')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('demo-banner')), findsOneWidget);
-      expect(find.text('DEMO (Owner)'), findsOneWidget);
-      expect(find.byKey(const Key('home-inbox')), findsOneWidget);
-      expect(find.byKey(const Key('home-team')), findsOneWidget);
-      expect(find.byKey(const Key('home-edit-profile')), findsOneWidget);
-
-      // Open TeamScreen and verify synthetic roster + pending invite.
-      await tester.tap(find.byKey(const Key('home-team')));
-      await tester.pumpAndSettle();
-      expect(find.text('Budi (Demo Owner)'), findsOneWidget);
-      expect(find.text('Sari (Demo Staff)'), findsOneWidget);
-      expect(find.text('Andi (Calon Staff)'), findsOneWidget);
-
-      // Back to HomeScreen, then open InboxScreen and verify conversations + callbacks.
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('home-inbox')));
-      await tester.pumpAndSettle();
+      expect(find.text('Mode demo · Pemilik'), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-inbox')), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-business')), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-team')), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-more')), findsOneWidget);
       expect(find.text('Pengunjung Contoh 1'), findsOneWidget);
       expect(find.text('Rina (Demo)'), findsOneWidget);
 
-      // Back to HomeScreen and exit demo.
+      // Team tab shows the synthetic roster; managing pushes TeamScreen.
+      await tester.tap(find.byKey(const Key('demo-nav-team')));
+      await tester.pumpAndSettle();
+      expect(find.text('Budi (Demo Owner)'), findsOneWidget);
+      expect(find.text('Sari (Demo Staff)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('team-manage')));
+      await tester.pumpAndSettle();
+      expect(find.text('Andi (Calon Staff)'), findsOneWidget);
+
+      // Back to the shell and exit demo.
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('demo-exit')));
@@ -68,10 +65,11 @@ void main() {
       // Enter staff demo mode and verify staff role gating.
       await tester.tap(find.byKey(const Key('demo-enter-staff')));
       await tester.pumpAndSettle();
-      expect(find.text('DEMO (Staff)'), findsOneWidget);
-      expect(find.byKey(const Key('home-inbox')), findsOneWidget);
-      expect(find.byKey(const Key('home-health')), findsOneWidget);
-      expect(find.byKey(const Key('home-team')), findsNothing);
+      expect(find.text('Mode demo · Staf'), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-inbox')), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-availability')), findsOneWidget);
+      expect(find.byKey(const Key('demo-nav-business')), findsNothing);
+      expect(find.byKey(const Key('demo-nav-team')), findsNothing);
     },
   );
 
@@ -84,11 +82,7 @@ void main() {
       await tester.tap(find.byKey(const Key('demo-enter-owner')));
       await tester.pumpAndSettle();
 
-      // Open InboxScreen.
-      await tester.tap(find.byKey(const Key('home-inbox')));
-      await tester.pumpAndSettle();
-
-      // Mark callback 'demo-cb-1' (Rina (Demo)) done.
+      // Mark callback 'demo-cb-1' (Rina (Demo)) done from the inbox tab.
       final markDoneBtn = find.byKey(const Key('callback-done-demo-cb-1'));
       expect(markDoneBtn, findsOneWidget);
       await tester.tap(markDoneBtn);
@@ -110,18 +104,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(replyText), findsOneWidget);
 
-      // Return to HomeScreen and reset demo fixtures.
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      // Back to the shell and reset demo fixtures.
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('demo-reset')));
       await tester.pumpAndSettle();
 
-      // Re-open InboxScreen and verify initial fixtures are restored.
-      await tester.tap(find.byKey(const Key('home-inbox')));
-      await tester.pumpAndSettle();
+      // Verify the initial fixtures are restored.
       expect(find.byKey(const Key('callback-done-demo-cb-1')), findsOneWidget);
 
       await tester.tap(find.text('Pengunjung Contoh 1'));

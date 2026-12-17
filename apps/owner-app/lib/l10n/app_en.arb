@@ -385,5 +385,77 @@
     }
   },
   "onDutyReady": "I'm ready to take calls",
-  "onDutyUpdateFailed": "Couldn't update your on-duty status. Try again."
+  "onDutyUpdateFailed": "Couldn't update your on-duty status. Try again.",
+  "demoBannerMode": "Demo mode",
+  "demoRoleOwner": "Owner",
+  "demoRoleStaff": "Staff",
+  "demoReset": "Reset demo",
+  "demoExit": "Exit demo",
+  "demoResetDone": "Demo data reset",
+  "navBusiness": "Business",
+  "navTeam": "Team",
+  "navMore": "More",
+  "navAvailability": "Availability",
+  "inboxFilterAll": "All",
+  "inboxFilterChat": "Chat",
+  "inboxFilterCallback": "Callback",
+  "inboxEmptyChats": "No new chats.",
+  "callbackStatusNew": "New",
+  "callbackStatusHandled": "Handled",
+  "callbackStatusExpired": "Expired",
+  "callbackNoteLabel": "Note",
+  "callbackExpiredBody": "This request has expired. Ask the visitor to send a new one.",
+  "callbackHandledAt": "Handled {time}",
+  "@callbackHandledAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "businessReadiness": "Publish readiness",
+  "businessReadinessProfile": "Profile complete",
+  "businessReadinessProfileMissing": "Profile incomplete",
+  "businessReadinessHours": "Hours and location",
+  "businessReadinessContent": "Content reviewed",
+  "businessReadinessContentMissing": "No content yet",
+  "siteStatusDraft": "Site not published yet",
+  "siteStatusPublished": "Site published",
+  "siteStatusBuilding": "Site is building",
+  "siteStatusFailed": "Publishing failed",
+  "businessServicesPhotos": "Services & photos",
+  "businessContent": "Site content",
+  "businessPublish": "Preview & publish",
+  "teamReachabilityReady": "Team ready to reply",
+  "teamReachabilityNone": "Nobody on duty",
+  "teamMembersTitle": "Members",
+  "teamPendingInvitesCount": "{count} pending invites",
+  "@teamPendingInvitesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamManage": "Manage team",
+  "availabilityBody": "Turn this on so visitors can be routed to you.",
+  "moreAccountLanguage": "Account & language",
+  "moreLanguage": "Language",
+  "ownerOnlyTitle": "Owner only",
+  "ownerOnlyBody": "Only the business owner can open this area.",
+  "ownerOnlyBack": "Back to Inbox",
+  "previewTitle": "Site preview",
+  "previewDemoNote": "Local demo preview — no network.",
+  "previewQuickAnswers": "Quick answers",
+  "previewAbout": "About",
+  "previewServices": "Services",
+  "previewGallery": "Gallery",
+  "previewHoursLocation": "Hours & location",
+  "previewContact": "Contact",
+  "previewFooter": "Made with Lokalaku",
+  "previewNoPhotos": "No photos yet.",
+  "previewOpenNow": "Open now",
+  "previewClosed": "Closed",
+  "previewChat": "Chat",
+  "previewCallback": "Request callback"
 }

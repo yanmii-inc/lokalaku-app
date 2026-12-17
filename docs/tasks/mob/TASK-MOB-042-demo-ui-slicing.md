@@ -4,7 +4,7 @@ title: "Implement owner-app demo UI slices"
 milestone: M002
 prd_ref: "—"
 app: owner-app
-status: todo
+status: done
 priority: medium
 complexity: L
 github_issue: null
@@ -37,9 +37,9 @@ Build against the reviewed UX/UI design, information architecture, and screen-to
 
 ## Acceptance Criteria
 
-- [ ] AC1: Approved user flows, navigation, information architecture, screen layouts, and role-sensitive actions from `TASK-MOB-041` are implemented in incremental, reviewable slices using demo-only data/services.
-- [ ] AC2: Screens match the reviewed mobile layouts and include agreed loading, empty, error, and success states; controls remain usable with text scaling and accessibility features.
-- [ ] AC3: Widget tests cover primary navigation/actions and at least one empty or error state; demo actions do not write to production services.
+- [x] AC1: Approved user flows, navigation, information architecture, screen layouts, and role-sensitive actions from `TASK-MOB-041` are implemented in incremental, reviewable slices using demo-only data/services.
+- [x] AC2: Screens match the reviewed mobile layouts and include agreed loading, empty, error, and success states; controls remain usable with text scaling and accessibility features.
+- [x] AC3: Widget tests cover primary navigation/actions and at least one empty or error state; demo actions do not write to production services.
 
 ---
 
@@ -60,9 +60,9 @@ Build against the reviewed UX/UI design, information architecture, and screen-to
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
+- [x] GitHub issue closed _(if one was created)_ — none: `github_issue: null`, no issue was created

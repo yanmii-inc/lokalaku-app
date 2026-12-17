@@ -396,5 +396,77 @@
     }
   },
   "onDutyReady": "Saya siap menerima panggilan",
-  "onDutyUpdateFailed": "Gagal memperbarui status bertugas. Coba lagi."
+  "onDutyUpdateFailed": "Gagal memperbarui status bertugas. Coba lagi.",
+  "demoBannerMode": "Mode demo",
+  "demoRoleOwner": "Pemilik",
+  "demoRoleStaff": "Staf",
+  "demoReset": "Reset demo",
+  "demoExit": "Keluar demo",
+  "demoResetDone": "Data demo direset",
+  "navBusiness": "Bisnis",
+  "navTeam": "Tim",
+  "navMore": "Lainnya",
+  "navAvailability": "Ketersediaan",
+  "inboxFilterAll": "Semua",
+  "inboxFilterChat": "Chat",
+  "inboxFilterCallback": "Callback",
+  "inboxEmptyChats": "Tidak ada chat baru.",
+  "callbackStatusNew": "Baru",
+  "callbackStatusHandled": "Selesai",
+  "callbackStatusExpired": "Kedaluwarsa",
+  "callbackNoteLabel": "Catatan",
+  "callbackExpiredBody": "Permintaan ini sudah kedaluwarsa. Minta pengunjung mengirim permintaan baru.",
+  "callbackHandledAt": "Ditangani {time}",
+  "@callbackHandledAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "businessReadiness": "Kesiapan terbit",
+  "businessReadinessProfile": "Profil lengkap",
+  "businessReadinessProfileMissing": "Profil belum lengkap",
+  "businessReadinessHours": "Jam dan lokasi",
+  "businessReadinessContent": "Konten sudah ditinjau",
+  "businessReadinessContentMissing": "Konten belum dibuat",
+  "siteStatusDraft": "Situs belum diterbitkan",
+  "siteStatusPublished": "Situs sudah terbit",
+  "siteStatusBuilding": "Situs sedang dibangun",
+  "siteStatusFailed": "Penerbitan gagal",
+  "businessServicesPhotos": "Layanan & foto",
+  "businessContent": "Konten situs",
+  "businessPublish": "Pratinjau & terbitkan",
+  "teamReachabilityReady": "Tim siap menerima pesan",
+  "teamReachabilityNone": "Belum ada yang bertugas",
+  "teamMembersTitle": "Anggota",
+  "teamPendingInvitesCount": "{count} undangan tertunda",
+  "@teamPendingInvitesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamManage": "Kelola tim",
+  "availabilityBody": "Aktifkan agar pengunjung bisa diarahkan ke kamu.",
+  "moreAccountLanguage": "Akun & bahasa",
+  "moreLanguage": "Bahasa",
+  "ownerOnlyTitle": "Khusus pemilik",
+  "ownerOnlyBody": "Hanya pemilik usaha yang dapat membuka bagian ini.",
+  "ownerOnlyBack": "Kembali ke Inbox",
+  "previewTitle": "Pratinjau situs",
+  "previewDemoNote": "Pratinjau demo lokal — tanpa jaringan.",
+  "previewQuickAnswers": "Pertanyaan cepat",
+  "previewAbout": "Tentang",
+  "previewServices": "Layanan",
+  "previewGallery": "Galeri",
+  "previewHoursLocation": "Jam & lokasi",
+  "previewContact": "Kontak",
+  "previewFooter": "Dibuat dengan Lokalaku",
+  "previewNoPhotos": "Belum ada foto.",
+  "previewOpenNow": "Buka sekarang",
+  "previewClosed": "Tutup",
+  "previewChat": "Chat",
+  "previewCallback": "Minta callback"
 }

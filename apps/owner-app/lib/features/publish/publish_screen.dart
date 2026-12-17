@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../config.dart';
+import '../../demo/demo_mode.dart';
+import '../../demo/demo_site_preview.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/config_provider.dart';
 import 'publish_controller.dart';
@@ -58,8 +60,7 @@ class _WebViewPreviewState extends State<_WebViewPreview> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      WebViewWidget(controller: _controller);
+  Widget build(BuildContext context) => WebViewWidget(controller: _controller);
 }
 
 class PublishScreen extends ConsumerStatefulWidget {
@@ -77,9 +78,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref
-          .read(publishProvider.notifier)
-          .load(widget.businessId, slug: widget.slug);
+      ref.read(publishProvider.notifier).load(widget.businessId, slug: widget.slug);
     });
   }
 
@@ -87,44 +86,35 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(publishProvider);
     final l10n = AppLocalizations.of(context)!;
-    final endpoints =
-        ref.watch(configProvider).valueOrNull?.endpoints ?? const AppEndpoints();
+    final endpoints = ref.watch(configProvider).valueOrNull?.endpoints ?? const AppEndpoints();
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.publishTitle)),
       body: state.working && state.site == null
           ? const Center(child: CircularProgressIndicator())
           : state.errorCode == 'load_failed'
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(l10n.genErrorNetwork),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () => ref
-                            .read(publishProvider.notifier)
-                            .load(widget.businessId, slug: widget.slug),
-                        child: Text(l10n.retry),
-                      ),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.genErrorNetwork),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => ref
+                        .read(publishProvider.notifier)
+                        .load(widget.businessId, slug: widget.slug),
+                    child: Text(l10n.retry),
                   ),
-                )
-              : _Body(
-                  businessId: widget.businessId,
-                  slug: widget.slug,
-                  endpoints: endpoints,
-                ),
+                ],
+              ),
+            )
+          : _Body(businessId: widget.businessId, slug: widget.slug, endpoints: endpoints),
     );
   }
 }
 
 class _Body extends ConsumerWidget {
-  const _Body({
-    required this.businessId,
-    required this.slug,
-    required this.endpoints,
-  });
+  const _Body({required this.businessId, required this.slug, required this.endpoints});
 
   final String businessId;
   final String? slug;
@@ -161,14 +151,16 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: 12),
           _LinkCard(url: url, l10n: l10n),
           const SizedBox(height: 12),
-          Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
-            child: SizedBox(
-              height: 420,
-              child: buildPreviewWebView(url),
+          // Demo mode renders the page from fixtures; production keeps the
+          // WebView of the real published URL.
+          if (ref.watch(demoSessionProvider) != null)
+            DemoPreviewCard(businessId: businessId)
+          else
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: SizedBox(height: 420, child: buildPreviewWebView(url)),
             ),
-          ),
         ],
         const SizedBox(height: 12),
         _GuideCard(l10n: l10n),
@@ -207,9 +199,7 @@ class _StatusCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    state.isPublished
-                        ? l10n.publishStatusPublished
-                        : l10n.publishStatusDraft,
+                    state.isPublished ? l10n.publishStatusPublished : l10n.publishStatusDraft,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -221,15 +211,13 @@ class _StatusCard extends ConsumerWidget {
                   ),
               ],
             ),
-            if (building) ...[
-              const SizedBox(height: 8),
-              Text(l10n.publishBuilding),
-            ],
+            if (building) ...[const SizedBox(height: 8), Text(l10n.publishBuilding)],
             if (state.isFailed) ...[
               const SizedBox(height: 8),
-              Text(l10n.publishBuildFailed,
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.error)),
+              Text(
+                l10n.publishBuildFailed,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
             const SizedBox(height: 12),
             Row(
@@ -239,9 +227,7 @@ class _StatusCard extends ConsumerWidget {
                     key: const Key('publish-confirm'),
                     onPressed: state.working ? null : onPublish,
                     icon: const Icon(Icons.public),
-                    label: Text(
-                      state.isPublished ? l10n.publishRepublish : l10n.publishCta,
-                    ),
+                    label: Text(state.isPublished ? l10n.publishRepublish : l10n.publishCta),
                   ),
                 ),
                 if (state.isPublished) ...[
@@ -257,14 +243,16 @@ class _StatusCard extends ConsumerWidget {
             ),
             if (state.errorCode == 'not_publishable') ...[
               const SizedBox(height: 8),
-              Text(l10n.publishErrorNotPublishable,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                l10n.publishErrorNotPublishable,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ] else if (state.errorCode == 'rpc_failed') ...[
               const SizedBox(height: 8),
-              Text(l10n.publishErrorRpc,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                l10n.publishErrorRpc,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
           ],
         ),
@@ -295,9 +283,9 @@ class _LinkCard extends StatelessWidget {
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: url));
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(l10n.publishCopied)),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(l10n.publishCopied)));
             }
           },
         ),
@@ -343,14 +331,14 @@ class _GuideCard extends StatelessWidget {
   }
 
   Widget _step(String text, IconData icon) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 20),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }

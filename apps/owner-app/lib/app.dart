@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth/auth_controller.dart';
 import 'auth/auth_providers.dart';
 import 'auth/membership_loader.dart';
+import 'demo/demo_mode.dart';
+import 'demo/demo_shell.dart';
 import 'providers/config_provider.dart';
 import 'screens/business_setup_screen.dart';
 import 'screens/home_screen.dart';
@@ -68,12 +70,20 @@ class _MembershipGateState extends ConsumerState<_MembershipGate> {
     final state = ref.watch(membershipControllerProvider);
     switch (state) {
       case MembershipsLoading():
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case MembershipsNone():
         return const BusinessSetupScreen();
       case MembershipsReady():
+        // TASK-MOB-042: an active demo session gets the role-aware demo
+        // shell; production memberships keep the existing home hub.
+        final demo = ref.watch(demoSessionProvider);
+        if (demo != null) {
+          return DemoShell(
+            key: ValueKey('demo-shell-${demo.generation}'),
+            businessId: state.active.businessId,
+            role: demo.role,
+          );
+        }
         return HomeScreen(active: state.active);
     }
   }
@@ -101,5 +111,4 @@ class LocaleController extends AsyncNotifier<Locale?> {
   }
 }
 
-final localeProvider =
-    AsyncNotifierProvider<LocaleController, Locale?>(LocaleController.new);
+final localeProvider = AsyncNotifierProvider<LocaleController, Locale?>(LocaleController.new);
