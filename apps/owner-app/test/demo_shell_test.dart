@@ -243,6 +243,40 @@ void main() {
     expect(top('Jam & lokasi'), lessThan(top('Kontak')));
   });
 
+  testWidgets('more tab opens the demo On-Call preview with accept and end controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 884);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_shell(DemoRole.owner));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('demo-nav-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('more-on-call-demo')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('more-on-call-demo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('on-call-screen')), findsOneWidget);
+    expect(find.text('Panggilan masuk'), findsOneWidget);
+    expect(find.text('Pengunjung Contoh 1'), findsWidgets);
+    expect(find.byKey(const Key('call-next-card')), findsOneWidget);
+    expect(find.text('Berikutnya: Rina (Demo)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('call-accept')));
+    await tester.pump();
+    expect(find.byKey(const Key('call-timer')), findsOneWidget);
+    expect(find.byKey(const Key('call-end')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('00:02'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('call-end')));
+    await tester.pump();
+    expect(find.byKey(const Key('call-ended-state')), findsOneWidget);
+  });
+
   test('isBusinessOpen respects the stored day window', () {
     const profile = BusinessProfile(
       name: 'Demo',

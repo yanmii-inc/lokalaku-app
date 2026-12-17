@@ -14,6 +14,8 @@ import '../data/profile_repository.dart';
 import '../data/publish_repository.dart';
 import '../data/team_repository.dart';
 import '../design_system/design_system.dart';
+import '../features/calls/on_call_screen.dart';
+import '../features/calls/voice_call_controller.dart';
 import '../features/generation/generation_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/publish/publish_screen.dart';
@@ -483,6 +485,7 @@ class MoreTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(localeProvider).valueOrNull;
+    final demoSession = ref.watch(demoSessionProvider);
 
     return ListView(
       key: const Key('more-tab'),
@@ -501,6 +504,16 @@ class MoreTab extends ConsumerWidget {
           label: l10n.healthTitle,
           onTap: () => _push(context, NotificationHealthScreen(businessId: businessId)),
         ),
+        // Demo-only On-Call preview for TASK-MOB-050. Demo mode is already
+        // opt-in and offline; production entry points stay behind
+        // voiceCallsEnabledProvider (feature flag + device gate).
+        if (demoSession != null)
+          _NavRow(
+            key: const Key('more-on-call-demo'),
+            icon: Icons.phone_in_talk_outlined,
+            label: l10n.callOnCallDemo,
+            onTap: () => _openOnCallDemo(context, ref),
+          ),
         if (isOwner)
           _NavRow(
             key: const Key('more-settings'),
@@ -542,5 +555,47 @@ class MoreTab extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
       ],
     );
+  }
+
+  /// Builds a local incoming call from the demo fixtures and opens the
+  /// full-screen On-Call preview. No network or signaling is involved.
+  void _openOnCallDemo(BuildContext context, WidgetRef ref) {
+    final demo = ref.read(demoSessionProvider);
+    if (demo == null) return;
+    final store = demo.store;
+    final profile = store.profile;
+    final conversation = store.conversations.isNotEmpty ? store.conversations.first : null;
+    final pending = store.callbacks.where((c) => c.isNew).toList();
+    final callback = pending.isNotEmpty ? pending.first : null;
+    final visitorId = conversation?.visitorId ?? 'demo-call-visitor';
+    final visitorName = conversation?.visitorName ?? 'Pengunjung Contoh 1';
+    final verified = (conversation?.visitorContact ?? '').trim().isNotEmpty;
+    final topic = profile.services.isNotEmpty ? profile.services.first.name : profile.category;
+    final visits = store.conversations.where((c) => c.visitorId == visitorId).length;
+    final next = callback == null
+        ? null
+        : VoiceCallNext(
+            visitorId: callback.visitorId ?? 'demo-call-next',
+            visitorName: callback.name,
+            verified: callback.phone.trim().isNotEmpty,
+            topic: callback.note ?? '',
+            visits: 0,
+            waitingSeconds: 60,
+          );
+    final call = VoiceCallSession(
+      id: 'demo-call-1',
+      businessId: businessId,
+      businessName: profile.name,
+      visitorId: visitorId,
+      visitorName: visitorName,
+      visitorVerified: verified,
+      topic: topic,
+      visits: visits,
+      counterNote: topic.isEmpty ? profile.category : topic,
+      queueCount: pending.length,
+      nextCaller: next,
+    );
+    ref.read(voiceCallControllerProvider.notifier).startIncoming(call);
+    _push(context, const OnCallScreen());
   }
 }

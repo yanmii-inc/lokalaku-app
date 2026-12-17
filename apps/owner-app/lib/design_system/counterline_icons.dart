@@ -31,6 +31,12 @@ enum CounterlineIconName {
   search,
   send,
   close,
+  mic,
+  micOff,
+  speaker,
+  hold,
+  chevronDown,
+  callEnd,
 }
 
 /// Named aliases so screens can read like the design language.
@@ -59,6 +65,12 @@ abstract final class CounterlineIcons {
   static const search = CounterlineIconName.search;
   static const send = CounterlineIconName.send;
   static const close = CounterlineIconName.close;
+  static const mic = CounterlineIconName.mic;
+  static const micOff = CounterlineIconName.micOff;
+  static const speaker = CounterlineIconName.speaker;
+  static const hold = CounterlineIconName.hold;
+  static const chevronDown = CounterlineIconName.chevronDown;
+  static const callEnd = CounterlineIconName.callEnd;
 }
 
 /// A Counterline icon rendered with a custom painter on a 24x24 grid.
@@ -413,6 +425,91 @@ class CounterlineIconPainter extends CustomPainter {
         canvas.rotate(math.pi / 2);
         canvas.drawLine(const Offset(-6, 0), const Offset(6, 0), stroke);
         canvas.restore();
+      case CounterlineIconName.chevronDown:
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 9.5)
+            ..lineTo(12, 15.5)
+            ..lineTo(18, 9.5),
+          stroke,
+        );
+      case CounterlineIconName.callEnd:
+        canvas.drawPath(
+          Path()
+            ..moveTo(4, 15.5)
+            ..cubicTo(8.6, 11.6, 15.4, 11.6, 20, 15.5)
+            ..lineTo(17.6, 18.1)
+            ..lineTo(14.9, 16.3)
+            ..cubicTo(13.1, 15.6, 10.9, 15.6, 9.1, 16.3)
+            ..lineTo(6.4, 18.1)
+            ..close(),
+          stroke,
+        );
+      case CounterlineIconName.mic:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(9, 3.5, 6, 10.5), const Radius.circular(3)),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5.5, 11.5)
+            ..cubicTo(5.5, 15.1, 8.4, 18, 12, 18)
+            ..cubicTo(15.6, 18, 18.5, 15.1, 18.5, 11.5),
+          stroke,
+        );
+        canvas.drawLine(const Offset(12, 18), const Offset(12, 21), stroke);
+        canvas.drawLine(const Offset(9, 21), const Offset(15, 21), stroke);
+      case CounterlineIconName.micOff:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(9, 3.5, 6, 10.5), const Radius.circular(3)),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5.5, 11.5)
+            ..cubicTo(5.5, 15.1, 8.4, 18, 12, 18)
+            ..cubicTo(15.6, 18, 18.5, 15.1, 18.5, 11.5),
+          stroke,
+        );
+        canvas.drawLine(const Offset(12, 18), const Offset(12, 21), stroke);
+        canvas.drawLine(const Offset(9, 21), const Offset(15, 21), stroke);
+        canvas.drawLine(const Offset(4.5, 4.5), const Offset(19.5, 19.5), stroke);
+      case CounterlineIconName.speaker:
+        canvas.drawPath(
+          Path()
+            ..moveTo(4, 9.5)
+            ..lineTo(8, 9.5)
+            ..lineTo(12.5, 5.5)
+            ..lineTo(12.5, 18.5)
+            ..lineTo(8, 14.5)
+            ..lineTo(4, 14.5)
+            ..close(),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(15.5, 9)
+            ..cubicTo(17.2, 10.7, 17.2, 13.3, 15.5, 15),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(18, 6.5)
+            ..cubicTo(21, 9.5, 21, 14.5, 18, 17.5),
+          stroke,
+        );
+      case CounterlineIconName.hold:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(7, 5, 3.5, 14), const Radius.circular(1.2)),
+          stroke,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(13.5, 5, 3.5, 14),
+            const Radius.circular(1.2),
+          ),
+          stroke,
+        );
     }
 
     canvas.restore();

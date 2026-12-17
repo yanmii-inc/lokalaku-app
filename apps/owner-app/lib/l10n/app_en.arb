@@ -613,5 +613,59 @@
   },
   "customersVerifiedCustomer": "Verified Customer",
   "customersUnverifiedVisitor": "Unverified Visitor",
-  "customersNotShared": "Not shared yet"
+  "customersNotShared": "Not shared yet",
+  "callScreenLabel": "Voice call",
+  "callEncrypted": "HD Voice · Encrypted",
+  "callInLine": "{count} in line",
+  "@callInLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callIncoming": "Incoming call",
+  "callAccept": "Accept Call",
+  "callDecline": "Decline",
+  "callEnd": "End Call",
+  "callMute": "Mute",
+  "callSpeaker": "Speaker",
+  "callHold": "Hold",
+  "callChat": "Chat",
+  "callNotes": "Notes",
+  "callEndAndNext": "End & Next",
+  "callNext": "Next: {name}",
+  "@callNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callWaitingMinutes": "Waiting {minutes}m",
+  "@callWaitingMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "callVisits": "{count} visits",
+  "@callVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callEndedTitle": "Call ended",
+  "callEndedBody": "The call is over. Return to chat to continue with the visitor.",
+  "callDeclinedTitle": "Call declined",
+  "callDeclinedBody": "The call was declined. Return to chat to help the visitor.",
+  "callFailedTitle": "Call failed",
+  "callFailedBody": "The voice call could not connect. Ask the visitor to try again or request a callback.",
+  "callBackToChat": "Back to chat",
+  "callMinimize": "Minimize call",
+  "callOnCallDemo": "On-Call preview (demo)",
+  "callNoNotes": "No counter note"
 }

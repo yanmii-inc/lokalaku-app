@@ -89,7 +89,7 @@
 |:---|:---|:---|:---:|:---:|:---:|
 | `TASK-WEB-005` | Visitor WebRTC audio call UI + automatic callback fallback | REQ-WEB-005 | 🔴 | L | 📋 |
 | `TASK-MOB-021` | Full-screen lock-screen incoming call UI, multi-ring claim, WebRTC audio | REQ-MOB-021 | 🔴 | XL | 📋 |
-| [TASK-MOB-050](./mob/TASK-MOB-050-counterline-on-call-ui.md) | Implement Counterline full-screen On-Call UI | REQ-MOB-021 | 🔴 | M | 📋 |
+| [TASK-MOB-050](./mob/TASK-MOB-050-counterline-on-call-ui.md) | Implement Counterline full-screen On-Call UI | REQ-MOB-021 | 🔴 | M | ✅ |
 
 ## M004 — Google Business Profile (Parallel, Behind Approval-Gated Flag)
 

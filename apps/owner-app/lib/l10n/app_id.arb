@@ -624,5 +624,59 @@
   },
   "customersVerifiedCustomer": "Pelanggan terverifikasi",
   "customersUnverifiedVisitor": "Pengunjung belum terverifikasi",
-  "customersNotShared": "Belum dibagikan"
+  "customersNotShared": "Belum dibagikan",
+  "callScreenLabel": "Panggilan suara",
+  "callEncrypted": "Suara HD · Terenkripsi",
+  "callInLine": "{count} antre",
+  "@callInLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callIncoming": "Panggilan masuk",
+  "callAccept": "Terima Panggilan",
+  "callDecline": "Tolak",
+  "callEnd": "Akhiri Panggilan",
+  "callMute": "Bisukan",
+  "callSpeaker": "Pengeras suara",
+  "callHold": "Tahan",
+  "callChat": "Chat",
+  "callNotes": "Catatan",
+  "callEndAndNext": "Akhiri & Lanjut",
+  "callNext": "Berikutnya: {name}",
+  "@callNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callWaitingMinutes": "Menunggu {minutes} mnt",
+  "@callWaitingMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "callVisits": "{count} kunjungan",
+  "@callVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callEndedTitle": "Panggilan berakhir",
+  "callEndedBody": "Panggilan selesai. Kembali ke chat untuk melanjutkan dengan pengunjung.",
+  "callDeclinedTitle": "Panggilan ditolak",
+  "callDeclinedBody": "Panggilan ditolak. Kembali ke chat untuk membantu pengunjung.",
+  "callFailedTitle": "Panggilan gagal",
+  "callFailedBody": "Panggilan suara tidak dapat tersambung. Minta pengunjung mencoba lagi atau meminta callback.",
+  "callBackToChat": "Kembali ke chat",
+  "callMinimize": "Perkecil panggilan",
+  "callOnCallDemo": "Pratinjau On-Call (demo)",
+  "callNoNotes": "Belum ada catatan loket"
 }
