@@ -468,5 +468,25 @@
   "previewOpenNow": "Buka sekarang",
   "previewClosed": "Tutup",
   "previewChat": "Chat",
-  "previewCallback": "Minta callback"
+  "previewCallback": "Minta callback",
+  "navActiveChat": "Chat Aktif",
+  "navWaitingLine": "Antrean",
+  "navCustomers": "Pelanggan",
+  "statusOnline": "Online",
+  "statusAway": "Away",
+  "shellManage": "Kelola usaha",
+  "shellOpenInbox": "Buka inbox",
+  "shellQueueTitle": "Antrean",
+  "shellContextTitle": "Konteks",
+  "shellActiveChatIdle": "Pilih percakapan untuk mulai membalas.",
+  "shellWaitingEmpty": "Belum ada pengunjung yang menunggu.",
+  "shellCustomersEmpty": "Pelanggan yang kamu ajak chat akan muncul di sini.",
+  "shellWaitingCount": "{count} menunggu",
+  "@shellWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

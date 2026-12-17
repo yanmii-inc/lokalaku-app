@@ -457,5 +457,25 @@
   "previewOpenNow": "Open now",
   "previewClosed": "Closed",
   "previewChat": "Chat",
-  "previewCallback": "Request callback"
+  "previewCallback": "Request callback",
+  "navActiveChat": "Active Chat",
+  "navWaitingLine": "Waiting Line",
+  "navCustomers": "Customers",
+  "statusOnline": "Online",
+  "statusAway": "Away",
+  "shellManage": "Manage workspace",
+  "shellOpenInbox": "Open inbox",
+  "shellQueueTitle": "Queue",
+  "shellContextTitle": "Context",
+  "shellActiveChatIdle": "Pick a conversation to start replying.",
+  "shellWaitingEmpty": "No visitors are waiting right now.",
+  "shellCustomersEmpty": "Customers you chat with will appear here.",
+  "shellWaitingCount": "{count} waiting",
+  "@shellWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

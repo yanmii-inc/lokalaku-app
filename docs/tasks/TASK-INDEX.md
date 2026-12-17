@@ -77,6 +77,7 @@
 | [TASK-WEB-017](./web/TASK-WEB-017-demo-ui-slicing.md) | Implement tenant-site demo UI slices | — | 🟠 | M | 🔄 |
 | [TASK-WEB-019](./web/TASK-WEB-019-tenant-site-data-binding.md) | Bind redesigned tenant site to BusinessData, live status, and widget island | REQ-WEB-001 | 🔴 | M | 📋 |
 | [TASK-MOB-044](./mob/TASK-MOB-044-counterline-design-system-overhaul.md) | Overhaul owner-app design system to Counterline (Botanical Atelier) | — | 🟠 | M | ✅ |
+| [TASK-MOB-045](./mob/TASK-MOB-045-responsive-counterline-navigation-shell.md) | Build responsive Counterline navigation shell (mobile bar + desktop rail) | REQ-MOB-001 | 🟠 | M | ✅ |
 
 ## M003 — Live Voice Calls (Behind Feature Flag + Device Gate)
 
