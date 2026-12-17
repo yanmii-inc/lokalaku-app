@@ -4,7 +4,7 @@ title: "Implement tenant-site demo UI slices"
 milestone: M002
 prd_ref: "—"
 app: tenant-site
-status: in-progress
+status: done
 priority: medium
 complexity: M
 github_issue: null
@@ -33,7 +33,7 @@ Implement the approved tenant-site demo experience as small, reviewable UI slice
 
 Build from the reviewed UX/UI design, information architecture, responsive layouts, and screen-to-schema mapping in `TASK-WEB-016`, plus `TASK-WEB-006` demo fixtures. The local demo must remain isolated from normal production behavior and service calls.
 
-All slices S1–S6 are complete. The browser review notes are in `docs/design/lokalaku-mvp-prototype/browser-review-2026-12-15.md`.
+All slices S1–S6 are complete. The browser review notes are in `docs/design/lokalaku-mvp-prototype/browser-review-2026-12-15.md`. Optional follow-ups from that review (hero toggle, details filter, prototype remote assets, title and footer language at data binding, 820 px re-check) are recorded there and do not block closure.
 
 ---
 
@@ -75,9 +75,9 @@ Work is split into small slices. Finish one slice per review before starting the
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_ — none: `github_issue: null`, no issue was created
