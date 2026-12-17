@@ -1,21 +1,16 @@
-// Owner inbox (TASK-MOB-007 AC1): conversations sorted by last activity,
-// unread badge, unanswered marker, live typing dots — all fed by the single
-// `business:{id}` realtime subscription (contract §1).
-//
-// TASK-MOB-013 (§6.7): callback requests render above the threads as a
-// distinct item type (name, phone, timestamp) with Call back / WhatsApp /
-// Mark done. `callbacks` is not in the realtime publication, so the list
-// refreshes on FCM callback_* pushes (callbackPushBusProvider), on
-// pull-to-refresh and on app resume.
-//
-// TASK-MOB-042 (S2): the same queue is embedded in the demo role shell with
-// `Semua / Chat / Callback` filters, and a callback row opens its detail.
+// Owner inbox / Counterline Waiting Line (TASK-MOB-007 AC1, TASK-MOB-042,
+// TASK-MOB-047): conversations sorted by last activity, unread badge,
+// unanswered marker, live typing dots, and callback requests as a distinct
+// queue item type — all fed by the frozen repositories/providers. Callback
+// triage keeps Call back / WhatsApp / Mark done and opens the callback detail
+// flow; a terracotta priority banner surfaces incoming callbacks and offers
+// verb-first Accept Call / Pick First actions without inventing endpoints.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../auth/auth_providers.dart';
 import '../data/callback_repository.dart';
+import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import '../data/team_repository.dart';
 import '../design_system/design_system.dart';
@@ -23,6 +18,7 @@ import '../l10n/app_localizations.dart';
 import '../services/callback_launcher.dart';
 import 'callback_detail_screen.dart';
 import 'conversation_screen.dart';
+import 'counterline_queue.dart';
 
 enum InboxFilter { all, chat, callback }
 
@@ -82,39 +78,201 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with WidgetsBindingOb
     // set; the refetch clears it when the server resets the column.
     final memberNames =
         ref.watch(memberNamesProvider(businessId)).valueOrNull ?? const <String, String>{};
+    final conversationsAsync = ref.watch(conversationsProvider(businessId));
+    final callbacksAsync = ref.watch(callbacksProvider(businessId));
+    final conversations = conversationsAsync.valueOrNull ?? const <Conversation>[];
+    final callbacks = callbacksAsync.valueOrNull ?? const <Callback>[];
+    final openCount = conversations.where((c) => c.isOpen).length;
+    final newCallbacks = callbacks.where((c) => c.isNew).toList();
+    final waitingCount = switch (_filter) {
+      InboxFilter.chat => openCount,
+      InboxFilter.callback => newCallbacks.length,
+      InboxFilter.all => openCount + newCallbacks.length,
+    };
+    final firstWaitingConversation = conversations
+        .where((c) => c.isOpen)
+        .cast<Conversation?>()
+        .firstWhere((_) => true, orElse: () => null);
+    final bannerCallback = _filter == InboxFilter.chat || newCallbacks.isEmpty
+        ? null
+        : newCallbacks.first;
+    final canPickFirst = switch (_filter) {
+      InboxFilter.chat => firstWaitingConversation != null,
+      InboxFilter.callback => bannerCallback != null,
+      InboxFilter.all => firstWaitingConversation != null || bannerCallback != null,
+    };
 
-    final body = Column(
-      children: [
-        _filterBar(l10n),
-        // The callback section stays above the threads in the combined view;
-        // the Callback filter shows the same rows without the header.
-        if (_filter == InboxFilter.all) _callbacksSection(l10n, localeName),
-        Expanded(child: _content(l10n, localeName, typing, memberNames)),
-      ],
-    );
+    Widget bodyFor(BoxConstraints constraints) {
+      final showQueueHeader = constraints.maxHeight >= 560;
+      return Column(
+        children: [
+          if (showQueueHeader) _queueHeader(l10n, waitingCount, constraints),
+          _filterBar(l10n),
+          if (bannerCallback != null || canPickFirst)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: QueuePriorityBanner(
+                waitingCount: _filter == InboxFilter.all ? openCount : waitingCount,
+                callback: bannerCallback,
+                callbackWaitLabel: bannerCallback == null
+                    ? null
+                    : waitingTimeLabel(l10n, bannerCallback.createdAt),
+                onAcceptCall: bannerCallback == null ? null : () => _openCallback(bannerCallback),
+                onPickFirst: !canPickFirst ? null : _pickFirst,
+              ),
+            ),
+          Expanded(
+            child: _content(
+              l10n,
+              localeName,
+              typing,
+              memberNames,
+              conversationsAsync,
+              callbacksAsync,
+            ),
+          ),
+        ],
+      );
+    }
 
-    if (widget.embedded) return body;
+    if (widget.embedded) {
+      return LayoutBuilder(builder: (context, constraints) => bodyFor(constraints));
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.inboxTitle)),
-      body: body,
+      body: LayoutBuilder(builder: (context, constraints) => bodyFor(constraints)),
+    );
+  }
+
+  Widget _queueHeader(AppLocalizations l10n, int waitingCount, BoxConstraints constraints) {
+    final colors = context.counterlineColors;
+    final showHint = constraints.maxHeight >= 680;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, showHint ? 6 : 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.navWaitingLine,
+                  style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+                ),
+                if (showHint) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.waitingLineHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Container(
+            key: const Key('waiting-line-count'),
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.surfaceVariant,
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+            ),
+            child: Text(
+              '$waitingCount',
+              style: AppTypography.monoMd.copyWith(color: colors.primary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _filterBar(AppLocalizations l10n) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: SizedBox(
-        width: double.infinity,
-        child: SegmentedButton<InboxFilter>(
-          key: const Key('inbox-filters'),
-          segments: [
-            ButtonSegment(value: InboxFilter.all, label: Text(l10n.inboxFilterAll)),
-            ButtonSegment(value: InboxFilter.chat, label: Text(l10n.inboxFilterChat)),
-            ButtonSegment(value: InboxFilter.callback, label: Text(l10n.inboxFilterCallback)),
-          ],
-          selected: {_filter},
-          showSelectedIcon: false,
-          onSelectionChanged: (selection) => setState(() => _filter = selection.first),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        key: const Key('inbox-filters'),
+        children: [
+          Expanded(
+            child: AppPillButton(
+              key: const Key('inbox-filter-all'),
+              label: l10n.inboxFilterAll,
+              selected: _filter == InboxFilter.all,
+              expand: true,
+              onPressed: () => setState(() => _filter = InboxFilter.all),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: AppPillButton(
+              key: const Key('inbox-filter-chat'),
+              label: l10n.inboxFilterChat,
+              selected: _filter == InboxFilter.chat,
+              expand: true,
+              onPressed: () => setState(() => _filter = InboxFilter.chat),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: AppPillButton(
+              key: const Key('inbox-filter-callback'),
+              label: l10n.inboxFilterCallback,
+              selected: _filter == InboxFilter.callback,
+              expand: true,
+              onPressed: () => setState(() => _filter = InboxFilter.callback),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _pickFirst() {
+    final conversations =
+        ref.read(conversationsProvider(businessId)).valueOrNull ?? const <Conversation>[];
+    final callbacks = ref.read(callbacksProvider(businessId)).valueOrNull ?? const <Callback>[];
+    final firstCallback = callbacks
+        .where((c) => c.isNew)
+        .cast<Callback?>()
+        .firstWhere((_) => true, orElse: () => null);
+    if (_filter == InboxFilter.callback) {
+      if (firstCallback != null) _openCallback(firstCallback);
+      return;
+    }
+    final firstConversation = conversations
+        .where((c) => c.isOpen)
+        .cast<Conversation?>()
+        .firstWhere((_) => true, orElse: () => null);
+    if (firstConversation != null) {
+      _openConversation(firstConversation);
+      return;
+    }
+    if (_filter == InboxFilter.all && firstCallback != null) {
+      _openCallback(firstCallback);
+    }
+  }
+
+  void _openConversation(Conversation conversation) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ConversationScreen(businessId: businessId, conversation: conversation),
+      ),
+    );
+  }
+
+  void _openCallback(Callback callback) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CallbackDetailScreen(
+          businessId: businessId,
+          callbackId: callback.id,
+          fallback: callback,
         ),
       ),
     );
@@ -125,35 +283,55 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with WidgetsBindingOb
     String localeName,
     Set<String> typing,
     Map<String, String> memberNames,
+    AsyncValue<List<Conversation>> conversations,
+    AsyncValue<List<Callback>> callbacks,
   ) {
     if (_filter == InboxFilter.callback) {
-      final callbacks = ref.watch(callbacksProvider(businessId));
       return RefreshIndicator(
         onRefresh: _refreshAll,
         child: callbacks.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => _errorState(l10n, () => _refreshAll()),
+          error: (_, __) => _errorState(l10n, () => ref.invalidate(callbacksProvider(businessId))),
           data: (items) {
             if (items.isEmpty) {
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  const SizedBox(height: 120),
-                  Center(child: Text(l10n.callbacksEmpty)),
+                  const SizedBox(height: 72),
+                  AppEmptyState(
+                    key: const Key('callbacks-empty'),
+                    title: l10n.callbacksEmpty,
+                    icon: Icons.phone_callback_outlined,
+                  ),
                 ],
               );
             }
-            return ListView(
+            return ListView.separated(
               key: const Key('callback-list'),
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [for (final cb in items) _callbackTile(cb, l10n, localeName)],
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+              itemBuilder: (context, i) {
+                final cb = items[i];
+                return WaitingCallbackTile(
+                  key: Key('callback-tile-${cb.id}'),
+                  callback: cb,
+                  localeName: localeName,
+                  verified: isCallbackVerified(cb),
+                  waitLabel: waitingTimeLabel(l10n, cb.createdAt),
+                  onOpen: () => _openCallback(cb),
+                  onCall: () => _dial(cb),
+                  onWhatsapp: () => _openWhatsapp(cb, l10n),
+                  onDone: () => _markDone(cb, l10n),
+                );
+              },
             );
           },
         ),
       );
     }
 
-    final conversations = ref.watch(conversationsProvider(businessId));
     return RefreshIndicator(
       onRefresh: _refreshAll,
       child: conversations.when(
@@ -161,23 +339,25 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with WidgetsBindingOb
         error: (_, __) =>
             _errorState(l10n, () => ref.invalidate(conversationsProvider(businessId))),
         data: (items) {
+          final callbackItems = _filter == InboxFilter.all
+              ? callbacks.valueOrNull ?? const <Callback>[]
+              : const <Callback>[];
+          final children = <Widget>[
+            if (callbackItems.isNotEmpty) _callbacksSection(callbackItems, l10n, localeName),
+          ];
           if (items.isEmpty) {
-            // Scrollable so pull-to-refresh still works when empty.
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                const SizedBox(height: 120),
-                Center(
-                  child: Text(_filter == InboxFilter.chat ? l10n.inboxEmptyChats : l10n.emptyInbox),
+            children.add(
+              Padding(
+                padding: const EdgeInsets.only(top: 48),
+                child: AppEmptyState(
+                  key: const Key('inbox-empty'),
+                  title: _filter == InboxFilter.chat ? l10n.inboxEmptyChats : l10n.emptyInbox,
+                  icon: Icons.forum_outlined,
                 ),
-              ],
+              ),
             );
-          }
-          return ListView.builder(
-            key: const Key('inbox-list'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: items.length,
-            itemBuilder: (context, i) {
+          } else {
+            for (var i = 0; i < items.length; i++) {
               final c = items[i];
               final isTyping = typing.contains(c.visitorId);
               String? handledLabel;
@@ -186,63 +366,28 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with WidgetsBindingOb
                 final n = memberNames[hid];
                 handledLabel = l10n.handledBy((n == null || n.isEmpty) ? l10n.memberNoName : n);
               }
-              return ListTile(
-                key: Key('inbox-tile-$i'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ConversationScreen(businessId: businessId, conversation: c),
+              children.add(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: WaitingConversationTile(
+                    key: Key('inbox-row-$i'),
+                    index: i,
+                    conversation: c,
+                    verified: isConversationVerified(c),
+                    waitLabel: waitingTimeLabel(l10n, c.lastMessageAt),
+                    typing: isTyping,
+                    handledLabel: handledLabel,
+                    onTap: () => _openConversation(c),
                   ),
-                ),
-                leading: CircleAvatar(
-                  child: Text(
-                    (c.visitorName ?? '').isEmpty ? '?' : c.visitorName![0].toUpperCase(),
-                  ),
-                ),
-                title: Text(
-                  (c.visitorName ?? '').isEmpty ? l10n.visitorFallback : c.visitorName!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                // Typing wins over the handled marker over the plain contact
-                // line.
-                subtitle: isTyping
-                    ? Text(
-                        l10n.typingNow,
-                        key: Key('inbox-typing-$i'),
-                        style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                      )
-                    : handledLabel != null
-                    ? Text(
-                        handledLabel,
-                        key: Key('inbox-handled-$i'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                      )
-                    : Text(c.visitorContact ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (c.unanswered)
-                      Tooltip(
-                        message: l10n.unansweredMark,
-                        child: Icon(Icons.schedule, key: Key('inbox-unanswered-$i'), size: 18),
-                      ),
-                    if (c.lastMessageAt != null) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        DateFormat.Hm(localeName).format(c.lastMessageAt!.toLocal()),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    if (c.unreadOwner) ...[
-                      const SizedBox(width: 6),
-                      Badge(key: Key('inbox-unread-$i')),
-                    ],
-                  ],
                 ),
               );
-            },
+            }
+          }
+          return SingleChildScrollView(
+            key: const Key('inbox-list'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
           );
         },
       ),
@@ -253,17 +398,17 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with WidgetsBindingOb
   /// whole screen with a raw exception.
   Widget _errorState(AppLocalizations l10n, VoidCallback onRetry) {
     return ListView(
+      key: const Key('inbox-error-state'),
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        const SizedBox(height: 120),
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.error),
-              const SizedBox(height: AppSpacing.sm),
-              AppSecondaryButton(label: l10n.retry, onPressed: onRetry),
-            ],
+        const SizedBox(height: 72),
+        AppEmptyState(
+          title: l10n.error,
+          icon: Icons.error_outline,
+          action: AppSecondaryButton(
+            key: const Key('inbox-retry'),
+            label: l10n.retry,
+            onPressed: onRetry,
           ),
         ),
       ],
@@ -272,84 +417,34 @@ class _InboxScreenState extends ConsumerState<InboxScreen> with WidgetsBindingOb
 
   // ===== Callback requests (TASK-MOB-013, PRD §6.7) =====
 
-  /// Hidden entirely while loading/erroring (a missing repository must not
-  /// take the inbox down with it) and when there is nothing to act on.
-  Widget _callbacksSection(AppLocalizations l10n, String localeName) {
-    final callbacks = ref.watch(callbacksProvider(businessId));
-    return callbacks.maybeWhen(
-      data: (items) {
-        if (items.isEmpty) return const SizedBox.shrink();
-        return Column(
-          key: const Key('callbacks-section'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Text(l10n.callbacksTitle, style: Theme.of(context).textTheme.titleMedium),
+  /// Rendered above the conversation queue in the combined view. Handled and
+  /// new callbacks share the warm tonal card language.
+  Widget _callbacksSection(List<Callback> items, AppLocalizations l10n, String localeName) {
+    return Column(
+      key: const Key('callbacks-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 6),
+          child: Text(l10n.callbacksTitle, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        for (final cb in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: WaitingCallbackTile(
+              key: Key('callback-tile-${cb.id}'),
+              callback: cb,
+              localeName: localeName,
+              verified: isCallbackVerified(cb),
+              waitLabel: waitingTimeLabel(l10n, cb.createdAt),
+              onOpen: () => _openCallback(cb),
+              onCall: () => _dial(cb),
+              onWhatsapp: () => _openWhatsapp(cb, l10n),
+              onDone: () => _markDone(cb, l10n),
             ),
-            for (final cb in items) _callbackTile(cb, l10n, localeName),
-            const Divider(height: 24),
-          ],
-        );
-      },
-      orElse: () => const SizedBox.shrink(),
-    );
-  }
-
-  Widget _callbackTile(Callback cb, AppLocalizations l10n, String localeName) {
-    final subtitle = [
-      cb.phone,
-      if (cb.createdAt != null) DateFormat.Hm(localeName).format(cb.createdAt!.toLocal()),
-    ].join(' · ');
-    if (!cb.isNew) {
-      // Handled: visible for the whole team (AC3), no actions left.
-      return ListTile(
-        key: Key('callback-tile-${cb.id}'),
-        enabled: false,
-        leading: Icon(
-          Icons.check_circle_outline,
-          key: Key('callback-handled-${cb.id}'),
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        title: Text(cb.name),
-        subtitle: Text(subtitle),
-        trailing: Text(l10n.callbackHandledMark),
-      );
-    }
-    return ListTile(
-      key: Key('callback-tile-${cb.id}'),
-      leading: const Icon(Icons.phone_callback_outlined),
-      title: Text(cb.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle),
-      // The row opens the detail (S4); inline actions stay for quick handling.
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) =>
-              CallbackDetailScreen(businessId: businessId, callbackId: cb.id, fallback: cb),
-        ),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            key: Key('callback-call-${cb.id}'),
-            tooltip: l10n.callbackCall,
-            icon: const Icon(Icons.call_outlined),
-            onPressed: () => _dial(cb),
           ),
-          IconButton(
-            key: Key('callback-whatsapp-${cb.id}'),
-            tooltip: l10n.callbackWhatsapp,
-            icon: const Icon(Icons.chat_bubble_outline),
-            onPressed: () => _openWhatsapp(cb, l10n),
-          ),
-          TextButton(
-            key: Key('callback-done-${cb.id}'),
-            onPressed: () => _markDone(cb, l10n),
-            child: Text(l10n.callbackMarkDone),
-          ),
-        ],
-      ),
+        const SizedBox(height: AppSpacing.xs),
+      ],
     );
   }
 

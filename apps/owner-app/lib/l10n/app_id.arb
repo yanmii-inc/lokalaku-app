@@ -488,5 +488,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "waitingLineHint": "Ketuk pengunjung untuk chat, atau tangani permintaan callback.",
+  "visitorVerified": "Terverifikasi",
+  "visitorUnverified": "Belum terverifikasi",
+  "waitJustNow": "Baru saja",
+  "waitMinutes": "{n}m menunggu",
+  "@waitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitHours": "{n}j menunggu",
+  "@waitHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitDays": "{n} hari menunggu",
+  "@waitDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "incomingCallbackFrom": "Callback masuk · {name}",
+  "@incomingCallbackFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingVisitorsAlert": "{count} pengunjung menunggu",
+  "@waitingVisitorsAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acceptCall": "Terima Panggilan",
+  "pickFirst": "Layani Duluan",
+  "sendLocation": "Kirim Lokasi",
+  "sendLocationMessage": "Lokasi dibagikan: {address}",
+  "@sendLocationMessage": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLocationFallback": "Lokasi saya dibagikan.",
+  "attachMedia": "Lampirkan media",
+  "addAttachment": "Tambah lampiran",
+  "quickAnswers": "Jawaban cepat",
+  "noActiveChatTitle": "Belum ada chat aktif",
+  "noActiveChatMessage": "Pilih percakapan dari antrean untuk mulai membalas.",
+  "visitorContextTitle": "Konteks pengunjung",
+  "sharedLocationTitle": "Lokasi Dibagikan",
+  "sharedLocationEmpty": "Belum ada lokasi dibagikan.",
+  "sharedMediaTitle": "Media Dibagikan",
+  "sharedMediaEmpty": "Belum ada media dibagikan.",
+  "conversationStatusActive": "Aktif",
+  "conversationStatusResolved": "Selesai",
+  "attachUnavailable": "Lampiran media belum tersedia.",
+  "quickAnswersEmpty": "Belum ada jawaban cepat."
 }

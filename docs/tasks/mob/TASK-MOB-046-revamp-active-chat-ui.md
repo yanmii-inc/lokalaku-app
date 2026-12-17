@@ -4,7 +4,7 @@ title: "Revamp Active Chat & desktop context panel to Counterline UI"
 milestone: M002
 prd_ref: "REQ-MOB-007"
 app: owner-app
-status: todo
+status: done
 priority: high
 complexity: L
 github_issue: null
@@ -36,10 +36,10 @@ Redesign the active conversation and shared inbox experience in `apps/owner-app/
 
 ## Acceptance Criteria
 
-- [ ] AC1: Active Chat renders the sticky frosted visitor header (avatar, verified/unverified pill, soft-claim/status context) and Counterline message bubbles with `Source Code Pro` tabular timestamps.
-- [ ] AC2: The sticky frosted composer supports text reply, `Send Location` action, and attachment/quick-answer triggers while preserving existing `ChatRepository` and demo-fixture (`TASK-MOB-015`) behavior.
-- [ ] AC3: On desktop widths, the center chat stage pairs with the left queue pane and right visitor context panel (`Shared Location` and `Shared Media`).
-- [ ] AC4: Loading, empty (no active chat selected), send-failure retry, and permission-safe claim states are handled; widget tests cover message rendering, sending, and error/empty state.
+- [x] AC1: Active Chat renders the sticky frosted visitor header (avatar, verified/unverified pill, soft-claim/status context) and Counterline message bubbles with `Source Code Pro` tabular timestamps.
+- [x] AC2: The sticky frosted composer supports text reply, `Send Location` action, and attachment/quick-answer triggers while preserving existing `ChatRepository` and demo-fixture (`TASK-MOB-015`) behavior.
+- [x] AC3: On desktop widths, the center chat stage pairs with the left queue pane and right visitor context panel (`Shared Location` and `Shared Media`).
+- [x] AC4: Loading, empty (no active chat selected), send-failure retry, and permission-safe claim states are handled; widget tests cover message rendering, sending, and error/empty state.
 
 ---
 
@@ -60,9 +60,9 @@ Redesign the active conversation and shared inbox experience in `apps/owner-app/
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
+- [x] GitHub issue closed _(if one was created)_

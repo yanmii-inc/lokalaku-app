@@ -477,5 +477,75 @@
         "type": "int"
       }
     }
-  }
+  },
+  "waitingLineHint": "Tap any visitor to chat, or pick up a callback request.",
+  "visitorVerified": "Verified",
+  "visitorUnverified": "Unverified",
+  "waitJustNow": "Just now",
+  "waitMinutes": "{n}m wait",
+  "@waitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitHours": "{n}h wait",
+  "@waitHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitDays": "{n}d wait",
+  "@waitDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "incomingCallbackFrom": "Incoming callback · {name}",
+  "@incomingCallbackFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingVisitorsAlert": "{count} visitors waiting",
+  "@waitingVisitorsAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acceptCall": "Accept Call",
+  "pickFirst": "Pick First",
+  "sendLocation": "Send Location",
+  "sendLocationMessage": "Shared location: {address}",
+  "@sendLocationMessage": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLocationFallback": "Shared my location.",
+  "attachMedia": "Attach media",
+  "addAttachment": "Add attachment",
+  "quickAnswers": "Quick answers",
+  "noActiveChatTitle": "No active chat",
+  "noActiveChatMessage": "Pick a conversation from the queue to start replying.",
+  "visitorContextTitle": "Visitor context",
+  "sharedLocationTitle": "Shared Location",
+  "sharedLocationEmpty": "No location shared yet.",
+  "sharedMediaTitle": "Shared Media",
+  "sharedMediaEmpty": "No media shared yet.",
+  "conversationStatusActive": "Active",
+  "conversationStatusResolved": "Resolved",
+  "attachUnavailable": "Media attachments aren't available yet.",
+  "quickAnswersEmpty": "No quick answers saved yet."
 }
