@@ -4,7 +4,7 @@ title: "Design and review owner-app demo UI slices"
 milestone: M002
 prd_ref: "—"
 app: owner-app
-status: todo
+status: done
 priority: medium
 complexity: M
 github_issue: null
@@ -36,11 +36,11 @@ The demo should make the existing core product loop easy to understand without d
 
 ## Acceptance Criteria
 
-- [ ] AC1: The design doc maps owner and staff goals into an end-to-end flow, information architecture, entry points, navigation, and screen inventory; owner-only setup/publishing actions are distinguished from shared staff inbox actions per PRD §5.10.
-- [ ] AC2: Screen layouts and annotated states cover the selected demo journey: business profile/setup and publish preview; team/on-duty context; shared inbox and conversation reply; callback handling. The tenant-site preview follows the PRD §5.2 section order and mobile-first layout.
-- [ ] AC3: A data mapping links each screen and displayed/actionable value to its canonical entities and fields: `businesses`, `sites`, `services`, `photos`, `business_members`/`profiles`/`invites`, `visitors`, `conversations`, `messages`, and `callbacks`. It records relevant statuses and relationships, flags any fixture-only values, and does not copy or redefine the private schema.
-- [ ] AC4: Each flow documents loading, empty, error, and success states where applicable, including permission-denied, publish/build failure, unanswered conversation, and callback-new/handled states; role-sensitive actions match PRD permissions.
-- [ ] AC5: Review confirms mobile layout, text scaling, contrast, touch targets, accessibility, and PRD alignment; open questions and design decisions are recorded before slicing starts.
+- [x] AC1: The design doc maps owner and staff goals into an end-to-end flow, information architecture, entry points, navigation, and screen inventory; owner-only setup/publishing actions are distinguished from shared staff inbox actions per PRD §5.10.
+- [x] AC2: Screen layouts and annotated states cover the selected demo journey: business profile/setup and publish preview; team/on-duty context; shared inbox and conversation reply; callback handling. The tenant-site preview follows the PRD §5.2 section order and mobile-first layout.
+- [x] AC3: A data mapping links each screen and displayed/actionable value to its canonical entities and fields: `businesses`, `sites`, `services`, `photos`, `business_members`/`profiles`/`invites`, `visitors`, `conversations`, `messages`, and `callbacks`. It records relevant statuses and relationships, flags any fixture-only values, and does not copy or redefine the private schema.
+- [x] AC4: Each flow documents loading, empty, error, and success states where applicable, including permission-denied, publish/build failure, unanswered conversation, and callback-new/handled states; role-sensitive actions match PRD permissions.
+- [x] AC5: Review confirms mobile layout, text scaling, contrast, touch targets, accessibility, and PRD alignment; open questions and design decisions are recorded before slicing starts.
 
 ---
 
@@ -62,8 +62,8 @@ The demo should make the existing core product loop easy to understand without d
 
 ## Definition of Done
 
-- [ ] Design spec and review notes are complete
-- [ ] Design decisions and remaining questions are recorded
-- [ ] Implementation scope is ready to slice into reviewable increments
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Design spec and review notes are complete
+- [x] Design decisions and remaining questions are recorded
+- [x] Implementation scope is ready to slice into reviewable increments
+- [x] `TASK-INDEX.md` status updated to `done`
+- [x] GitHub issue closed _(if one was created)_ — none: `github_issue: null`, no issue was created

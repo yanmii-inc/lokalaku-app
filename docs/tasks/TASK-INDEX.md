@@ -71,7 +71,7 @@
 | [TASK-WEB-006](./web/TASK-WEB-006-tenant-site-demo-fixtures.md) | Tenant-site demo fixtures and predictable interactions | — | 🟠 | S | ✅ |
 | [TASK-MOB-043](./mob/TASK-MOB-043-owner-app-design-system-foundation.md) | Establish owner-app design-system foundations | — | 🟠 | M | 📋 |
 | [TASK-WEB-018](./web/TASK-WEB-018-tenant-site-design-system-foundation.md) | Establish tenant-site design-system foundations | — | 🟠 | M | ✅ |
-| [TASK-MOB-041](./mob/TASK-MOB-041-demo-ui-design-review.md) | Design and review owner-app demo UI slices | — | 🟠 | M | 📋 |
+| [TASK-MOB-041](./mob/TASK-MOB-041-demo-ui-design-review.md) | Design and review owner-app demo UI slices | — | 🟠 | M | ✅ |
 | [TASK-WEB-016](./web/TASK-WEB-016-demo-ui-design-review.md) | Design and review tenant-site demo UI | — | 🟠 | S | ✅ |
 | [TASK-MOB-042](./mob/TASK-MOB-042-demo-ui-slicing.md) | Implement owner-app demo UI slices | — | 🟠 | L | 📋 |
 | [TASK-WEB-017](./web/TASK-WEB-017-demo-ui-slicing.md) | Implement tenant-site demo UI slices | — | 🟠 | M | 🔄 |
