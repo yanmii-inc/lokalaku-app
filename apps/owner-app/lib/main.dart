@@ -9,6 +9,7 @@ import 'app.dart';
 import 'bootstrap.dart';
 import 'config.dart';
 import 'demo/demo_mode.dart';
+import 'design_system/app_theme.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/config_provider.dart';
 import 'services/invite_link_source.dart';
@@ -57,7 +58,9 @@ class LokalakuApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       locale: savedLocale ?? Locale(config?.defaultLocale ?? 'id'),
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       // Without config (first run offline) Supabase is uninitialized and
       // only the boot/retry screen can render, unless demo mode is active.
       home: (supabaseReady || demoSession != null)

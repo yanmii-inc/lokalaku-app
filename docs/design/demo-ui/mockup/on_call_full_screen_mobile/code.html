@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>On Call: Daniel Park — Cedar Street Optical (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97707',
+        'success': '#0E5A3E',
+        'on-success': '#FFFDF9',
+        'warning': '#B85014',
+        'on-warning': '#FFFDF9',
+        'verified': '#0E5A3E',
+        'on-verified': '#FFFDF9',
+        'light-primary': '#0E4D36',
+        'light-on-primary': '#FFFDF9',
+        'light-primary-container': '#19694B',
+        'light-on-primary-container': '#D8F3E5',
+        'light-secondary': '#B85014',
+        'light-on-secondary': '#FFFDF9',
+        'light-secondary-container': '#FCEAD9',
+        'light-on-secondary-container': '#6E2B07',
+        'light-tertiary': '#6B2D38',
+        'light-on-tertiary': '#FFFDF9',
+        'light-tertiary-container': '#FADCE0',
+        'light-on-tertiary-container': '#561D26',
+        'light-error': '#C82333',
+        'light-on-error': '#FFFDF9',
+        'light-error-container': '#FDE2E4',
+        'light-on-error-container': '#8B1722',
+        'light-background': '#F5F2EB',
+        'light-on-background': '#191C19',
+        'light-surface': '#F5F2EB',
+        'light-surface-dim': '#E3DED3',
+        'light-surface-bright': '#FFFDF9',
+        'light-surface-container-lowest': '#FFFDF9',
+        'light-surface-container-low': '#ECE8DF',
+        'light-surface-container': '#E3DED3',
+        'light-surface-container-high': '#DAD4C7',
+        'light-surface-container-highest': '#CFC8B9',
+        'light-on-surface': '#191C19',
+        'light-surface-variant': '#DDE7DF',
+        'light-on-surface-variant': '#494E48',
+        'light-outline': '#72766D',
+        'light-outline-variant': '#DDD7CA',
+        'light-inverse-surface': '#1D241E',
+        'light-inverse-on-surface': '#F5F2EB',
+        'light-inverse-primary': '#74D9A6',
+        'dark-primary': '#93D5AE',
+        'dark-on-primary': '#003822',
+        'dark-primary-container': '#1B5E3F',
+        'dark-on-primary-container': '#93D5AE',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#6E3900',
+        'dark-on-secondary-container': '#FFEDE3',
+        'dark-tertiary': '#FFB3B5',
+        'dark-on-tertiary': '#561D22',
+        'dark-tertiary-container': '#813F43',
+        'dark-on-tertiary-container': '#FFDADA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111412',
+        'dark-on-background': '#E1E3DE',
+        'dark-surface': '#111412',
+        'dark-surface-dim': '#111412',
+        'dark-surface-bright': '#363A37',
+        'dark-surface-container-lowest': '#0B0F0C',
+        'dark-surface-container-low': '#191C1A',
+        'dark-surface-container': '#1D201E',
+        'dark-surface-container-high': '#272B28',
+        'dark-surface-container-highest': '#323633',
+        'dark-on-surface': '#E1E3DE',
+        'dark-surface-variant': '#404942',
+        'dark-on-surface-variant': '#BFC9C0',
+        'dark-outline': '#8A938B',
+        'dark-outline-variant': '#404942',
+        'dark-inverse-surface': '#E1E3DE',
+        'dark-inverse-on-surface': '#2E312E',
+        'dark-inverse-primary': '#296A4A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-light-inverse-surface text-light-on-primary font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-gradient-to-b from-light-primary via-light-primary to-light-inverse-surface flex flex-col justify-between px-gutter-lg py-gutter-lg relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Call Header -->
+    <header class="relative z-10 flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+      <a href="../active-chat-mobile-light-nav/ActiveChatMobileLightNav.html" aria-label="Minimize call back to chat" title="Back to chat" class="w-10 h-10 rounded-full bg-white/10 ring-1 ring-white/15 backdrop-blur-md flex items-center justify-center text-light-on-primary hover:bg-white/20 transition-colors duration-state-change shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </a>
+
+      <div class="flex flex-col items-center text-center min-w-0">
+        <span class="font-label text-label-md text-light-on-primary truncate" data-design-text-token="label-md">Cedar St. Optical</span>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-light-inverse-primary" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm text-light-on-primary-container tabular-nums" data-design-text-token="mono-sm">HD Voice · Encrypted</span>
+        </div>
+      </div>
+
+      <span class="inline-flex items-center px-gutter-sm py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">
+        2 in line
+      </span>
+    </header>
+
+    <!-- Center Caller Stage -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center text-center gap-gutter-lg py-gutter-xl">
+      <!-- Caller Avatar with Concentric Botanical Aura -->
+      <div class="relative flex items-center justify-center">
+        <div class="w-44 h-44 rounded-full border border-white/10 flex items-center justify-center">
+          <div class="w-36 h-36 rounded-full border border-white/15 flex items-center justify-center">
+            <div class="relative">
+              <img id="callerAvatar" src="https://lh3.googleusercontent.com/aida/ALJJyrBt9V3FRZUjDO6d4DtSAJ0TGvIl-OLjZjSyq9szPB6cFz5pGoLU9CTkq8CCcQ6fulWJZDj2qCJ2rhKCqwljtMycKkHYEQkPtgCj6qYwHGA2hxJ68HWk0N_ySnRVvAfNch4iwhjRXFOsAUcDE0ZqKYGElAEK9_0pYEX45lRgw2EUfxCE0s5g01oSVRdnFCAq6iEsCb7XIBnyqrBJUeRxQjTpMOdhyPSXTojq2RhCkc_XpUTqSbL62Q" alt="Daniel Park" class="w-28 h-28 rounded-full object-cover ring-4 ring-white/25 shadow-xl">
+              <span class="absolute bottom-0.5 right-0.5 w-7 h-7 rounded-full bg-verified text-on-verified ring-2 ring-light-primary flex items-center justify-center shadow-md" title="Verified customer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Caller Name, Topic & Live Timer -->
+      <div class="flex flex-col items-center gap-gutter-xs">
+        <h1 id="callerName" class="font-headline text-display-lg-mobile text-light-on-primary" data-design-text-token="display-lg-mobile">Daniel Park</h1>
+        <p id="callerTopic" class="font-body text-body-md text-light-on-primary-container" data-design-text-token="body-md">Progressive lens pickup · 6 visits</p>
+
+        <div class="mt-gutter-sm inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-white/10 ring-1 ring-white/15">
+          <svg class="w-5 h-5 text-light-inverse-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg>
+          <span id="callTimer" class="font-mono text-title-md text-light-on-primary tabular-nums" data-design-text-token="title-md">00:12</span>
+        </div>
+      </div>
+
+      <!-- Subtle Counter Context Note -->
+      <div class="w-full rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm text-left">
+        <div class="min-w-0">
+          <p class="font-label text-label-md text-light-on-primary truncate" data-design-text-token="label-md">Rx on file · Ready at counter</p>
+          <p class="font-body text-body-sm text-light-on-primary-container truncate" data-design-text-token="body-sm">0.2 mi away · Verified customer</p>
+        </div>
+        <a href="../active-chat-mobile-light-nav/ActiveChatMobileLightNav.html" class="px-gutter-md py-gutter-xs rounded-full bg-white/15 ring-1 ring-white/20 font-label text-label-md text-light-on-primary hover:bg-white/25 transition-colors duration-state-change shrink-0">
+          <span data-design-text-token="label-md">Notes</span>
+        </a>
+      </div>
+    </main>
+
+    <!-- Bottom Queue Strip & Call Controls -->
+    <footer class="relative z-10 flex flex-col gap-gutter-lg pb-gutter-sm">
+      <!-- Next in Queue Card -->
+      <div id="queueCard" class="p-gutter-md rounded-xl bg-light-primary-container/80 ring-1 ring-white/15 backdrop-blur-md flex items-center justify-between gap-gutter-sm shadow-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrC1Ll_J-CpGqEG0rfH48xiomhg9Bm6rsST28M-5t8HCpNI1VQFXCBcerDGDIOTs8Q1FxLKnThuhYYvXHCM6chPB-_uWtF8FYOz2PZ8fCu2EnwC6W2i4LTKUjxm2K5AOtzdYFbdak2wGHz_uzNcjYhgOupqRQYV9oiu4EdjpvgqqXqlYk0ZHoxGZoaWlLWhFBy5fkDtyBMYiM-waxeI2BudEdvXEFxO2DQSpVpaRqZOCc0gulNxVXA" alt="Marcus Vance" class="w-10 h-10 rounded-full object-cover ring-2 ring-white/20 shrink-0">
+          <div class="min-w-0">
+            <p class="font-label text-label-md text-light-on-primary truncate" data-design-text-token="label-md">Next: Marcus Vance</p>
+            <p class="font-body text-body-sm text-light-on-primary-container truncate" data-design-text-token="body-sm">Nose pad swap · Waiting 1m</p>
+          </div>
+        </div>
+        <button id="endAndNextBtn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-primary shadow-sm font-label text-label-md shrink-0 hover:bg-light-surface-variant transition-colors duration-state-change">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          <span data-design-text-token="label-md">End &amp; Next</span>
+        </button>
+      </div>
+
+      <!-- 4 Utility Controls -->
+      <div class="grid grid-cols-4 gap-gutter-sm px-gutter-xs">
+        <button id="muteBtn" type="button" aria-pressed="false" class="flex flex-col items-center gap-gutter-xs group">
+          <span class="ctrl-circle w-14 h-14 rounded-full bg-white/15 ring-1 ring-white/15 flex items-center justify-center text-light-on-primary group-hover:bg-white/25 transition-colors duration-state-change">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path></svg>
+          </span>
+          <span class="font-label text-label-sm text-light-on-primary-container" data-design-text-token="label-sm">Mute</span>
+        </button>
+
+        <button id="speakerBtn" type="button" aria-pressed="true" class="flex flex-col items-center gap-gutter-xs group">
+          <span class="ctrl-circle w-14 h-14 rounded-full bg-light-surface-container-lowest text-light-primary ring-1 ring-white/20 flex items-center justify-center shadow-sm transition-colors duration-state-change">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"></path></svg>
+          </span>
+          <span class="font-label text-label-sm text-light-on-primary" data-design-text-token="label-sm">Speaker</span>
+        </button>
+
+        <button id="holdBtn" type="button" aria-pressed="false" class="flex flex-col items-center gap-gutter-xs group">
+          <span class="ctrl-circle w-14 h-14 rounded-full bg-white/15 ring-1 ring-white/15 flex items-center justify-center text-light-on-primary group-hover:bg-white/25 transition-colors duration-state-change">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1"></rect><rect x="13.5" y="5" width="3.5" height="14" rx="1"></rect></svg>
+          </span>
+          <span class="font-label text-label-sm text-light-on-primary-container" data-design-text-token="label-sm">Hold</span>
+        </button>
+
+        <a href="../active-chat-mobile-light-nav/ActiveChatMobileLightNav.html" class="flex flex-col items-center gap-gutter-xs group">
+          <span class="w-14 h-14 rounded-full bg-white/15 ring-1 ring-white/15 flex items-center justify-center text-light-on-primary group-hover:bg-white/25 transition-colors duration-state-change">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5C4 7.36 7.58 4 12 4s8 3.36 8 7.5-3.58 7.5-8 7.5c-1.18 0-2.3-.24-3.32-.68L4.5 19.5l1.05-3.55A7.2 7.2 0 0 1 4 11.5z"></path></svg>
+          </span>
+          <span class="font-label text-label-sm text-light-on-primary-container" data-design-text-token="label-sm">Chat</span>
+        </a>
+      </div>
+
+      <!-- Primary End Call Button -->
+      <div class="flex justify-center pt-gutter-xs">
+        <a href="../active-chat-mobile-light-nav/ActiveChatMobileLightNav.html" aria-label="End voice call" class="w-16 h-16 rounded-full bg-light-error text-light-on-error shadow-xl ring-4 ring-white/15 flex items-center justify-center hover:opacity-95 transition-opacity duration-state-change">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15c5-4 13-4 18 0l-2.5 2.5a1.5 1.5 0 0 1-2-.1l-1.8-1.4a10 10 0 0 0-5.4 0l-1.8 1.4a1.5 1.5 0 0 1-2 .1L3 15z"></path></svg>
+        </a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script data-stitch-original-script="a9dffc9fe7bf05cc===../../images/avatar_marcus.jpg">
+    (function () {
+      let seconds = 12;
+      const timerEl = document.getElementById('callTimer');
+      setInterval(function () {
+        seconds += 1;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        timerEl.textContent = m + ':' + s;
+      }, 1000);
+
+      ['muteBtn', 'speakerBtn', 'holdBtn'].forEach(function (id) {
+        const btn = document.getElementById(id);
+        btn.addEventListener('click', function () {
+          const next = btn.getAttribute('aria-pressed') !== 'true';
+          btn.setAttribute('aria-pressed', String(next));
+          const circle = btn.querySelector('.ctrl-circle');
+          circle.className = next
+            ? 'ctrl-circle w-14 h-14 rounded-full bg-light-surface-container-lowest text-light-primary ring-1 ring-white/20 flex items-center justify-center shadow-sm transition-colors duration-state-change'
+            : 'ctrl-circle w-14 h-14 rounded-full bg-white/15 ring-1 ring-white/15 flex items-center justify-center text-light-on-primary group-hover:bg-white/25 transition-colors duration-state-change';
+        });
+      });
+
+      const endAndNextBtn = document.getElementById('endAndNextBtn');
+      const callerName = document.getElementById('callerName');
+      const callerTopic = document.getElementById('callerTopic');
+      const callerAvatar = document.getElementById('callerAvatar');
+      const queueCard = document.getElementById('queueCard');
+      endAndNextBtn.addEventListener('click', function () {
+        callerName.textContent = 'Marcus Vance';
+        callerTopic.textContent = 'Nose pad swap · 4 visits';
+        callerAvatar.src = 'https://lh3.googleusercontent.com/aida/ALJJyrC1Ll_J-CpGqEG0rfH48xiomhg9Bm6rsST28M-5t8HCpNI1VQFXCBcerDGDIOTs8Q1FxLKnThuhYYvXHCM6chPB-_uWtF8FYOz2PZ8fCu2EnwC6W2i4LTKUjxm2K5AOtzdYFbdak2wGHz_uzNcjYhgOupqRQYV9oiu4EdjpvgqqXqlYk0ZHoxGZoaWlLWhFBy5fkDtyBMYiM-waxeI2BudEdvXEFxO2DQSpVpaRqZOCc0gulNxVXA';
+        callerAvatar.alt = 'Marcus Vance';
+        seconds = 0;
+        timerEl.textContent = '00:00';
+        queueCard.style.display = 'none';
+      });
+    })();
+  </script>
+
+
+</body></html>

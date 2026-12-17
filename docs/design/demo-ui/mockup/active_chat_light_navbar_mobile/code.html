@@ -1,0 +1,573 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Active Chat &amp; Voice Call — Cedar Street Optical (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97707',
+        'success': '#0E5A3E',
+        'on-success': '#FFFDF9',
+        'warning': '#B85014',
+        'on-warning': '#FFFDF9',
+        'verified': '#0E5A3E',
+        'on-verified': '#FFFDF9',
+        'light-primary': '#0E4D36',
+        'light-on-primary': '#FFFDF9',
+        'light-primary-container': '#19694B',
+        'light-on-primary-container': '#D8F3E5',
+        'light-secondary': '#B85014',
+        'light-on-secondary': '#FFFDF9',
+        'light-secondary-container': '#FCEAD9',
+        'light-on-secondary-container': '#6E2B07',
+        'light-tertiary': '#6B2D38',
+        'light-on-tertiary': '#FFFDF9',
+        'light-tertiary-container': '#FADCE0',
+        'light-on-tertiary-container': '#561D26',
+        'light-error': '#C82333',
+        'light-on-error': '#FFFDF9',
+        'light-error-container': '#FDE2E4',
+        'light-on-error-container': '#8B1722',
+        'light-background': '#F5F2EB',
+        'light-on-background': '#191C19',
+        'light-surface': '#F5F2EB',
+        'light-surface-dim': '#E3DED3',
+        'light-surface-bright': '#FFFDF9',
+        'light-surface-container-lowest': '#FFFDF9',
+        'light-surface-container-low': '#ECE8DF',
+        'light-surface-container': '#E3DED3',
+        'light-surface-container-high': '#DAD4C7',
+        'light-surface-container-highest': '#CFC8B9',
+        'light-on-surface': '#191C19',
+        'light-surface-variant': '#DDE7DF',
+        'light-on-surface-variant': '#494E48',
+        'light-outline': '#72766D',
+        'light-outline-variant': '#DDD7CA',
+        'light-inverse-surface': '#1D241E',
+        'light-inverse-on-surface': '#F5F2EB',
+        'light-inverse-primary': '#74D9A6',
+        'dark-primary': '#93D5AE',
+        'dark-on-primary': '#003822',
+        'dark-primary-container': '#1B5E3F',
+        'dark-on-primary-container': '#93D5AE',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#6E3900',
+        'dark-on-secondary-container': '#FFEDE3',
+        'dark-tertiary': '#FFB3B5',
+        'dark-on-tertiary': '#561D22',
+        'dark-tertiary-container': '#813F43',
+        'dark-on-tertiary-container': '#FFDADA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111412',
+        'dark-on-background': '#E1E3DE',
+        'dark-surface': '#111412',
+        'dark-surface-dim': '#111412',
+        'dark-surface-bright': '#363A37',
+        'dark-surface-container-lowest': '#0B0F0C',
+        'dark-surface-container-low': '#191C1A',
+        'dark-surface-container': '#1D201E',
+        'dark-surface-container-high': '#272B28',
+        'dark-surface-container-highest': '#323633',
+        'dark-on-surface': '#E1E3DE',
+        'dark-surface-variant': '#404942',
+        'dark-on-surface-variant': '#BFC9C0',
+        'dark-outline': '#8A938B',
+        'dark-outline-variant': '#404942',
+        'dark-inverse-surface': '#E1E3DE',
+        'dark-inverse-on-surface': '#2E312E',
+        'dark-inverse-primary': '#296A4A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Sticky Contextual Chat Header + Incoming Call -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest/90 backdrop-blur-md border-b border-light-outline-variant/60">
+      <!-- Active Customer Header with Back to Waiting Line -->
+      <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <a href="../waiting-line-mobile/WaitingLineMobile.html" aria-label="Back to waiting line" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+          </a>
+          <div data-component-id="avatar-initials" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Jordan Kim avatar" class="w-10 h-10 rounded-full bg-light-surface-variant text-light-primary ring-1 ring-light-primary/20 flex items-center justify-center font-label text-label-lg shrink-0">
+            <span id="activeVisitorInitials" data-design-text-token="label-lg">JK</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-gutter-xs flex-wrap">
+              <h1 id="activeVisitorName" class="font-headline text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Jordan Kim</h1>
+              <span id="activeVisitorBadge" data-component-id="badge-unverified" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container ring-1 ring-light-secondary/20 font-label text-label-md shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"></path><circle cx="12" cy="17" r="0.75" fill="currentColor"></circle></svg>
+                <span data-design-text-token="label-md">Unverified</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Active counter chat · Local visitor</p>
+          </div>
+        </div>
+
+        <button id="startVoiceCallBtn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Start voice call with Jordan Kim" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+        </button>
+      </div>
+
+      <!-- Incoming Voice Call Banner (Shown when idle & a single call rings) -->
+      <div id="incomingCallBanner" hidden class="mx-gutter-lg mb-gutter-sm p-gutter-md rounded-xl bg-gradient-to-r from-light-secondary-container to-light-surface-container-lowest ring-1 ring-light-secondary/20 shadow-md flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="relative shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt9V3FRZUjDO6d4DtSAJ0TGvIl-OLjZjSyq9szPB6cFz5pGoLU9CTkq8CCcQ6fulWJZDj2qCJ2rhKCqwljtMycKkHYEQkPtgCj6qYwHGA2hxJ68HWk0N_ySnRVvAfNch4iwhjRXFOsAUcDE0ZqKYGElAEK9_0pYEX45lRgw2EUfxCE0s5g01oSVRdnFCAq6iEsCb7XIBnyqrBJUeRxQjTpMOdhyPSXTojq2RhCkc_XpUTqSbL62Q" alt="Daniel Park" class="w-10 h-10 rounded-full object-cover ring-2 ring-light-surface-container-lowest shadow-sm">
+            <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-verified text-on-verified flex items-center justify-center ring-2 ring-light-secondary-container" title="Verified customer">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+            </span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-title text-title-md text-light-on-secondary-container truncate" data-design-text-token="title-md">Daniel Park</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-secondary-container" data-design-text-token="body-sm">Incoming voice call</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <button id="declineCallBtn" type="button" aria-label="Decline voice call" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-error ring-1 ring-light-outline-variant/60 shadow-sm hover:bg-light-error-container transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15c5-4 13-4 18 0l-2.5 2.5a1.5 1.5 0 0 1-2-.1l-1.8-1.4a10 10 0 0 0-5.4 0l-1.8 1.4a1.5 1.5 0 0 1-2 .1L3 15z"></path></svg>
+          </button>
+          <button id="acceptCallBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary text-light-on-primary shadow-sm font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+            <span data-design-text-token="label-md">Accept</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Voice Call Bar with Incoming Call Queue & End & Next -->
+      <div id="activeCallBar" class="mx-gutter-lg mb-gutter-sm p-gutter-md rounded-xl bg-gradient-to-r from-light-primary to-light-primary-container text-light-on-primary shadow-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"></path></svg>
+            <div class="min-w-0">
+              <p id="activeCallName" class="font-label text-label-lg truncate" data-design-text-token="label-lg">On call: Daniel Park</p>
+              <p id="activeCallTimer" class="font-mono text-mono-md text-light-on-primary-container tabular-nums" data-design-text-token="mono-md">00:12 · HD Voice</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs shrink-0">
+            <button id="muteBtn" type="button" aria-label="Mute microphone" class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary ring-1 ring-white/20 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path></svg>
+            </button>
+            <button id="endCallBtn" type="button" aria-label="End voice call" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-error text-light-on-error font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-light-on-error">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15c5-4 13-4 18 0l-2.5 2.5a1.5 1.5 0 0 1-2-.1l-1.8-1.4a10 10 0 0 0-5.4 0l-1.8 1.4a1.5 1.5 0 0 1-2 .1L3 15z"></path></svg>
+              <span data-design-text-token="label-md">End</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Overlapping Incoming Calls Queue Strip -->
+        <div id="callQueueStrip" class="pt-gutter-sm border-t border-white/15 flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs min-w-0">
+            <span id="callQueueCountBadge" class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-md tabular-nums shrink-0" data-design-text-token="mono-md">2 in line</span>
+            <p id="nextCallerLabel" class="font-body text-body-sm text-light-on-primary-container truncate" data-design-text-token="body-sm">Next: Marcus Vance</p>
+          </div>
+          <button id="endAndNextBtn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-primary shadow-sm font-label text-label-md shrink-0 hover:bg-light-surface-variant transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-on-primary">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            <span data-design-text-token="label-md">End &amp; Next</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chat Message Stream -->
+    <main id="chatStream" class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto bg-gradient-to-b from-light-surface via-light-surface to-light-surface-container-low">
+      <div class="text-center">
+        <span class="inline-block px-gutter-md py-gutter-xs rounded-full bg-light-surface-container/80 ring-1 ring-light-outline-variant/60 text-light-on-surface-variant font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">Today · 10:38 AM</span>
+      </div>
+
+      <!-- Visitor Message with Photo Attachment -->
+      <div class="flex flex-col items-start gap-gutter-xs max-w-[85%]">
+        <div class="bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm rounded-xl rounded-bl-sm overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0aeVEq7kVTcbov8TDR8s-CFosoMeO1X_K3KMU0YvFB9N7LURX2gs7GKwDHEBUPqYTKYDTvY5aFwBkHc0A6eMIfbRTY34zSEkguLX_aZVHcXrGA4yZcATxOFzyaUDnSF4Itp306TahQVDI3yFFQtNSZqq3eQhh7_b4sFS4izfL5IicnApZA33QmHmz_TLfYQWa4dgzey_gT1LjITvkCRqQS7sIg4epQsPjOC7nvpz_sJMIuTDVz_Yuog" alt="Tortoiseshell eyeglasses with loose hinge" class="w-full h-44 object-cover block">
+          <p class="px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Hi! My left hinge came loose this morning. Can you tighten or replace the screw today?</p>
+        </div>
+        <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums px-gutter-xs" data-design-text-token="mono-md">10:39 AM</span>
+      </div>
+
+      <!-- Staff Voice Note Reply -->
+      <div class="flex flex-col items-end gap-gutter-xs self-end max-w-[85%]">
+        <div class="bg-gradient-to-br from-light-primary to-light-primary-container text-light-on-primary shadow-md rounded-xl rounded-br-sm p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" aria-label="Play voice note" class="w-8 h-8 rounded-full bg-light-primary-container ring-1 ring-white/20 text-light-on-primary flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"></path></svg>
+            </button>
+            <div class="flex items-center gap-1" aria-hidden="true">
+              <span class="w-1 h-3 rounded-full bg-light-on-primary-container"></span>
+              <span class="w-1 h-5 rounded-full bg-light-on-primary"></span>
+              <span class="w-1 h-4 rounded-full bg-light-on-primary"></span>
+              <span class="w-1 h-6 rounded-full bg-light-on-primary"></span>
+              <span class="w-1 h-3 rounded-full bg-light-on-primary-container"></span>
+              <span class="w-1 h-5 rounded-full bg-light-on-primary"></span>
+              <span class="w-1 h-4 rounded-full bg-light-on-primary-container"></span>
+              <span class="w-1 h-2 rounded-full bg-light-on-primary-container"></span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-primary-container tabular-nums shrink-0" data-design-text-token="mono-md">0:18</span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-primary-container" data-design-text-token="body-sm">Voice note · &#34;Yes, takes 5 minutes at the counter!&#34;</p>
+        </div>
+        <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums px-gutter-xs" data-design-text-token="mono-md">10:40 AM</span>
+      </div>
+
+      <!-- Visitor Video & File Attachment -->
+      <div class="flex flex-col items-start gap-gutter-xs max-w-[85%]">
+        <div class="bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm rounded-xl rounded-bl-sm overflow-hidden">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCQbHD9-Tb-ZnWB-xoQkru9eZGwek4e3NdoXGTwdxHj67slvmUTW0-TObvZaf-OZZZUmjyeCmzGEER1RTT7-qcX-NmpoRCIGT55qt2a44oTOwZQXn9qulHqYc3DeLAt703bq0WDDdapp94OuMl7JyVVcnV04C9t0_absldD7UlEei_gMEWqwtxDiBTc4u5g9laf_XB5opw_odQYHKO1IOip_SkEpPQQ7nHhqRw0Jqswnk6dwVHMUKntXapi" alt="Short video showing frame wobble" class="w-full h-40 object-cover block">
+            <div class="absolute inset-0 bg-light-inverse-surface/25 flex items-center justify-center">
+              <span class="w-11 h-11 rounded-full bg-light-surface-container-lowest/90 backdrop-blur-sm text-light-primary shadow-md flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"></path></svg>
+              </span>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 px-gutter-sm py-0.5 rounded-full bg-light-inverse-surface/80 backdrop-blur-sm text-light-inverse-on-surface font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">0:09</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md border-t border-light-outline-variant/50">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-9 h-9 rounded-DEFAULT bg-light-surface-variant text-light-primary flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Frame_Warranty.pdf</p>
+                <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">420 KB</p>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-light-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>
+          </div>
+        </div>
+        <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums px-gutter-xs" data-design-text-token="mono-md">10:41 AM</span>
+      </div>
+
+      <!-- Staff Location Pin Share -->
+      <div class="flex flex-col items-end gap-gutter-xs self-end max-w-[85%]">
+        <div class="bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm rounded-xl rounded-br-sm overflow-hidden">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZKKF_6m7VAOx5TooPs5f9woURY-TBy18cIGJ8f4SA8bcZIdkrf8Maev0FoMe6t8fsvKXeqPlGxYcnbRMecXigj6UPoSeEqfCUDVQTiNeYSfEsPPEbpdxIAk5hbbXXYWB9CF5YZe-b5ujaIuzjEQbck9VupRkpn9X_ya3zde5XyIYpxigkHi6yGLorEpJe6qDUjRhyJ_jkMU8v6ATbWwAyuZQT16Iy_pQH6ho3mHoTWiSUpvPJ" alt="Cedar Street Optical location map" class="w-full h-28 object-cover">
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="min-w-0">
+              <p class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Cedar St. Optical</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">412 Cedar St · 0.3 mi away</p>
+            </div>
+            <svg class="w-5 h-5 text-light-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.7-6-11a6 6 0 1 1 12 0c0 5.3-6 11-6 11z"></path><circle cx="12" cy="10" r="2.2"></circle></svg>
+          </div>
+        </div>
+        <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums px-gutter-xs" data-design-text-token="mono-md">10:42 AM</span>
+      </div>
+    </main>
+
+    <!-- Bottom Rich Composer + Open Bottom Sheet Tray + Light Navigation Shell -->
+    <footer class="sticky bottom-0 z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/60 shadow-lg">
+
+      <!-- Slim Single-Row Composer -->
+      <form id="chatForm" class="px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm">
+        <button id="toggleSheetBtn" type="button" aria-expanded="true" aria-controls="attachmentSheet" aria-label="Toggle attachments tray" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+          <svg id="toggleSheetIcon" class="w-5 h-5 transition-transform duration-state-change rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+
+        <div class="flex-1 flex items-center bg-light-surface-container-low ring-1 ring-light-outline-variant/60 rounded-full pl-gutter-lg pr-gutter-xs py-gutter-xs focus-within:ring-2 focus-within:ring-light-primary">
+          <input id="chatInput" type="text" placeholder="Message Jordan Kim..." aria-label="Message Jordan Kim" class="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-0">
+          <button id="voiceQuickBtn" type="button" data-sheet-action="Voice note" aria-label="Record voice note" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-primary hover:bg-light-surface-container-high transition-colors duration-state-change shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path></svg>
+          </button>
+        </div>
+
+        <button type="submit" aria-label="Send message" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary text-light-on-primary shadow-sm hover:bg-light-primary-container transition-colors duration-state-change shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+        </button>
+      </form>
+
+      <!-- Bottom Sheet Attachment Tray (Open by default) -->
+      <section id="attachmentSheet" aria-label="Attachment options and recent media" class="px-gutter-lg pt-gutter-xs pb-gutter-md bg-light-surface-container-low border-t border-light-outline-variant/60">
+        <!-- Sheet Handle -->
+        <div class="flex justify-center pb-gutter-sm">
+          <span class="w-10 h-1 rounded-full bg-light-outline-variant/80"></span>
+        </div>
+
+        <!-- 4 Custom-Icon Tinted Action Tiles (Icon-Only) -->
+        <div class="grid grid-cols-4 gap-gutter-sm pb-gutter-md">
+          <button type="button" data-sheet-action="Camera photo" aria-label="Camera" title="Camera" class="sheet-action-btn group flex items-center justify-center p-gutter-sm rounded-xl bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm hover:ring-light-primary/50 transition-all duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="w-10 h-10 rounded-xl bg-light-primary/10 text-light-primary flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="6.5" width="18" height="13" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75"></rect>
+                <path d="M8.5 6.5L10 4h4l1.5 2.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="12" cy="13" r="3.25" stroke="currentColor" stroke-width="1.75"></circle>
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" data-sheet-action="Gallery media" aria-label="Gallery" title="Gallery" class="sheet-action-btn group flex items-center justify-center p-gutter-sm rounded-xl bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm hover:ring-light-primary/50 transition-all duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="w-10 h-10 rounded-xl bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.75"></rect>
+                <circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"></circle>
+                <path d="M4.5 17l4.5-4.5 3.5 3 3-2.5 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" data-sheet-action="Document file" aria-label="File" title="File" class="sheet-action-btn group flex items-center justify-center p-gutter-sm rounded-xl bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm hover:ring-light-primary/50 transition-all duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="w-10 h-10 rounded-xl bg-light-surface-variant text-light-primary flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6 3.5z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+                <path d="M14 3.5V8h4M8.5 12.5h7M8.5 16h5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"></path>
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" data-sheet-action="Shop location pin" aria-label="Location" title="Location" class="sheet-action-btn group flex items-center justify-center p-gutter-sm rounded-xl bg-light-surface-container-lowest ring-1 ring-light-outline-variant/60 shadow-sm hover:ring-light-primary/50 transition-all duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="w-10 h-10 rounded-xl bg-light-primary/10 text-light-primary flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 21s-6-5.5-6-10.5a6 6 0 1 1 12 0C18 15.5 12 21 12 21z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+                <circle cx="12" cy="10.5" r="2.25" fill="currentColor"></circle>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <!-- Quick Recent Media Grid -->
+        <div>
+          <div class="flex items-center justify-between pb-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Recent media · Tap to send</span>
+            <span class="font-mono text-mono-md text-light-primary" data-design-text-token="mono-md">3 ready</span>
+          </div>
+          <div class="grid grid-cols-3 gap-gutter-xs">
+            <button type="button" data-media-send="Sent photo: Tortoiseshell hinge detail" class="media-grid-btn relative aspect-[4/3] rounded-xl overflow-hidden ring-2 ring-light-primary shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0aeVEq7kVTcbov8TDR8s-CFosoMeO1X_K3KMU0YvFB9N7LURX2gs7GKwDHEBUPqYTKYDTvY5aFwBkHc0A6eMIfbRTY34zSEkguLX_aZVHcXrGA4yZcATxOFzyaUDnSF4Itp306TahQVDI3yFFQtNSZqq3eQhh7_b4sFS4izfL5IicnApZA33QmHmz_TLfYQWa4dgzey_gT1LjITvkCRqQS7sIg4epQsPjOC7nvpz_sJMIuTDVz_Yuog" alt="Eyeglasses hinge photo" class="w-full h-full object-cover">
+              <span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shadow-sm">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"></path></svg>
+              </span>
+            </button>
+
+            <button type="button" data-media-send="Sent video: Frame wobble clip (0:09)" class="media-grid-btn relative aspect-[4/3] rounded-xl overflow-hidden ring-1 ring-light-outline-variant/60 hover:ring-light-primary transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCQbHD9-Tb-ZnWB-xoQkru9eZGwek4e3NdoXGTwdxHj67slvmUTW0-TObvZaf-OZZZUmjyeCmzGEER1RTT7-qcX-NmpoRCIGT55qt2a44oTOwZQXn9qulHqYc3DeLAt703bq0WDDdapp94OuMl7JyVVcnV04C9t0_absldD7UlEei_gMEWqwtxDiBTc4u5g9laf_XB5opw_odQYHKO1IOip_SkEpPQQ7nHhqRw0Jqswnk6dwVHMUKntXapi" alt="Frame wobble video" class="w-full h-full object-cover">
+              <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-light-inverse-surface/80 text-light-inverse-on-surface font-mono text-mono-md tabular-nums">0:09</span>
+            </button>
+
+            <button type="button" data-media-send="Sent shop map: 412 Cedar St" class="media-grid-btn relative aspect-[4/3] rounded-xl overflow-hidden ring-1 ring-light-outline-variant/60 hover:ring-light-primary transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZKKF_6m7VAOx5TooPs5f9woURY-TBy18cIGJ8f4SA8bcZIdkrf8Maev0FoMe6t8fsvKXeqPlGxYcnbRMecXigj6UPoSeEqfCUDVQTiNeYSfEsPPEbpdxIAk5hbbXXYWB9CF5YZe-b5ujaIuzjEQbck9VupRkpn9X_ya3zde5XyIYpxigkHi6yGLorEpJe6qDUjRhyJ_jkMU8v6ATbWwAyuZQT16Iy_pQH6ho3mHoTWiSUpvPJ" alt="Cedar Street Optical map" class="w-full h-full object-cover">
+              <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface font-label text-label-md">Map</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom App Navigation (4 Destinations, Icon-Only, Light Surface) -->
+      <nav aria-label="Staff navigation" class="grid grid-cols-4 gap-gutter-xs px-gutter-sm py-gutter-xs bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/60 text-light-on-surface-variant shadow-md">
+        <a href="../waiting-line-mobile/WaitingLineMobile.html" aria-label="Chats" aria-current="page" class="py-gutter-sm rounded-xl bg-light-surface-variant text-light-primary ring-1 ring-light-primary/20 flex items-center justify-center">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5C4 7.36 7.58 4 12 4s8 3.36 8 7.5-3.58 7.5-8 7.5c-1.18 0-2.3-.24-3.32-.68L4.5 19.5l1.05-3.55A7.2 7.2 0 0 1 4 11.5z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><circle cx="9.25" cy="11.5" r="0.95" fill="currentColor"></circle><circle cx="14.75" cy="11.5" r="0.95" fill="currentColor"></circle></svg>
+        </a>
+        <a href="#calls" aria-label="Calls" class="py-gutter-sm rounded-xl flex items-center justify-center text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.8 3.5h2.7c.55 0 1.03.38 1.16.92l.72 2.88c.12.47-.05.97-.42 1.27l-1.5 1.22a12.8 12.8 0 0 0 5.95 5.95l1.22-1.5c.3-.37.8-.54 1.27-.42l2.88.72c.54.13.92.61.92 1.16v2.7a2 2 0 0 1-2.18 2A17.5 17.5 0 0 1 3.8 5.68a2 2 0 0 1 2-2.18z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M14.5 4.5a5 5 0 0 1 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+        </a>
+        <a href="../customers-mobile/CustomersMobile.html" aria-label="Customers" class="py-gutter-sm rounded-xl flex items-center justify-center text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9.5" cy="7.5" r="3.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5"></circle><path d="M3.5 19.5c0-3.31 2.69-5.5 6-5.5s6 2.19 6 5.5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="17" cy="8.5" r="2.25" stroke="currentColor" stroke-width="1.5"></circle><path d="M17.5 14.2c2.1.45 3.5 2 3.5 4.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+        </a>
+        <a href="#shop" aria-label="Shop" class="py-gutter-sm rounded-xl flex items-center justify-center text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 9.5L5.2 4h13.6l1.7 5.5H3.5z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M3.5 9.5a2.83 2.83 0 0 0 5.66 0 2.83 2.83 0 0 0 5.68 0 2.83 2.83 0 0 0 5.66 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M5.5 13v7h13v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M10 20v-4.25a2 2 0 1 1 4 0V20" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+        </a>
+      </nav>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const incomingBanner = document.getElementById('incomingCallBanner');
+      const activeCallBar = document.getElementById('activeCallBar');
+      const activeCallName = document.getElementById('activeCallName');
+      const activeCallTimer = document.getElementById('activeCallTimer');
+      const callQueueStrip = document.getElementById('callQueueStrip');
+      const callQueueCountBadge = document.getElementById('callQueueCountBadge');
+      const nextCallerLabel = document.getElementById('nextCallerLabel');
+      const endAndNextBtn = document.getElementById('endAndNextBtn');
+      const acceptCallBtn = document.getElementById('acceptCallBtn');
+      const declineCallBtn = document.getElementById('declineCallBtn');
+      const endCallBtn = document.getElementById('endCallBtn');
+      const startVoiceCallBtn = document.getElementById('startVoiceCallBtn');
+
+      const incomingCallQueue = ['Marcus Vance', 'Elena Rostova'];
+
+      function syncCallQueueUI() {
+        if (incomingCallQueue.length === 0) {
+          callQueueStrip.hidden = true;
+        } else {
+          callQueueStrip.hidden = false;
+          callQueueCountBadge.textContent = incomingCallQueue.length + ' in line';
+          nextCallerLabel.textContent = 'Next: ' + incomingCallQueue[0];
+        }
+      }
+
+      endAndNextBtn.addEventListener('click', function () {
+        if (incomingCallQueue.length === 0) {
+          activeCallBar.hidden = true;
+          return;
+        }
+        const nextCaller = incomingCallQueue.shift();
+        activeCallName.textContent = 'On call: ' + nextCaller;
+        activeCallTimer.textContent = '00:01 · HD Voice';
+        syncCallQueueUI();
+      });
+
+      acceptCallBtn.addEventListener('click', function () {
+        incomingBanner.hidden = true;
+        activeCallName.textContent = 'On call: Daniel Park';
+        activeCallBar.hidden = false;
+        syncCallQueueUI();
+      });
+      declineCallBtn.addEventListener('click', function () {
+        incomingBanner.hidden = true;
+      });
+      endCallBtn.addEventListener('click', function () {
+        activeCallBar.hidden = true;
+      });
+      startVoiceCallBtn.addEventListener('click', function () {
+        incomingBanner.hidden = true;
+        activeCallName.textContent = 'On call: ' + document.getElementById('activeVisitorName').textContent;
+        activeCallTimer.textContent = '00:01 · HD Voice';
+        activeCallBar.hidden = false;
+        syncCallQueueUI();
+      });
+
+      const chatForm = document.getElementById('chatForm');
+      const chatInput = document.getElementById('chatInput');
+      const chatStream = document.getElementById('chatStream');
+      const toggleSheetBtn = document.getElementById('toggleSheetBtn');
+      const toggleSheetIcon = document.getElementById('toggleSheetIcon');
+      const attachmentSheet = document.getElementById('attachmentSheet');
+
+      function setSheetOpen(open) {
+        attachmentSheet.hidden = !open;
+        toggleSheetBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          toggleSheetIcon.classList.add('rotate-45');
+        } else {
+          toggleSheetIcon.classList.remove('rotate-45');
+        }
+      }
+
+      toggleSheetBtn.addEventListener('click', function () {
+        setSheetOpen(attachmentSheet.hidden);
+      });
+
+      function appendStaffMessage(text) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-col items-end gap-gutter-xs self-end max-w-[85%]';
+        const bubble = document.createElement('div');
+        bubble.className = 'bg-light-primary text-light-on-primary rounded-xl rounded-br-sm p-gutter-md';
+        const p = document.createElement('p');
+        p.className = 'font-body text-body-md text-light-on-primary text-pretty';
+        p.setAttribute('data-design-text-token', 'body-md');
+        p.textContent = text;
+        bubble.appendChild(p);
+        const time = document.createElement('span');
+        time.className = 'font-mono text-mono-md text-light-on-surface-variant tabular-nums px-gutter-xs';
+        time.textContent = 'Just now';
+        wrapper.appendChild(bubble);
+        wrapper.appendChild(time);
+        chatStream.appendChild(wrapper);
+        chatStream.scrollTop = chatStream.scrollHeight;
+      }
+
+      document.querySelectorAll('.sheet-action-btn, #voiceQuickBtn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const action = btn.getAttribute('data-sheet-action');
+          appendStaffMessage('Attached: ' + action);
+          setSheetOpen(false);
+        });
+      });
+
+      document.querySelectorAll('.media-grid-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const msg = btn.getAttribute('data-media-send');
+          appendStaffMessage(msg);
+          setSheetOpen(false);
+        });
+      });
+
+      chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const val = chatInput.value.trim();
+        if (!val) return;
+        appendStaffMessage(val);
+        chatInput.value = '';
+      });
+    })();
+  </script>
+
+
+</body></html>

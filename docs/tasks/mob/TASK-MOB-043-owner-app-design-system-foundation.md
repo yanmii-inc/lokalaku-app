@@ -4,7 +4,7 @@ title: "Establish owner-app design-system foundations"
 milestone: M002
 prd_ref: "—"
 app: owner-app
-status: todo
+status: done
 priority: medium
 complexity: M
 github_issue: null
@@ -34,9 +34,9 @@ The demo UI should share consistent color, type, spacing, shape, and interaction
 
 ## Acceptance Criteria
 
-- [ ] AC1: A concise foundation spec records semantic color, typography, spacing, shape, and elevation tokens, including light/dark behavior if supported by the app.
-- [ ] AC2: The app exposes reusable theme configuration and a small set of demo-needed primitives, such as buttons, fields, surfaces, and status/empty-state treatment.
-- [ ] AC3: Widget tests verify representative token/theme and primitive behavior, including a disabled or error state; existing app tests continue to pass.
+- [x] AC1: A concise foundation spec records semantic color, typography, spacing, shape, and elevation tokens, including light/dark behavior if supported by the app.
+- [x] AC2: The app exposes reusable theme configuration and a small set of demo-needed primitives, such as buttons, fields, surfaces, and status/empty-state treatment.
+- [x] AC3: Widget tests verify representative token/theme and primitive behavior, including a disabled or error state; existing app tests continue to pass.
 
 ---
 
@@ -57,9 +57,9 @@ The demo UI should share consistent color, type, spacing, shape, and interaction
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
+- [x] GitHub issue closed _(if one was created)_ — none: `github_issue: null`, no issue was created
