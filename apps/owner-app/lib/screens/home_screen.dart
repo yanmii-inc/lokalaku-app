@@ -25,6 +25,7 @@ import '../features/publish/publish_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../services/on_duty_service_monitor.dart';
+import 'customers_screen.dart';
 import 'inbox_screen.dart';
 import 'notification_health_screen.dart';
 import 'photos_screen.dart';
@@ -128,18 +129,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _topBar(context, ref, l10n, locale),
         if (demoSession != null) DemoModeBanner(role: demoSession.role),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _healthWarning(context, ref, l10n, _businessId),
-                _destinationStage(context, l10n, waitingCount, compact: true),
-                const SizedBox(height: AppSpacing.lg),
-                _managementSection(context, ref, l10n),
-              ],
-            ),
-          ),
+          child: _tab == _WorkspaceTab.customers
+              ? Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      child: _healthWarning(context, ref, l10n, _businessId),
+                    ),
+                    Expanded(
+                      child: CustomersDirectory(
+                        key: const Key('shell-customers-panel'),
+                        businessId: _businessId,
+                      ),
+                    ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _healthWarning(context, ref, l10n, _businessId),
+                      _destinationStage(context, l10n, waitingCount, compact: true),
+                      const SizedBox(height: AppSpacing.lg),
+                      _managementSection(context, ref, l10n),
+                    ],
+                  ),
+                ),
         ),
         _mobileBottomNav(context, l10n, waitingCount),
       ],
@@ -289,26 +305,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: _healthWarning(context, ref, l10n, _businessId),
               ),
               Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 280, child: _queuePane(context, l10n, waitingCount)),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: scheme.outlineVariant.withValues(alpha: 0.6),
-                    ),
-                    Expanded(child: _centerStage(context, l10n, waitingCount)),
-                    if (showContextPane) ...[
-                      VerticalDivider(
-                        width: 1,
-                        thickness: 1,
-                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                child: _tab == _WorkspaceTab.customers
+                    ? CustomersDirectory(
+                        key: const Key('shell-customers-panel'),
+                        businessId: _businessId,
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(width: 280, child: _queuePane(context, l10n, waitingCount)),
+                          VerticalDivider(
+                            width: 1,
+                            thickness: 1,
+                            color: scheme.outlineVariant.withValues(alpha: 0.6),
+                          ),
+                          Expanded(child: _centerStage(context, l10n, waitingCount)),
+                          if (showContextPane) ...[
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: scheme.outlineVariant.withValues(alpha: 0.6),
+                            ),
+                            SizedBox(width: 280, child: _contextPane(context, l10n)),
+                          ],
+                        ],
                       ),
-                      SizedBox(width: 280, child: _contextPane(context, l10n)),
-                    ],
-                  ],
-                ),
               ),
             ],
           ),

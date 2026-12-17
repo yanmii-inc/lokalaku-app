@@ -42,14 +42,19 @@ class AppSurface extends StatelessWidget {
       AppSurfaceTone.danger => (scheme.errorContainer, scheme.error.withValues(alpha: 0.45)),
     };
 
+    // Keep the decorated Container contract, but add an inner transparent
+    // Material so ListTile/SwitchListTile and ink splashes inside the surface
+    // paint on top of the decoration instead of being hidden by it.
     return Container(
-      padding: padding,
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: border),
       ),
-      child: child,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }

@@ -4,7 +4,7 @@ title: "Restyle owner setup, publish, team, insights & settings to Counterline"
 milestone: M002
 prd_ref: "REQ-MOB-003"
 app: owner-app
-status: todo
+status: done
 priority: medium
 complexity: M
 github_issue: null
@@ -36,10 +36,10 @@ While the core workspace mockups focus on Active Chat, Waiting Line, Customers, 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Auth/onboarding (`login_screen.dart`, `invite_accept_screen.dart`, `business_setup_screen.dart`) and owner management screens (`profile_editor_screen.dart`, `photos_screen.dart`, `generation_screen.dart`, `publish_screen.dart`, `team_screen.dart`, `insights_screen.dart`, `settings_screen.dart`, `notification_health_screen.dart`) adopt Counterline surfaces, Fraunces/Plus Jakarta Sans typography, and Counterline primitives.
-- [ ] AC2: `demo_shell.dart` and `demo_site_preview.dart` reflect Counterline tokens and controls without altering demo fixture behavior (`TASK-MOB-015`).
-- [ ] AC3: All existing screen behaviors, role gates (PRD §5.10), and `id`/`en` localizations remain intact in both light and dark modes.
-- [ ] AC4: Existing widget tests for these screens pass, with updated/added assertions for Counterline rendering and at least one error/empty state.
+- [x] AC1: Auth/onboarding (`login_screen.dart`, `invite_accept_screen.dart`, `business_setup_screen.dart`) and owner management screens (`profile_editor_screen.dart`, `photos_screen.dart`, `generation_screen.dart`, `publish_screen.dart`, `team_screen.dart`, `insights_screen.dart`, `settings_screen.dart`, `notification_health_screen.dart`) adopt Counterline surfaces, Fraunces/Plus Jakarta Sans typography, and Counterline primitives.
+- [x] AC2: `demo_shell.dart` and `demo_site_preview.dart` reflect Counterline tokens and controls without altering demo fixture behavior (`TASK-MOB-015`).
+- [x] AC3: All existing screen behaviors, role gates (PRD §5.10), and `id`/`en` localizations remain intact in both light and dark modes.
+- [x] AC4: Existing widget tests for these screens pass, with updated/added assertions for Counterline rendering and at least one error/empty state.
 
 ---
 
@@ -60,9 +60,9 @@ While the core workspace mockups focus on Active Chat, Waiting Line, Customers, 
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
+- [x] GitHub issue closed _(if one was created)_

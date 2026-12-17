@@ -558,5 +558,71 @@
   "conversationStatusActive": "Aktif",
   "conversationStatusResolved": "Selesai",
   "attachUnavailable": "Lampiran media belum tersedia.",
-  "quickAnswersEmpty": "Belum ada jawaban cepat."
+  "quickAnswersEmpty": "Belum ada jawaban cepat.",
+  "customersTitle": "Pelanggan",
+  "customersLocalVisitors": "Pengunjung lokal",
+  "customersSearchHint": "Cari nama atau topik...",
+  "customersSearchLabel": "Cari pelanggan",
+  "customersFilterAll": "Semua ({count})",
+  "@customersFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterVerified": "Terverifikasi ({count})",
+  "@customersFilterVerified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterUnverified": "Belum terverifikasi ({count})",
+  "@customersFilterUnverified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersEmptyTitle": "Belum ada pelanggan",
+  "customersNoMatchTitle": "Pelanggan tidak ditemukan",
+  "customersNoMatchBody": "Coba nama atau filter lain.",
+  "customersSelectPrompt": "Pilih pelanggan untuk melihat detail.",
+  "customersSelectPromptBody": "Interaksi terbaru, media, dan catatan muncul di sini.",
+  "customersRecentInteractions": "Interaksi Terbaru",
+  "customersSharedMediaNotes": "Media & Catatan",
+  "customersOpenChat": "Buka Chat",
+  "customersChatThread": "Percakapan",
+  "customersCallbackRequest": "Permintaan callback",
+  "customersFirstVisit": "Kunjungan ke-1",
+  "customersVisitOne": "1 kunjungan",
+  "customersVisitMany": "{count} kunjungan",
+  "@customersVisitMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersVisitsLabel": "Kunjungan",
+  "customersPrimaryTopic": "Topik utama",
+  "customersNoTopic": "Belum ada topik",
+  "customersNoInteractions": "Belum ada interaksi.",
+  "customersNoNotes": "Belum ada catatan.",
+  "customersCounterNote": "Catatan loket",
+  "customersNoContact": "Belum ada kontak.",
+  "customersFirstSeen": "Pertama terlihat {when}",
+  "@customersFirstSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "customersVerifiedCustomer": "Pelanggan terverifikasi",
+  "customersUnverifiedVisitor": "Pengunjung belum terverifikasi",
+  "customersNotShared": "Belum dibagikan"
 }

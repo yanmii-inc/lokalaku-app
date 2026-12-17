@@ -547,5 +547,71 @@
   "conversationStatusActive": "Active",
   "conversationStatusResolved": "Resolved",
   "attachUnavailable": "Media attachments aren't available yet.",
-  "quickAnswersEmpty": "No quick answers saved yet."
+  "quickAnswersEmpty": "No quick answers saved yet.",
+  "customersTitle": "Customers",
+  "customersLocalVisitors": "Local visitors",
+  "customersSearchHint": "Search by name or topic...",
+  "customersSearchLabel": "Search customers",
+  "customersFilterAll": "All ({count})",
+  "@customersFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterVerified": "Verified ({count})",
+  "@customersFilterVerified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterUnverified": "Unverified ({count})",
+  "@customersFilterUnverified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersEmptyTitle": "No customers yet",
+  "customersNoMatchTitle": "No customers found",
+  "customersNoMatchBody": "Try another name or filter.",
+  "customersSelectPrompt": "Select a customer to see details.",
+  "customersSelectPromptBody": "Recent interactions, shared media and notes show up here.",
+  "customersRecentInteractions": "Recent Interactions",
+  "customersSharedMediaNotes": "Shared Media & Notes",
+  "customersOpenChat": "Open Chat",
+  "customersChatThread": "Chat thread",
+  "customersCallbackRequest": "Callback request",
+  "customersFirstVisit": "1st visit",
+  "customersVisitOne": "1 visit",
+  "customersVisitMany": "{count} visits",
+  "@customersVisitMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersVisitsLabel": "Visits",
+  "customersPrimaryTopic": "Primary Topic",
+  "customersNoTopic": "No topic yet",
+  "customersNoInteractions": "No interactions yet.",
+  "customersNoNotes": "No notes yet.",
+  "customersCounterNote": "Counter Note",
+  "customersNoContact": "No contact saved.",
+  "customersFirstSeen": "First seen {when}",
+  "@customersFirstSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "customersVerifiedCustomer": "Verified Customer",
+  "customersUnverifiedVisitor": "Unverified Visitor",
+  "customersNotShared": "Not shared yet"
 }

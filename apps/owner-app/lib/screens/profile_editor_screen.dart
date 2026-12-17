@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import '../data/callback_repository.dart';
 import '../data/profile_models.dart';
 import '../data/profile_repository.dart';
+import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 import 'photos_screen.dart';
 import 'map_pin_picker.dart';
@@ -37,8 +38,7 @@ class ProfileEditorScreen extends ConsumerStatefulWidget {
   final String businessId;
 
   @override
-  ConsumerState<ProfileEditorScreen> createState() =>
-      _ProfileEditorScreenState();
+  ConsumerState<ProfileEditorScreen> createState() => _ProfileEditorScreenState();
 }
 
 class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
@@ -84,8 +84,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
 
   Future<void> _load() async {
     try {
-      final profile =
-          await ref.read(profileRepositoryProvider).load(widget.businessId);
+      final profile = await ref.read(profileRepositoryProvider).load(widget.businessId);
       if (!mounted) return;
       _populate(profile);
     } catch (e) {
@@ -167,41 +166,40 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   /// Snapshot of the form; compared against [_initial] for dirty tracking
   /// and sent to the repository on save.
   BusinessProfile _collect() => BusinessProfile(
-        name: _name.text,
-        category: _category,
-        description: _description.text,
-        address: _address.text,
-        lat: _lat,
-        lng: _lng,
-        timezone: _timezone,
-        hours: List.of(_hours),
-        holidayNote: _holidayNote.text,
-        services: [
-          for (var i = 0; i < _svcName.length; i++)
-            ServiceItem(
-              name: _svcName[i].text,
-              price: _svcPrice[i].text,
-              note: _svcNote[i].text,
-              sort: i,
-            ),
-        ],
-        contact: ContactOptions(
-          webChat: _webChat,
-          voiceCall: _voiceCall,
-          requestCallback: _callback,
-          // Hidden M002 fields pass through unmodified.
-          whatsappNumber: _initial?.contact.whatsappNumber ?? '',
-          telNumber: _initial?.contact.telNumber ?? '',
+    name: _name.text,
+    category: _category,
+    description: _description.text,
+    address: _address.text,
+    lat: _lat,
+    lng: _lng,
+    timezone: _timezone,
+    hours: List.of(_hours),
+    holidayNote: _holidayNote.text,
+    services: [
+      for (var i = 0; i < _svcName.length; i++)
+        ServiceItem(
+          name: _svcName[i].text,
+          price: _svcPrice[i].text,
+          note: _svcNote[i].text,
+          sort: i,
         ),
-        autoreplyText: _autoreply.text,
-        expectedReplyMinutes: int.tryParse(_minutes.text.trim()) ??
-            _initial?.expectedReplyMinutes ??
-            60,
-        whatsapp: _whatsapp.text.trim(),
-        contactPhone: _contactPhone.text.trim(),
-        whatsappEnabled: _whatsappEnabled,
-        telEnabled: _telEnabled,
-      );
+    ],
+    contact: ContactOptions(
+      webChat: _webChat,
+      voiceCall: _voiceCall,
+      requestCallback: _callback,
+      // Hidden M002 fields pass through unmodified.
+      whatsappNumber: _initial?.contact.whatsappNumber ?? '',
+      telNumber: _initial?.contact.telNumber ?? '',
+    ),
+    autoreplyText: _autoreply.text,
+    expectedReplyMinutes:
+        int.tryParse(_minutes.text.trim()) ?? _initial?.expectedReplyMinutes ?? 60,
+    whatsapp: _whatsapp.text.trim(),
+    contactPhone: _contactPhone.text.trim(),
+    whatsappEnabled: _whatsappEnabled,
+    telEnabled: _telEnabled,
+  );
 
   bool get _dirty {
     final initial = _initial;
@@ -251,9 +249,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     }
     setState(() => _saving = true);
     try {
-      await ref
-          .read(profileRepositoryProvider)
-          .save(widget.businessId, _collect());
+      await ref.read(profileRepositoryProvider).save(widget.businessId, _collect());
       if (!mounted) return;
       setState(() {
         _initial = _collect();
@@ -376,10 +372,34 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.profileTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
     if (_error != null) {
-      return Scaffold(body: Center(child: Text(_error!)));
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.profileTitle)),
+        body: Center(
+          child: AppEmptyState(
+            key: const Key('editor-error'),
+            counterlineIcon: CounterlineIcons.store,
+            title: l10n.error,
+            message: _error,
+            action: AppSecondaryButton(
+              key: const Key('editor-retry'),
+              label: l10n.retry,
+              onPressed: () {
+                setState(() {
+                  _loading = true;
+                  _error = null;
+                });
+                _load();
+              },
+            ),
+          ),
+        ),
+      );
     }
     final navigator = Navigator.of(context);
     return PopScope(
@@ -395,161 +415,149 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
         // SingleChildScrollView (not ListView) so every child stays built —
         // tests assert against below-the-fold sections directly.
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-            _section(l10n.businessName),
-            TextField(
-              key: const Key('editor-name'),
-              controller: _name,
-              decoration: InputDecoration(hintText: l10n.businessName),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.category),
-            DropdownButtonFormField<String>(
-              key: const Key('editor-category'),
-              initialValue: _category.isEmpty ? null : _category,
-              hint: Text(l10n.category),
-              items: [
-                for (final c in kBusinessCategories)
-                  DropdownMenuItem(value: c, child: Text(c)),
-              ],
-              onChanged: (v) => setState(() => _category = v ?? ''),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.description),
-            TextField(controller: _description, maxLines: 3),
-            const SizedBox(height: 12),
-            _section(l10n.address),
-            TextField(
-              key: const Key('editor-address'),
-              controller: _address,
-              maxLines: 2,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('editor-pin'),
-              onPressed: _pickPin,
-              icon: const Icon(Icons.place),
-              label: Text(
-                _lat != null && _lng != null
-                    ? l10n.pinSet(
-                        _lat!.toStringAsFixed(5), _lng!.toStringAsFixed(5))
-                    : l10n.setPin,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.timezoneLabel),
-            DropdownButtonFormField<String>(
-              key: const Key('editor-timezone'),
-              initialValue: _timezone,
-              items: const [
-                DropdownMenuItem(
-                    value: 'Asia/Jakarta', child: Text('WIB — Asia/Jakarta')),
-                DropdownMenuItem(
-                    value: 'Asia/Makassar',
-                    child: Text('WITA — Asia/Makassar')),
-                DropdownMenuItem(
-                    value: 'Asia/Jayapura',
-                    child: Text('WIT — Asia/Jayapura')),
-              ],
-              onChanged: (v) => setState(() => _timezone = v ?? 'Asia/Jakarta'),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.hoursTitle),
-            // Monday-first display; day index stays 0=Sunday (§8.3).
-            for (final day in const [1, 2, 3, 4, 5, 6, 0]) _hourRow(day),
-            TextField(
-              controller: _holidayNote,
-              decoration: InputDecoration(labelText: l10n.holidayNote),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.servicesTitle),
-            for (var i = 0; i < _svcName.length; i++) _serviceRow(i),
-            TextButton.icon(
-              key: const Key('editor-add-service'),
-              onPressed: _addService,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addService),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.photosTitle),
-            FilledButton.tonalIcon(
-              key: const Key('editor-photos'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => PhotosScreen(businessId: widget.businessId),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: AppSurface(
+            key: const Key('editor-form-card'),
+            radius: AppRadii.xxl,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _section(l10n.businessName),
+                TextField(
+                  key: const Key('editor-name'),
+                  controller: _name,
+                  decoration: InputDecoration(hintText: l10n.businessName),
                 ),
-              ),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(l10n.photosTitle),
+                const SizedBox(height: 12),
+                _section(l10n.category),
+                DropdownButtonFormField<String>(
+                  key: const Key('editor-category'),
+                  initialValue: _category.isEmpty ? null : _category,
+                  hint: Text(l10n.category),
+                  items: [
+                    for (final c in kBusinessCategories) DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: (v) => setState(() => _category = v ?? ''),
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.description),
+                TextField(controller: _description, maxLines: 3),
+                const SizedBox(height: 12),
+                _section(l10n.address),
+                TextField(key: const Key('editor-address'), controller: _address, maxLines: 2),
+                const SizedBox(height: 8),
+                AppSecondaryButton(
+                  key: const Key('editor-pin'),
+                  expand: true,
+                  onPressed: _pickPin,
+                  icon: Icons.place,
+                  label: _lat != null && _lng != null
+                      ? l10n.pinSet(_lat!.toStringAsFixed(5), _lng!.toStringAsFixed(5))
+                      : l10n.setPin,
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.timezoneLabel),
+                DropdownButtonFormField<String>(
+                  key: const Key('editor-timezone'),
+                  initialValue: _timezone,
+                  items: const [
+                    DropdownMenuItem(value: 'Asia/Jakarta', child: Text('WIB — Asia/Jakarta')),
+                    DropdownMenuItem(value: 'Asia/Makassar', child: Text('WITA — Asia/Makassar')),
+                    DropdownMenuItem(value: 'Asia/Jayapura', child: Text('WIT — Asia/Jayapura')),
+                  ],
+                  onChanged: (v) => setState(() => _timezone = v ?? 'Asia/Jakarta'),
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.hoursTitle),
+                // Monday-first display; day index stays 0=Sunday (§8.3).
+                for (final day in const [1, 2, 3, 4, 5, 6, 0]) _hourRow(day),
+                TextField(
+                  controller: _holidayNote,
+                  decoration: InputDecoration(labelText: l10n.holidayNote),
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.servicesTitle),
+                for (var i = 0; i < _svcName.length; i++) _serviceRow(i),
+                AppSecondaryButton(
+                  key: const Key('editor-add-service'),
+                  onPressed: _addService,
+                  icon: Icons.add,
+                  label: l10n.addService,
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.photosTitle),
+                AppPillButton(
+                  key: const Key('editor-photos'),
+                  expand: true,
+                  icon: Icons.photo_library_outlined,
+                  label: l10n.photosTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => PhotosScreen(businessId: widget.businessId)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.contactTitle),
+                SwitchListTile(
+                  key: const Key('editor-webchat'),
+                  title: Text(l10n.webChat),
+                  value: _webChat,
+                  onChanged: (v) => setState(() => _webChat = v),
+                ),
+                SwitchListTile(
+                  key: const Key('editor-voicecall'),
+                  title: Text(l10n.voiceCall),
+                  value: _voiceCall,
+                  onChanged: (v) => setState(() => _voiceCall = v),
+                ),
+                SwitchListTile(
+                  key: const Key('editor-callback'),
+                  title: Text(l10n.requestCallback),
+                  value: _callback,
+                  onChanged: (v) => setState(() => _callback = v),
+                ),
+                TextField(
+                  key: const Key('editor-whatsapp'),
+                  controller: _whatsapp,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(labelText: l10n.contactWhatsappLabel),
+                ),
+                TextField(
+                  key: const Key('editor-tel'),
+                  controller: _contactPhone,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(labelText: l10n.contactTelLabel),
+                ),
+                SwitchListTile(
+                  key: const Key('editor-whatsapp-enabled'),
+                  title: Text(l10n.contactWhatsappEnabled),
+                  value: _whatsappEnabled,
+                  onChanged: (v) => setState(() => _whatsappEnabled = v),
+                ),
+                SwitchListTile(
+                  key: const Key('editor-tel-enabled'),
+                  title: Text(l10n.contactTelEnabled),
+                  value: _telEnabled,
+                  onChanged: (v) => setState(() => _telEnabled = v),
+                ),
+                const SizedBox(height: 12),
+                _section(l10n.autoreply),
+                TextField(key: const Key('editor-autoreply'), controller: _autoreply, maxLines: 3),
+                TextField(
+                  key: const Key('editor-minutes'),
+                  controller: _minutes,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l10n.expectedReply),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                AppPrimaryButton(
+                  key: const Key('editor-save'),
+                  label: l10n.save,
+                  loading: _saving,
+                  onPressed: _saving ? null : _save,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            _section(l10n.contactTitle),
-            SwitchListTile(
-              key: const Key('editor-webchat'),
-              title: Text(l10n.webChat),
-              value: _webChat,
-              onChanged: (v) => setState(() => _webChat = v),
-            ),
-            SwitchListTile(
-              key: const Key('editor-voicecall'),
-              title: Text(l10n.voiceCall),
-              value: _voiceCall,
-              onChanged: (v) => setState(() => _voiceCall = v),
-            ),
-            SwitchListTile(
-              key: const Key('editor-callback'),
-              title: Text(l10n.requestCallback),
-              value: _callback,
-              onChanged: (v) => setState(() => _callback = v),
-            ),
-            TextField(
-              key: const Key('editor-whatsapp'),
-              controller: _whatsapp,
-              keyboardType: TextInputType.phone,
-              decoration:
-                  InputDecoration(labelText: l10n.contactWhatsappLabel),
-            ),
-            TextField(
-              key: const Key('editor-tel'),
-              controller: _contactPhone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: l10n.contactTelLabel),
-            ),
-            SwitchListTile(
-              key: const Key('editor-whatsapp-enabled'),
-              title: Text(l10n.contactWhatsappEnabled),
-              value: _whatsappEnabled,
-              onChanged: (v) => setState(() => _whatsappEnabled = v),
-            ),
-            SwitchListTile(
-              key: const Key('editor-tel-enabled'),
-              title: Text(l10n.contactTelEnabled),
-              value: _telEnabled,
-              onChanged: (v) => setState(() => _telEnabled = v),
-            ),
-            const SizedBox(height: 12),
-            _section(l10n.autoreply),
-            TextField(
-              key: const Key('editor-autoreply'),
-              controller: _autoreply,
-              maxLines: 3,
-            ),
-            TextField(
-              key: const Key('editor-minutes'),
-              controller: _minutes,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.expectedReply),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              key: const Key('editor-save'),
-              onPressed: _saving ? null : _save,
-              child: Text(l10n.save),
-            ),
-          ],
           ),
         ),
       ),
@@ -557,9 +565,27 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   }
 
   Widget _section(String title) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 4),
-        child: Text(title, style: Theme.of(context).textTheme.titleSmall),
-      );
+    padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
+    child: Row(
+      children: [
+        Container(
+          width: 4,
+          height: 16,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            title,
+            style: AppTypography.titleMd.copyWith(color: context.counterlineColors.onSurface),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _hourRow(int day) {
     final localeName = Localizations.localeOf(context).toLanguageTag();

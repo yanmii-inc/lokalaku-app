@@ -80,8 +80,8 @@
 | [TASK-MOB-045](./mob/TASK-MOB-045-responsive-counterline-navigation-shell.md) | Build responsive Counterline navigation shell (mobile bar + desktop rail) | REQ-MOB-001 | 🟠 | M | ✅ |
 | [TASK-MOB-046](./mob/TASK-MOB-046-revamp-active-chat-ui.md) | Revamp Active Chat & desktop context panel to Counterline UI | REQ-MOB-007 | 🔴 | L | ✅ |
 | [TASK-MOB-047](./mob/TASK-MOB-047-revamp-waiting-line-callback-ui.md) | Revamp Waiting Line & callback triage UI to Counterline | REQ-MOB-013 | 🔴 | M | ✅ |
-| [TASK-MOB-048](./mob/TASK-MOB-048-customers-directory-ui.md) | Implement Counterline Customers directory (mobile grid + desktop split) | REQ-MOB-007 | 🟠 | M | 📋 |
-| [TASK-MOB-049](./mob/TASK-MOB-049-restyle-remaining-owner-screens.md) | Restyle owner setup, publish, team, insights & settings to Counterline | REQ-MOB-003 | 🟠 | M | 📋 |
+| [TASK-MOB-048](./mob/TASK-MOB-048-customers-directory-ui.md) | Implement Counterline Customers directory (mobile grid + desktop split) | REQ-MOB-007 | 🟠 | M | ✅ |
+| [TASK-MOB-049](./mob/TASK-MOB-049-restyle-remaining-owner-screens.md) | Restyle owner setup, publish, team, insights & settings to Counterline | REQ-MOB-003 | 🟠 | M | ✅ |
 
 ## M003 — Live Voice Calls (Behind Feature Flag + Device Gate)
 
