@@ -36,10 +36,10 @@ The `customers_plain_grid_mobile` and `customers_light_navbar_desktop` mockups i
 
 ## Acceptance Criteria
 
-- [x] AC1: Mobile view renders the sticky search header, filter chips (`All`, `Verified (N)`, `Unverified`), and responsive avatar grid with verified pine badges.
-- [x] AC2: Desktop view renders the split directory list alongside a customer detail pane showing verified badge, `Recent Interactions`, `Shared Media & Notes`, and an `Open Chat` primary pill button.
-- [x] AC3: Search and filter state updates the visible customer list deterministically from existing visitor/conversation/callback data and demo fixtures (`TASK-MOB-015`).
-- [x] AC4: Widget tests cover search/filter behavior, desktop selection/detail rendering, and empty/no-match state.
+- [ ] AC1: Mobile view renders the sticky search header, filter chips (`All`, `Verified (N)`, `Unverified`), and responsive avatar grid with verified pine badges.
+- [ ] AC2: Desktop view renders the split directory list alongside a customer detail pane showing verified badge, `Recent Interactions`, `Shared Media & Notes`, and an `Open Chat` primary pill button.
+- [ ] AC3: Search and filter state updates the visible customer list deterministically from existing visitor/conversation/callback data and demo fixtures (`TASK-MOB-015`).
+- [ ] AC4: Widget tests cover search/filter behavior, desktop selection/detail rendering, and empty/no-match state.
 
 ---
 
@@ -60,9 +60,9 @@ The `customers_plain_grid_mobile` and `customers_light_navbar_desktop` mockups i
 
 ## Definition of Done
 
-- [x] Code written and self-reviewed
-- [x] Tests added or updated — happy path + at least one error path
-- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [x] Lint/format command passes
-- [x] `TASK-INDEX.md` status updated to `done`
-- [x] GitHub issue closed _(if one was created)_
+- [ ] Code written and self-reviewed
+- [ ] Tests added or updated — happy path + at least one error path
+- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [ ] Lint/format command passes
+- [ ] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_

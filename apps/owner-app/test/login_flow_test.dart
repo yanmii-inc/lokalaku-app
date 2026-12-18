@@ -50,15 +50,9 @@ Widget _app(ProviderContainer container, Widget home) {
 }
 
 void main() {
-  testWidgets('sending shows a spinner, then the link-sent message',
-      (tester) async {
+  testWidgets('sending shows a spinner, then the link-sent message', (tester) async {
     final gateway = gatewayOf();
-    final container = _scope(
-      tester,
-      gateway: gateway,
-      loader: (_) async => [],
-      gateSending: true,
-    );
+    final container = _scope(tester, gateway: gateway, loader: (_) async => [], gateSending: true);
     await tester.pumpWidget(_app(container, const LoginScreen()));
 
     await tester.enterText(find.byType(TextField), 'owner@warung.id');
@@ -70,16 +64,13 @@ void main() {
     await tester.pumpAndSettle();
     // The message Text carries the email (the TextField also holds it).
     expect(
-      find.byWidgetPredicate(
-        (w) => w is Text && (w.data ?? '').contains('owner@warung.id'),
-      ),
+      find.byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('owner@warung.id')),
       findsOneWidget,
     );
     expect(find.text('Gunakan email lain'), findsOneWidget);
   });
 
-  testWidgets('send failure surfaces the error and re-enables the button',
-      (tester) async {
+  testWidgets('send failure surfaces the error and re-enables the button', (tester) async {
     final gateway = gatewayOf();
     final container = _scope(tester, gateway: gateway, loader: (_) async => []);
     await tester.pumpWidget(_app(container, const LoginScreen()));
@@ -109,15 +100,13 @@ void main() {
     final container = _scope(
       tester,
       gateway: gateway,
-      loader: (_) async => [
-        const BusinessMembership(businessId: 'biz-1', role: 'owner'),
-      ],
+      loader: (_) async => [const BusinessMembership(businessId: 'biz-1', role: 'owner')],
     );
     await tester.pumpWidget(_app(container, const AppRoot()));
 
     gateway.emitSignedIn('user-1');
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Lokalaku'), findsOneWidget);
+    expect(find.text('Waiting Line'), findsOneWidget);
   });
 }

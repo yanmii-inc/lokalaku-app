@@ -234,9 +234,10 @@ bool customerMatchesQuery(CustomerRecord record, String query) {
 }
 
 class CustomersDirectory extends ConsumerStatefulWidget {
-  const CustomersDirectory({super.key, required this.businessId});
+  const CustomersDirectory({super.key, required this.businessId, this.onOpenConversation});
 
   final String businessId;
+  final ValueChanged<Conversation>? onOpenConversation;
 
   @override
   ConsumerState<CustomersDirectory> createState() => _CustomersDirectoryState();
@@ -1255,6 +1256,10 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
   }
 
   void _openConversation(BuildContext context, Conversation conversation) {
+    if (widget.onOpenConversation != null) {
+      widget.onOpenConversation!(conversation);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>

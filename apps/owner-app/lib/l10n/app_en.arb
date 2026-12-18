@@ -667,5 +667,86 @@
   "callBackToChat": "Back to chat",
   "callMinimize": "Minimize call",
   "callOnCallDemo": "On-Call preview (demo)",
-  "callNoNotes": "No counter note"
+  "callNoNotes": "No counter note",
+  "callsTitle": "Calls",
+  "callsSubtitle": "Incoming, outgoing, and missed calls",
+  "callsSubtitleDesktop": "Incoming, outgoing & missed calls",
+  "callsCounterAvailability": "Counter availability",
+  "callsSearchHint": "Search call log...",
+  "callsSearchLabel": "Search call log",
+  "callsFilterAll": "All",
+  "callsFilterMissed": "Missed ({count})",
+  "@callsFilterMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsFilterIncoming": "Incoming",
+  "callsFilterOutgoing": "Outgoing",
+  "callsRecent": "Recent",
+  "callsDirectionIncoming": "Incoming",
+  "callsDirectionOutgoing": "Outgoing",
+  "callsMissed": "Missed",
+  "callsToday": "Today",
+  "callsYesterday": "Yesterday",
+  "callsMissedCall": "Missed call",
+  "callsMissedCallStatus": "Missed Call",
+  "callsIncomingCallStatus": "Incoming Call",
+  "callsOutgoingCallStatus": "Outgoing Call",
+  "callsVerifiedVisitor": "Verified customer",
+  "callsUnverifiedVisitor": "Unverified visitor",
+  "callsActionCallBack": "Call Back",
+  "callsMetricDirection": "Direction",
+  "callsMetricRingTime": "Ring Time",
+  "callsMetricAudioQuality": "Audio Quality",
+  "callsAudioUnanswered": "Unanswered",
+  "callsAudioHdVoice": "HD Voice",
+  "callsHistoryTitle": "Call History with {name}",
+  "@callsHistoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsHistoryCount": "{count} calls",
+  "@callsHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsHistoryMissedIncoming": "Missed incoming call",
+  "callsHistoryIncoming": "Incoming call",
+  "callsHistoryOutgoing": "Outgoing call",
+  "callsHistoryFollowedUp": "Followed up in chat",
+  "callsHistoryUnansweredSub": "Counterline HD Voice · Unanswered",
+  "callsHistoryHdSub": "Counterline HD Voice · Connected",
+  "callsReasonForCall": "Reason for Call",
+  "callsEmptyTitle": "No calls yet",
+  "callsEmptyBody": "Incoming, outgoing, and missed calls will appear here.",
+  "callsNoMatchTitle": "No calls found",
+  "callsNoMatchBody": "Try another name or filter.",
+  "callsSelectPrompt": "Select a call to see details.",
+  "callsSelectPromptBody": "Call summary, history, and counter notes show up here.",
+  "callsCallAction": "Call {name}",
+  "@callsCallAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsLoadErrorBody": "Couldn't load the call log. Try again.",
+  "callsCallBackAction": "Call back {name}",
+  "@callsCallBackAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

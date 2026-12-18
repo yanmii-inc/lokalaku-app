@@ -1,6 +1,7 @@
-// TASK-MOB-045 shell tests: mobile bottom bar vs desktop deep-pine rail,
-// numeric waiting-line badge, Online/Away status toggle, role-gated
-// management entries, and demo banner access.
+// TASK-MOB-045 Counterline shell tests: mobile light bottom bar vs desktop
+// light 76px navigation rail, 4 icon-only destinations (Chats, Calls, Customers,
+// Shop), Waiting Line + Active Chat 3-pane workspace, Online/Away toggle, and
+// role-gated Shop management hub.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +9,17 @@ import 'package:lokalaku/app.dart';
 import 'package:lokalaku/auth/membership_loader.dart';
 import 'package:lokalaku/config.dart';
 import 'package:lokalaku/data/callback_repository.dart';
+import 'package:lokalaku/data/chat_models.dart';
+import 'package:lokalaku/data/chat_repository.dart';
 import 'package:lokalaku/data/notification_repository.dart';
 import 'package:lokalaku/data/team_repository.dart';
 import 'package:lokalaku/demo/demo_mode.dart';
 import 'package:lokalaku/design_system/design_system.dart';
 import 'package:lokalaku/l10n/app_localizations.dart';
 import 'package:lokalaku/providers/config_provider.dart';
+import 'package:lokalaku/screens/active_chat_view.dart';
 import 'package:lokalaku/screens/home_screen.dart';
+import 'package:lokalaku/screens/waiting_line_view.dart';
 import 'package:lokalaku/services/on_duty_service_monitor.dart';
 
 import 'fakes.dart';
@@ -24,19 +29,25 @@ class _FixedLocaleController extends LocaleController {
   Future<Locale?> build() async => const Locale('en');
 }
 
-Callback _callback(String id, {String status = 'new'}) => Callback(
+Conversation _conv(String id, {bool unanswered = true}) => Conversation(
   id: id,
   businessId: 'biz-1',
-  name: 'Visitor $id',
-  phone: '+62812000000',
-  status: status,
+  visitorId: 'vis-$id',
+  status: 'open',
+  visitorName: 'Visitor $id',
+  visitorContact: '+62812000000',
+  unreadOwner: unanswered,
+  unanswered: unanswered,
+  lastMessageAt: DateTime.now().toUtc().subtract(const Duration(minutes: 2)),
+  createdAt: DateTime.now().toUtc().subtract(const Duration(minutes: 4)),
 );
 
 Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
   WidgetTester tester, {
   required String role,
   required Size size,
-  bool onDuty = false,
+  bool onDuty = true,
+  List<Conversation> conversations = const [],
   List<Callback> callbacks = const [],
   DemoRole? demoRole,
 }) async {
@@ -46,6 +57,7 @@ Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final team = FakeTeamRepository(onDuty: onDuty);
+  final chat = FakeChatRepository(existing: conversations);
   final container = ProviderContainer(
     overrides: [
       ...baseOverrides(
@@ -56,6 +68,7 @@ Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
       storageProvider.overrideWith((ref) async => FakeStorage()),
       configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
       notificationRepositoryProvider.overrideWith((ref) => FakeNotificationRepository()),
+      chatRepositoryProvider.overrideWithValue(chat),
       callbackRepositoryProvider.overrideWithValue(FakeCallbackRepository(existing: callbacks)),
       teamRepositoryProvider.overrideWithValue(team),
       onDutyServiceMonitorProvider.overrideWithValue(FakeOnDutyServiceMonitor()),
@@ -88,40 +101,41 @@ Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
 }
 
 void main() {
-  testWidgets('mobile (< 840dp) renders light bottom nav with numeric badge', (tester) async {
+  testWidgets('mobile (< 840dp) renders light 4-icon bottom nav and Waiting Line', (tester) async {
     await _pumpShell(
       tester,
       role: 'owner',
       size: const Size(390, 844),
-      callbacks: [
-        _callback('cb-1'),
-        _callback('cb-2'),
-        _callback('cb-3', status: 'handled'),
+      conversations: [
+        _conv('c1', unanswered: true),
+        _conv('c2', unanswered: true),
+        _conv('c3', unanswered: false),
       ],
     );
 
     expect(find.byKey(const Key('home-shell-mobile')), findsOneWidget);
     expect(find.byKey(const Key('shell-bottom-nav')), findsOneWidget);
     expect(find.byKey(const Key('shell-nav-rail')), findsNothing);
-    expect(find.byKey(const Key('shell-nav-active-chat')), findsOneWidget);
-    expect(find.byKey(const Key('shell-nav-waiting-line')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-chats')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-calls')), findsOneWidget);
     expect(find.byKey(const Key('shell-nav-customers')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-shop')), findsOneWidget);
 
-    expect(find.text('Active Chat'), findsWidgets);
-    expect(find.text('Waiting Line'), findsWidgets);
-    expect(find.text('Customers'), findsWidgets);
+    expect(find.byType(WaitingLineView), findsOneWidget);
+    expect(find.text('Waiting Line'), findsOneWidget);
 
     final badge = find.byKey(const Key('waiting-line-badge'));
     expect(badge, findsOneWidget);
     expect(find.descendant(of: badge, matching: find.text('2')), findsOneWidget);
 
-    // Selecting the waiting tab updates the stage summary.
-    await tester.tap(find.byKey(const Key('shell-nav-waiting-line')));
+    // Tapping a waiting visitor opens Active Chat inside the same shell.
+    await tester.tap(find.byKey(const Key('queue-reply-c1')));
     await tester.pumpAndSettle();
-    expect(find.text('2 waiting'), findsOneWidget);
+    expect(find.byType(ActiveChatView), findsOneWidget);
+    expect(find.byKey(const Key('shell-bottom-nav')), findsOneWidget);
   });
 
-  testWidgets('mobile top bar renders Online/Away toggle and writes on tap', (tester) async {
+  testWidgets('mobile Waiting Line toggles Counter availability Online/Away', (tester) async {
     final result = await _pumpShell(
       tester,
       role: 'staff',
@@ -129,78 +143,61 @@ void main() {
       onDuty: true,
     );
 
-    expect(find.byKey(const Key('home-on-duty')), findsOneWidget);
+    expect(find.byKey(const Key('counter-availability-toggle')), findsOneWidget);
     expect(find.text('Online'), findsOneWidget);
-    expect(find.text('Away'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('home-on-duty')));
+    await tester.tap(find.byKey(const Key('counter-availability-toggle')));
     await tester.pumpAndSettle();
 
     expect(result.team.onDutyWrites, [false]);
-    expect(find.text('Away'), findsOneWidget);
-    expect(find.text('Online'), findsNothing);
   });
 
-  testWidgets('desktop/tablet (>= 840dp) renders deep-pine rail and panes', (tester) async {
+  testWidgets('desktop (>= 840dp) renders light 76px rail and 3-pane workspace', (tester) async {
     await _pumpShell(
       tester,
       role: 'owner',
-      size: const Size(1280, 900),
-      callbacks: [_callback('cb-1')],
+      size: const Size(1280, 1024),
+      conversations: [_conv('c1'), _conv('c2', unanswered: false)],
     );
 
     expect(find.byKey(const Key('home-shell-desktop')), findsOneWidget);
     expect(find.byKey(const Key('shell-bottom-nav')), findsNothing);
-    final rail = tester.widget<Container>(find.byKey(const Key('shell-nav-rail')));
-    expect(rail.color, const Color(0xFF0E4D36));
-    expect(find.byKey(const Key('shell-queue-pane')), findsOneWidget);
-    expect(find.byKey(const Key('shell-center-stage')), findsOneWidget);
-    expect(find.byKey(const Key('shell-context-pane')), findsOneWidget);
-  });
-
-  testWidgets('narrow desktop keeps queue + stage and drops the right pane', (tester) async {
-    await _pumpShell(tester, role: 'owner', size: const Size(900, 900));
     expect(find.byKey(const Key('shell-nav-rail')), findsOneWidget);
-    expect(find.byKey(const Key('shell-queue-pane')), findsOneWidget);
-    expect(find.byKey(const Key('shell-center-stage')), findsOneWidget);
-    expect(find.byKey(const Key('shell-context-pane')), findsNothing);
+    expect(find.byType(WaitingLineView), findsOneWidget);
+    expect(find.byType(ActiveChatView), findsOneWidget);
+    expect(find.byType(VisitorContextPanel), findsOneWidget);
   });
 
-  testWidgets('owner desktop rail exposes owner management destinations', (tester) async {
-    await _pumpShell(tester, role: 'owner', size: const Size(1280, 900));
+  testWidgets('narrow desktop (840-1099dp) drops right context pane', (tester) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(900, 900),
+      conversations: [_conv('c1')],
+    );
 
-    expect(find.byKey(const Key('home-edit-profile')), findsOneWidget);
-    expect(find.byKey(const Key('home-photos')), findsOneWidget);
-    expect(find.byKey(const Key('home-generate')), findsOneWidget);
-    expect(find.byKey(const Key('home-publish')), findsOneWidget);
-    expect(find.byKey(const Key('home-team')), findsOneWidget);
-    expect(find.byKey(const Key('home-insights')), findsOneWidget);
-    expect(find.byKey(const Key('home-settings')), findsOneWidget);
-    expect(find.byKey(const Key('home-health')), findsNothing);
-    expect(find.byKey(const Key('home-leave')), findsNothing);
+    expect(find.byKey(const Key('shell-nav-rail')), findsOneWidget);
+    expect(find.byType(WaitingLineView), findsOneWidget);
+    expect(find.byType(ActiveChatView), findsOneWidget);
+    expect(find.byType(VisitorContextPanel), findsNothing);
   });
 
-  testWidgets('staff desktop rail hides owner tools and keeps staff entries', (tester) async {
-    await _pumpShell(tester, role: 'staff', size: const Size(1280, 900));
-
-    expect(find.byKey(const Key('shell-nav-active-chat')), findsOneWidget);
-    expect(find.byKey(const Key('shell-nav-waiting-line')), findsOneWidget);
-    expect(find.byKey(const Key('shell-nav-customers')), findsOneWidget);
-    expect(find.byKey(const Key('home-health')), findsOneWidget);
-    expect(find.byKey(const Key('home-leave')), findsOneWidget);
-    expect(find.byKey(const Key('home-edit-profile')), findsNothing);
-    expect(find.byKey(const Key('home-photos')), findsNothing);
-    expect(find.byKey(const Key('home-generate')), findsNothing);
-    expect(find.byKey(const Key('home-publish')), findsNothing);
-    expect(find.byKey(const Key('home-team')), findsNothing);
-    expect(find.byKey(const Key('home-insights')), findsNothing);
-    expect(find.byKey(const Key('home-settings')), findsNothing);
+  testWidgets('Shop tab preserves owner vs staff role gating per PRD §5.10', (tester) async {
+    await _pumpShell(tester, role: 'owner', size: const Size(390, 844));
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop & Counter'), findsOneWidget);
+    expect(find.text('Team'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
   });
 
-  testWidgets('demo-mode banner remains accessible inside the shell', (tester) async {
-    await _pumpShell(tester, role: 'staff', size: const Size(390, 844), demoRole: DemoRole.staff);
-
-    expect(find.byKey(const Key('demo-banner')), findsOneWidget);
-    expect(find.textContaining('Demo mode'), findsOneWidget);
+  testWidgets('staff Shop tab hides owner tools and keeps staff controls', (tester) async {
+    await _pumpShell(tester, role: 'staff', size: const Size(390, 844));
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop & Counter'), findsOneWidget);
+    expect(find.text('Notification health'), findsOneWidget);
+    expect(find.text('Team'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
   });
 }

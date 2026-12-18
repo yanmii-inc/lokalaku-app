@@ -60,7 +60,7 @@ class LokalakuApp extends ConsumerWidget {
       locale: savedLocale ?? Locale(config?.defaultLocale ?? 'id'),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       // Without config (first run offline) Supabase is uninitialized and
       // only the boot/retry screen can render, unless demo mode is active.
       home: (supabaseReady || demoSession != null)

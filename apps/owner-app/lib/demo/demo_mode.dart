@@ -27,9 +27,13 @@ class DemoSessionController extends StateNotifier<DemoSession?> {
 
   int _generation = 0;
 
-  void enter(DemoRole role) {
+  void enter(DemoRole role, {DateTime? now}) {
     _generation++;
-    state = DemoSession(role: role, store: DemoFixtureStore(), generation: _generation);
+    state = DemoSession(
+      role: role,
+      store: now != null ? DemoFixtureStore.at(now) : DemoFixtureStore(),
+      generation: _generation,
+    );
   }
 
   void reset() {

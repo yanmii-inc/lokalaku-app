@@ -28,14 +28,15 @@ Future<void> _pumpHome(
   required MembershipLoader loader,
   required String role,
 }) async {
-  final container = ProviderContainer(overrides: [
-    ...baseOverrides(gateway: gateway, loader: loader),
-    localeProvider.overrideWith(() => _FixedLocaleController()),
-    configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
-    notificationRepositoryProvider
-        .overrideWith((ref) => FakeNotificationRepository()),
-    teamRepositoryProvider.overrideWithValue(repo),
-  ]);
+  final container = ProviderContainer(
+    overrides: [
+      ...baseOverrides(gateway: gateway, loader: loader),
+      localeProvider.overrideWith(() => _FixedLocaleController()),
+      configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
+      notificationRepositoryProvider.overrideWith((ref) => FakeNotificationRepository()),
+      teamRepositoryProvider.overrideWithValue(repo),
+    ],
+  );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -60,12 +61,12 @@ void main() {
       gateway: FakeGateway(),
       repo: FakeTeamRepository(),
       role: 'staff',
-      loader: (_) async => const [
-        BusinessMembership(businessId: 'biz-1', role: 'staff'),
-      ],
+      loader: (_) async => const [BusinessMembership(businessId: 'biz-1', role: 'staff')],
     );
 
-    expect(find.byKey(const Key('home-inbox')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-chats')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-health')), findsOneWidget);
     expect(find.byKey(const Key('home-leave')), findsOneWidget);
     expect(find.byKey(const Key('home-team')), findsNothing);
@@ -76,8 +77,7 @@ void main() {
     expect(find.byKey(const Key('home-settings')), findsNothing);
   });
 
-  testWidgets('staff self-leave: confirmation, then leave + sign-out',
-      (tester) async {
+  testWidgets('staff self-leave: confirmation, then leave + sign-out', (tester) async {
     final gateway = FakeGateway();
     // The loader mirrors the server truth: once the fake repo records the
     // leave, no memberships remain and the app signs the user out instead
@@ -93,6 +93,8 @@ void main() {
           : const [],
     );
 
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-leave')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('leave-confirm-dialog')), findsOneWidget);
@@ -105,8 +107,7 @@ void main() {
     expect(gateway.signOuts, 1);
   });
 
-  testWidgets('staff leave cancelled at the dialog does not call the RPC',
-      (tester) async {
+  testWidgets('staff leave cancelled at the dialog does not call the RPC', (tester) async {
     final gateway = FakeGateway();
     final repo = FakeTeamRepository();
     await _pumpHome(
@@ -114,11 +115,11 @@ void main() {
       gateway: gateway,
       repo: repo,
       role: 'staff',
-      loader: (_) async => const [
-        BusinessMembership(businessId: 'biz-1', role: 'staff'),
-      ],
+      loader: (_) async => const [BusinessMembership(businessId: 'biz-1', role: 'staff')],
     );
 
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-leave')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('leave-cancel')));
@@ -127,20 +128,24 @@ void main() {
     expect(gateway.signOuts, 0);
   });
 
-  testWidgets('owner home shows the team entry instead of staff extras',
-      (tester) async {
+  testWidgets('owner home shows the team entry instead of staff extras', (tester) async {
     await _pumpHome(
       tester,
       gateway: FakeGateway(),
       repo: FakeTeamRepository(),
       role: 'owner',
-      loader: (_) async => const [
-        BusinessMembership(businessId: 'biz-1', role: 'owner'),
-      ],
+      loader: (_) async => const [BusinessMembership(businessId: 'biz-1', role: 'owner')],
     );
 
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-team')), findsOneWidget);
-    expect(find.byKey(const Key('home-health')), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-health')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.byKey(const Key('home-health')), findsOneWidget);
     expect(find.byKey(const Key('home-leave')), findsNothing);
   });
 }

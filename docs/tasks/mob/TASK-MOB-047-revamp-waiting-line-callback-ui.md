@@ -36,10 +36,10 @@ The `waiting_line_light_navbar_mobile` mockup and the desktop queue pane in `act
 
 ## Acceptance Criteria
 
-- [x] AC1: Waiting Line renders queue & callback cards using warm tonal layering, `10px` radii, verified/unverified status badges, and `Source Code Pro` tabular wait-time labels.
-- [x] AC2: Priority/incoming alert banner uses terracotta-amber surface tokens with verb-first `Accept Call` / `Pick First` actions; tapping a waiting item opens the conversation or callback detail flow (`callback_detail_screen.dart`).
-- [x] AC3: Existing `CallbackRepository`, `ChatRepository`, and demo-fixture states (including new vs handled callbacks and empty queue) continue to work.
-- [x] AC4: Widget tests verify queue rendering, `Pick First` / triage action, and empty/error queue states.
+- [ ] AC1: Waiting Line renders queue & callback cards using warm tonal layering, `10px` radii, verified/unverified status badges, and `Source Code Pro` tabular wait-time labels.
+- [ ] AC2: Priority/incoming alert banner uses terracotta-amber surface tokens with verb-first `Accept Call` / `Pick First` actions; tapping a waiting item opens the conversation or callback detail flow (`callback_detail_screen.dart`).
+- [ ] AC3: Existing `CallbackRepository`, `ChatRepository`, and demo-fixture states (including new vs handled callbacks and empty queue) continue to work.
+- [ ] AC4: Widget tests verify queue rendering, `Pick First` / triage action, and empty/error queue states.
 
 ---
 
@@ -60,9 +60,9 @@ The `waiting_line_light_navbar_mobile` mockup and the desktop queue pane in `act
 
 ## Definition of Done
 
-- [x] Code written and self-reviewed
-- [x] Tests added or updated — happy path + at least one error path
-- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [x] Lint/format command passes
-- [x] `TASK-INDEX.md` status updated to `done`
-- [x] GitHub issue closed _(if one was created)_
+- [ ] Code written and self-reviewed
+- [ ] Tests added or updated — happy path + at least one error path
+- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [ ] Lint/format command passes
+- [ ] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_

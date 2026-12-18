@@ -37,6 +37,11 @@ enum CounterlineIconName {
   hold,
   chevronDown,
   callEnd,
+  incoming,
+  outgoing,
+  missed,
+  chat,
+  check,
 }
 
 /// Named aliases so screens can read like the design language.
@@ -71,6 +76,11 @@ abstract final class CounterlineIcons {
   static const hold = CounterlineIconName.hold;
   static const chevronDown = CounterlineIconName.chevronDown;
   static const callEnd = CounterlineIconName.callEnd;
+  static const incoming = CounterlineIconName.incoming;
+  static const outgoing = CounterlineIconName.outgoing;
+  static const missed = CounterlineIconName.missed;
+  static const chat = CounterlineIconName.chat;
+  static const check = CounterlineIconName.check;
 }
 
 /// A Counterline icon rendered with a custom painter on a 24x24 grid.
@@ -508,6 +518,64 @@ class CounterlineIconPainter extends CustomPainter {
             const Rect.fromLTWH(13.5, 5, 3.5, 14),
             const Radius.circular(1.2),
           ),
+          stroke,
+        );
+      case CounterlineIconName.incoming:
+        canvas.drawLine(const Offset(17, 7), const Offset(7, 17), stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 10.5)
+            ..lineTo(7, 17)
+            ..lineTo(13.5, 17),
+          stroke,
+        );
+      case CounterlineIconName.outgoing:
+        canvas.drawLine(const Offset(7, 17), const Offset(17, 7), stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(10.5, 7)
+            ..lineTo(17, 7)
+            ..lineTo(17, 13.5),
+          stroke,
+        );
+      case CounterlineIconName.missed:
+        canvas.drawPath(
+          Path()
+            ..moveTo(19, 7)
+            ..lineTo(12, 14)
+            ..lineTo(5, 7),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(11, 7)
+            ..lineTo(5, 7)
+            ..lineTo(5, 13),
+          stroke,
+        );
+      case CounterlineIconName.chat:
+        canvas.drawPath(
+          Path()
+            ..moveTo(6.5, 5)
+            ..lineTo(17.5, 5)
+            ..cubicTo(18.9, 5, 20, 6.1, 20, 7.5)
+            ..lineTo(20, 14.5)
+            ..cubicTo(20, 15.9, 18.9, 17, 17.5, 17)
+            ..lineTo(11, 17)
+            ..lineTo(6.5, 20.5)
+            ..lineTo(6.5, 17)
+            ..cubicTo(5.1, 17, 4, 15.9, 4, 14.5)
+            ..lineTo(4, 7.5)
+            ..cubicTo(4, 6.1, 5.1, 5, 6.5, 5)
+            ..close(),
+          stroke,
+        );
+      case CounterlineIconName.check:
+        canvas.drawPath(
+          Path()
+            ..moveTo(5.5, 12.5)
+            ..lineTo(10, 17)
+            ..lineTo(18.5, 7.5),
           stroke,
         );
     }

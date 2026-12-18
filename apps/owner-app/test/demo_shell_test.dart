@@ -62,8 +62,7 @@ void main() {
     expect(find.byKey(const Key('demo-nav-availability')), findsNothing);
 
     // Inbox is the landing tab and shows both item types.
-    expect(find.text('Pengunjung Contoh 1'), findsOneWidget);
-    expect(find.text('Rina (Demo)'), findsOneWidget);
+    expect(find.text('Daniel Park'), findsWidgets);
     expect(find.byKey(const Key('callback-done-demo-cb-1')), findsOneWidget);
   });
 
@@ -75,14 +74,14 @@ void main() {
     await tester.tap(find.text('Callback'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('callback-list')), findsOneWidget);
-    expect(find.text('Pengunjung Contoh 1'), findsNothing);
+    expect(find.text('Jordan Kim'), findsNothing);
     expect(find.byKey(const Key('callbacks-section')), findsNothing);
 
     // Chat-only: callbacks disappear, the chat list stays.
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('inbox-list')), findsOneWidget);
-    expect(find.text('Rina (Demo)'), findsNothing);
+    expect(find.text('Clara Chen'), findsNothing);
   });
 
   testWidgets('callback detail marks done and drops its actions', (tester) async {
@@ -93,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('callback-detail')), findsOneWidget);
-    expect(find.text('Minta info paket kopi kantor'), findsOneWidget);
+    expect(find.text('Progressive lens pickup'), findsOneWidget);
     expect(find.byKey(const Key('callback-detail-done')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('callback-detail-done')));
@@ -261,9 +260,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('on-call-screen')), findsOneWidget);
     expect(find.text('Panggilan masuk'), findsOneWidget);
-    expect(find.text('Pengunjung Contoh 1'), findsWidgets);
+    expect(find.text('Daniel Park'), findsWidgets);
     expect(find.byKey(const Key('call-next-card')), findsOneWidget);
-    expect(find.text('Berikutnya: Rina (Demo)'), findsOneWidget);
+    expect(find.text('Berikutnya: Daniel Park'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('call-accept')));
     await tester.pump();

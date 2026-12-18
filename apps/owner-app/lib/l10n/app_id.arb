@@ -678,5 +678,86 @@
   "callBackToChat": "Kembali ke chat",
   "callMinimize": "Perkecil panggilan",
   "callOnCallDemo": "Pratinjau On-Call (demo)",
-  "callNoNotes": "Belum ada catatan loket"
+  "callNoNotes": "Belum ada catatan loket",
+  "callsTitle": "Panggilan",
+  "callsSubtitle": "Panggilan masuk, keluar, dan tak terjawab",
+  "callsSubtitleDesktop": "Panggilan masuk, keluar & tak terjawab",
+  "callsCounterAvailability": "Ketersediaan loket",
+  "callsSearchHint": "Cari riwayat panggilan...",
+  "callsSearchLabel": "Cari riwayat panggilan",
+  "callsFilterAll": "Semua",
+  "callsFilterMissed": "Tak terjawab ({count})",
+  "@callsFilterMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsFilterIncoming": "Masuk",
+  "callsFilterOutgoing": "Keluar",
+  "callsRecent": "Terbaru",
+  "callsDirectionIncoming": "Masuk",
+  "callsDirectionOutgoing": "Keluar",
+  "callsMissed": "Tak terjawab",
+  "callsToday": "Hari ini",
+  "callsYesterday": "Kemarin",
+  "callsMissedCall": "Panggilan tak terjawab",
+  "callsMissedCallStatus": "Panggilan Tak Terjawab",
+  "callsIncomingCallStatus": "Panggilan Masuk",
+  "callsOutgoingCallStatus": "Panggilan Keluar",
+  "callsVerifiedVisitor": "Pelanggan terverifikasi",
+  "callsUnverifiedVisitor": "Pengunjung belum terverifikasi",
+  "callsActionCallBack": "Telepon Kembali",
+  "callsMetricDirection": "Arah",
+  "callsMetricRingTime": "Waktu Berdering",
+  "callsMetricAudioQuality": "Kualitas Audio",
+  "callsAudioUnanswered": "Tidak terjawab",
+  "callsAudioHdVoice": "Suara HD",
+  "callsHistoryTitle": "Riwayat Panggilan dengan {name}",
+  "@callsHistoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsHistoryCount": "{count} panggilan",
+  "@callsHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsHistoryMissedIncoming": "Panggilan masuk tak terjawab",
+  "callsHistoryIncoming": "Panggilan masuk",
+  "callsHistoryOutgoing": "Panggilan keluar",
+  "callsHistoryFollowedUp": "Ditindaklanjuti di chat",
+  "callsHistoryUnansweredSub": "Counterline HD Voice · Tidak terjawab",
+  "callsHistoryHdSub": "Counterline HD Voice · Tersambung",
+  "callsReasonForCall": "Alasan Panggilan",
+  "callsEmptyTitle": "Belum ada panggilan",
+  "callsEmptyBody": "Panggilan masuk, keluar, dan tak terjawab akan muncul di sini.",
+  "callsNoMatchTitle": "Panggilan tidak ditemukan",
+  "callsNoMatchBody": "Coba nama atau filter lain.",
+  "callsSelectPrompt": "Pilih panggilan untuk melihat detail.",
+  "callsSelectPromptBody": "Ringkasan panggilan, riwayat, dan catatan loket muncul di sini.",
+  "callsCallAction": "Telepon {name}",
+  "@callsCallAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsLoadErrorBody": "Gagal memuat riwayat panggilan. Coba lagi.",
+  "callsCallBackAction": "Telepon kembali {name}",
+  "@callsCallBackAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

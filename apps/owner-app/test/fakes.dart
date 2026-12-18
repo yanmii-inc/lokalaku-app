@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lokalaku/auth/auth_gateway.dart';
+import 'package:lokalaku/data/call_log_models.dart';
+import 'package:lokalaku/data/call_log_repository.dart';
 import 'package:lokalaku/data/callback_repository.dart';
 import 'package:lokalaku/auth/auth_providers.dart';
 import 'package:lokalaku/auth/membership_loader.dart';
@@ -619,6 +621,23 @@ class FakeInviteSharer implements InviteSharer {
   @override
   Future<void> share(String text, {String? subject}) async =>
       shared.add((text: text, subject: subject));
+}
+
+// ===== Call log fakes (TASK-MOB-051) =====
+
+class FakeCallLogRepository implements CallLogRepository {
+  FakeCallLogRepository({this.entries = const [], this.loadError});
+
+  List<CallLogEntry> entries;
+  Object? loadError;
+  int listCalls = 0;
+
+  @override
+  Future<List<CallLogEntry>> calls(String businessId) async {
+    listCalls++;
+    if (loadError != null) throw loadError!;
+    return List.unmodifiable(entries);
+  }
 }
 
 // ===== Callback fakes (TASK-MOB-013) =====

@@ -10,6 +10,8 @@ import '../auth/auth_gateway.dart';
 import '../auth/auth_providers.dart';
 import '../auth/membership_loader.dart';
 import '../config.dart';
+import '../data/call_log_models.dart';
+import '../data/call_log_repository.dart';
 import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
@@ -384,6 +386,15 @@ class DemoChatRepository implements ChatRepository {
 
   @override
   Future<void> reportSpam({required String businessId, required String note}) async {}
+}
+
+class DemoCallLogRepository implements CallLogRepository {
+  DemoCallLogRepository(this._store);
+
+  final DemoFixtureStore _store;
+
+  @override
+  Future<List<CallLogEntry>> calls(String businessId) async => List.unmodifiable(_store.callLog);
 }
 
 class DemoCallbackRepository implements CallbackRepository {

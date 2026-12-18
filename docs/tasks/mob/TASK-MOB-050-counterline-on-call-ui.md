@@ -38,11 +38,11 @@ Live voice calls are scoped to M003 (`TASK-MOB-021`, behind feature flag and dev
 
 ## Acceptance Criteria
 
-- [x] AC1: Full-screen On-Call UI renders visitor avatar, verified/unverified badge, Fraunces visitor name, and `Source Code Pro` tabular call duration/status (`02:14`).
-- [x] AC2 (UI layer): Call controls (mute, speaker, switch to chat, full-pill `Accept Call` / `End Call`) wire to the local `VoiceCallController` contract and support demo-mode preview.
+- [ ] AC1: Full-screen On-Call UI renders visitor avatar, verified/unverified badge, Fraunces visitor name, and `Source Code Pro` tabular call duration/status (`02:14`).
+- [ ] AC2 (UI layer): Call controls (mute, speaker, switch to chat, full-pill `Accept Call` / `End Call`) wire to the local `VoiceCallController` contract and support demo-mode preview.
 - [ ] AC2 (production remainder — blocked on `TASK-MOB-021`): Wire call controls to real `TASK-MOB-021` call-state/WebRTC actions and add gated production entry points behind `VoiceCallGate` / `voiceCallsEnabledProvider`.
-- [x] AC3: Motion respects `MediaQuery.disableAnimations` (`prefers-reduced-motion`) and meets touch-target and contrast requirements in both light and dark themes.
-- [x] AC4: Widget tests verify incoming-call, active-call (timer/mute/end), and call-failed/ended error states.
+- [ ] AC3: Motion respects `MediaQuery.disableAnimations` (`prefers-reduced-motion`) and meets touch-target and contrast requirements in both light and dark themes.
+- [ ] AC4: Widget tests verify incoming-call, active-call (timer/mute/end), and call-failed/ended error states.
 
 ---
 
@@ -64,9 +64,9 @@ Live voice calls are scoped to M003 (`TASK-MOB-021`, behind feature flag and dev
 
 ## Definition of Done
 
-- [x] Code written and self-reviewed
-- [x] Tests added or updated — happy path + at least one error path
-- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [x] Lint/format command passes
-- [x] `TASK-INDEX.md` status updated to `done`
-- [x] GitHub issue closed _(if one was created)_
+- [ ] Code written and self-reviewed
+- [ ] Tests added or updated — happy path + at least one error path
+- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [ ] Lint/format command passes
+- [ ] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_
