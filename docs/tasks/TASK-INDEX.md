@@ -82,7 +82,7 @@
 | [TASK-MOB-047](./mob/TASK-MOB-047-revamp-waiting-line-callback-ui.md) | Revamp Waiting Line & callback triage UI to Counterline | REQ-MOB-013 | 🔴 | M | ✅ |
 | [TASK-MOB-048](./mob/TASK-MOB-048-customers-directory-ui.md) | Implement Counterline Customers directory (mobile grid + desktop split) | REQ-MOB-007 | 🟠 | M | ✅ |
 | [TASK-MOB-049](./mob/TASK-MOB-049-restyle-remaining-owner-screens.md) | Restyle owner setup, publish, team, insights & settings to Counterline | REQ-MOB-003 | 🟠 | M | ✅ |
-| [TASK-MOB-051](./mob/TASK-MOB-051-counterline-calls-screen-ui.md) | Implement Counterline Calls screen UI (mobile log + desktop detail) | REQ-MOB-007 | 🔴 | M | 🔄 |
+| [TASK-MOB-051](./mob/TASK-MOB-051-counterline-calls-screen-ui.md) | Implement Counterline Calls screen UI (mobile log + desktop detail) | REQ-MOB-007 | 🔴 | M | ✅ |
 
 ## M003 — Live Voice Calls (Behind Feature Flag + Device Gate)
 

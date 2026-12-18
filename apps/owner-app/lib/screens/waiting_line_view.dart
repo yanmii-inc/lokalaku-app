@@ -14,6 +14,10 @@ import '../services/on_duty_service_monitor.dart';
 
 enum _QueueFilter { all, verified, unverified }
 
+/// Injectable clock for relative wait labels. Tests override this to keep
+/// queue wait times deterministic.
+final counterlineWaitNowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// Relative wait string matching mockup format (`2m`, `4m`, `1h`).
 String formatCounterlineWait(DateTime? since, {DateTime? now}) {
   if (since == null) return '1m';
@@ -295,7 +299,10 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   }
 
   Widget _buildIncomingCallCard(CounterlineColorTokens colors, Callback call) {
-    final wait = formatCounterlineWait(call.createdAt);
+    final wait = formatCounterlineWait(
+      call.createdAt,
+      now: ref.watch(counterlineWaitNowProvider)(),
+    );
     final callerName = call.name;
     final topic = (call.note != null && call.note!.trim().isNotEmpty)
         ? 'Verified · ${call.note!.trim()}'
@@ -663,7 +670,10 @@ class _QueueVisitorRow extends ConsumerWidget {
     final name = conversation.visitorName?.trim().isNotEmpty == true
         ? conversation.visitorName!.trim()
         : 'Visitor';
-    final wait = formatCounterlineWait(conversation.lastMessageAt ?? conversation.createdAt);
+    final wait = formatCounterlineWait(
+      conversation.lastMessageAt ?? conversation.createdAt,
+      now: ref.watch(counterlineWaitNowProvider)(),
+    );
     final messages =
         ref
             .watch(threadProvider((businessId: businessId, conversationId: conversation.id)))

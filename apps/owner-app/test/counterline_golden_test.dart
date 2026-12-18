@@ -17,6 +17,7 @@ import 'package:lokalaku/features/calls/voice_call_controller.dart';
 import 'package:lokalaku/l10n/app_localizations.dart';
 import 'package:lokalaku/providers/config_provider.dart';
 import 'package:lokalaku/screens/home_screen.dart';
+import 'package:lokalaku/screens/waiting_line_view.dart';
 
 import 'fakes.dart';
 
@@ -53,6 +54,7 @@ Future<void> _pumpDemoHome(WidgetTester tester, {required Size size}) async {
       storageProvider.overrideWith((ref) async => FakeStorage()),
       configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
       callLogNowProvider.overrideWithValue(() => DateTime.utc(2026, 12, 18, 10, 42)),
+      counterlineWaitNowProvider.overrideWithValue(() => DateTime.utc(2026, 12, 18, 10, 41)),
       demoSessionProvider.overrideWith((ref) {
         final controller = DemoSessionController();
         controller.enter(DemoRole.owner, now: DateTime.utc(2026, 12, 18, 10, 42));
