@@ -442,6 +442,87 @@ class AppTextField extends StatelessWidget {
   }
 }
 
+/// Shared Counterline search field for workspace headers.
+///
+/// Every workspace search bar uses the same height, radius, surface, icon
+/// sizing and focus treatment. Explicit border overrides are required because
+/// the app theme supplies an outlined, filled input decoration by default.
+class AppSearchField extends StatelessWidget {
+  const AppSearchField({
+    super.key,
+    required this.controller,
+    required this.hintText,
+    this.semanticLabel,
+    this.onChanged,
+    this.fieldKey,
+    this.textInputAction = TextInputAction.search,
+  });
+
+  /// Fixed visual height; also the minimum comfortable touch target.
+  static const double height = 48;
+
+  final TextEditingController controller;
+  final String hintText;
+  final String? semanticLabel;
+  final ValueChanged<String>? onChanged;
+
+  /// Key placed on the underlying [TextField] for tests and automation.
+  final Key? fieldKey;
+  final TextInputAction textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(AppRadii.md);
+    final borderSide = BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6));
+    final textStyle = AppTypography.bodyMd.copyWith(color: colors.onSurface);
+
+    return SizedBox(
+      height: height,
+      child: TextField(
+        key: fieldKey,
+        controller: controller,
+        onChanged: onChanged,
+        textInputAction: textInputAction,
+        style: textStyle,
+        cursorColor: colors.primary,
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: textStyle.copyWith(color: colors.onSurfaceVariant),
+          prefixIcon: Padding(
+            padding: const EdgeInsetsDirectional.only(start: AppSpacing.md, end: AppSpacing.sm),
+            child: CounterlineIcon(
+              CounterlineIcons.search,
+              size: 18,
+              color: colors.onSurfaceVariant,
+              semanticLabel: semanticLabel,
+            ),
+          ),
+          prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+          isDense: true,
+          filled: true,
+          fillColor: colors.surfaceContainerLow,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
+          border: OutlineInputBorder(borderRadius: radius, borderSide: borderSide),
+          enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: borderSide),
+          disabledBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: borderSide.copyWith(color: colors.outlineVariant.withValues(alpha: 0.35)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(color: scheme.primary, width: 1.75),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Status tone used by [AppStatusBadge]. Every tone must pair with a word or
 /// icon; colour alone is never the message.
 enum AppStatusTone { neutral, positive, attention, danger }

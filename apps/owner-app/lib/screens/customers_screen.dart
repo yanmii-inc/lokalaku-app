@@ -306,7 +306,6 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
                           total: records.length,
                           verified: verifiedCount,
                           unverified: unverifiedCount,
-                          split: true,
                         ),
                         Expanded(
                           child: _listArea(
@@ -346,7 +345,6 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
                 total: records.length,
                 verified: verifiedCount,
                 unverified: unverifiedCount,
-                split: false,
               ),
               Expanded(
                 child: _listArea(
@@ -372,11 +370,7 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
     required int total,
     required int verified,
     required int unverified,
-    required bool split,
   }) {
-    final colors = context.counterlineColors;
-    final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(split ? AppRadii.full : AppRadii.md);
     return AppViewHeader(
       key: const Key('customers-header'),
       title: l10n.customersTitle,
@@ -386,42 +380,12 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
       bottom: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            key: const Key('customers-search'),
+          AppSearchField(
+            fieldKey: const Key('customers-search'),
             controller: _search,
+            hintText: l10n.customersSearchHint,
+            semanticLabel: l10n.customersSearchLabel,
             onChanged: (_) => setState(() {}),
-            textInputAction: TextInputAction.search,
-            style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
-            decoration: InputDecoration(
-              hintText: l10n.customersSearchHint,
-              hintStyle: AppTypography.bodyMd.copyWith(color: colors.onSurfaceVariant),
-              prefixIcon: Padding(
-                padding: const EdgeInsetsDirectional.only(start: AppSpacing.md, end: AppSpacing.sm),
-                child: CounterlineIcon(
-                  CounterlineIcons.search,
-                  size: 18,
-                  color: colors.onSurfaceVariant,
-                  semanticLabel: l10n.customersSearchLabel,
-                ),
-              ),
-              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-              isDense: true,
-              filled: true,
-              fillColor: colors.surfaceContainerLow,
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
-              border: OutlineInputBorder(
-                borderRadius: radius,
-                borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: radius,
-                borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: radius,
-                borderSide: BorderSide(color: scheme.primary, width: 1.75),
-              ),
-            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(

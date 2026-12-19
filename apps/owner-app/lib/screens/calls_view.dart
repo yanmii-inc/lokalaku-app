@@ -291,10 +291,11 @@ class _CallsViewState extends ConsumerState<CallsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CallSearchField(
+        AppSearchField(
+          fieldKey: const Key('calls-search-field'),
           controller: _search,
-          l10n: l10n,
-          colors: colors,
+          hintText: l10n.callsSearchHint,
+          semanticLabel: l10n.callsSearchLabel,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -1098,67 +1099,6 @@ class _CallsViewState extends ConsumerState<CallsView> {
             ref.invalidate(callLogProvider(widget.businessId));
           },
         ),
-      ),
-    );
-  }
-}
-
-class _CallSearchField extends StatelessWidget {
-  const _CallSearchField({
-    required this.controller,
-    required this.l10n,
-    required this.colors,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final AppLocalizations l10n;
-  final CounterlineColorTokens colors;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final textStyle = AppTypography.bodyMd.copyWith(
-      fontSize: 14,
-      height: 17.64 / 14,
-      letterSpacing: 0,
-      color: colors.onSurface,
-    );
-    return Container(
-      height: 28,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadii.full),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: AppSpacing.md),
-          CounterlineIcon(
-            CounterlineIcons.search,
-            size: 16,
-            color: colors.onSurfaceVariant,
-            semanticLabel: l10n.callsSearchLabel,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: TextField(
-              key: const Key('calls-search-field'),
-              controller: controller,
-              onChanged: onChanged,
-              textInputAction: TextInputAction.search,
-              style: textStyle,
-              cursorColor: colors.primary,
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: l10n.callsSearchHint,
-                hintStyle: textStyle.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-        ],
       ),
     );
   }

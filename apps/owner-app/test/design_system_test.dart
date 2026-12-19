@@ -254,6 +254,33 @@ void main() {
     expect(field.enabled, isFalse);
   });
 
+  testWidgets('search field keeps one Counterline height and decoration', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      AppSearchField(
+        fieldKey: const Key('search-field'),
+        controller: controller,
+        hintText: 'Cari nama atau topik...',
+        semanticLabel: 'Cari pelanggan',
+      ),
+    );
+
+    expect(find.byKey(const Key('search-field')), findsOneWidget);
+    expect(tester.getSize(find.byType(AppSearchField)).height, AppSearchField.height);
+    expect(AppSearchField.height, greaterThanOrEqualTo(48));
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    final decoration = field.decoration!;
+    final scheme = AppTheme.light().colorScheme;
+    expect(decoration.filled, isTrue);
+    expect(decoration.fillColor, scheme.surfaceContainerLow);
+    final border = decoration.enabledBorder! as OutlineInputBorder;
+    expect(border.borderRadius, BorderRadius.circular(AppRadii.md));
+    expect((decoration.focusedBorder! as OutlineInputBorder).borderSide.color, scheme.primary);
+  });
+
   testWidgets('status badge renders label, icon, and attention tone', (tester) async {
     await _pump(
       tester,
