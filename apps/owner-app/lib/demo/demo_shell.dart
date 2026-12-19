@@ -5,6 +5,9 @@
 // docs/design/demo-ui/owner-app.md, and never replaces the production home
 // or auth flow. Owner: Inbox / Bisnis / Tim / Lainnya. Staff: Inbox /
 // Ketersediaan / Lainnya.
+//
+// TASK-MOB-049: Counterline tonal banner, custom destination icons and
+// Fraunces headings; demo fixture behavior and keys stay unchanged.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,50 +34,52 @@ class _DemoShellState extends ConsumerState<DemoShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isOwner = widget.role == DemoRole.owner;
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
     final destinations = <_Destination>[
       _Destination(
         slug: 'inbox',
         label: l10n.inboxTitle,
-        icon: Icons.forum_outlined,
-        selectedIcon: Icons.forum,
+        icon: CounterlineIcons.activeChat,
         builder: (_) => InboxScreen(businessId: widget.businessId, embedded: true),
       ),
       if (isOwner)
         _Destination(
           slug: 'business',
           label: l10n.navBusiness,
-          icon: Icons.storefront_outlined,
-          selectedIcon: Icons.storefront,
+          icon: CounterlineIcons.store,
           builder: (_) => BusinessTab(businessId: widget.businessId),
         ),
       if (isOwner)
         _Destination(
           slug: 'team',
           label: l10n.navTeam,
-          icon: Icons.group_outlined,
-          selectedIcon: Icons.group,
+          icon: CounterlineIcons.team,
           builder: (_) => TeamTab(businessId: widget.businessId),
         ),
       if (!isOwner)
         _Destination(
           slug: 'availability',
           label: l10n.navAvailability,
-          icon: Icons.notifications_active_outlined,
-          selectedIcon: Icons.notifications_active,
+          icon: CounterlineIcons.bell,
           builder: (_) => AvailabilityTab(businessId: widget.businessId),
         ),
       _Destination(
         slug: 'more',
         label: l10n.navMore,
-        icon: Icons.more_horiz,
-        selectedIcon: Icons.more_horiz,
+        icon: CounterlineIcons.more,
         builder: (_) => MoreTab(businessId: widget.businessId, isOwner: isOwner),
       ),
     ];
     final current = destinations[_index.clamp(0, destinations.length - 1)];
 
     return Scaffold(
-      appBar: AppBar(title: Text(current.label)),
+      appBar: AppBar(
+        title: Text(
+          current.label,
+          style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+        ),
+      ),
       body: Column(
         children: [
           DemoModeBanner(role: widget.role),
@@ -94,8 +99,8 @@ class _DemoShellState extends ConsumerState<DemoShell> {
           for (final d in destinations)
             NavigationDestination(
               key: Key('demo-nav-${d.slug}'),
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
+              icon: CounterlineIcon(d.icon, size: 24, color: scheme.onSurfaceVariant),
+              selectedIcon: CounterlineIcon(d.icon, size: 24, color: scheme.primary),
               label: d.label,
             ),
         ],
@@ -109,14 +114,12 @@ class _Destination {
     required this.slug,
     required this.label,
     required this.icon,
-    required this.selectedIcon,
     required this.builder,
   });
 
   final String slug;
   final String label;
-  final IconData icon;
-  final IconData selectedIcon;
+  final CounterlineIconName icon;
   final WidgetBuilder builder;
 }
 
@@ -132,12 +135,16 @@ class DemoModeBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final roleLabel = role == DemoRole.owner ? l10n.demoRoleOwner : l10n.demoRoleStaff;
-    final theme = Theme.of(context);
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       key: const Key('demo-banner'),
       width: double.infinity,
-      color: AppColors.mist,
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant,
+        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+      ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.xs,
@@ -149,24 +156,31 @@ class DemoModeBanner extends ConsumerWidget {
         runSpacing: AppSpacing.xs,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(
-            '${l10n.demoBannerMode} · $roleLabel',
-            style: theme.textTheme.labelLarge?.copyWith(color: AppColors.forest),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CounterlineIcon(CounterlineIcons.sparkle, size: 16, color: scheme.primary),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                '${l10n.demoBannerMode} · $roleLabel',
+                style: AppTypography.labelMd.copyWith(color: scheme.primary),
+              ),
+            ],
           ),
-          TextButton(
+          AppPillButton(
             key: const Key('demo-reset'),
+            label: l10n.demoReset,
             onPressed: () {
               ref.read(demoSessionProvider.notifier).reset();
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(content: Text(l10n.demoResetDone)));
             },
-            child: Text(l10n.demoReset),
           ),
-          TextButton(
+          AppPillButton(
             key: const Key('demo-exit'),
+            label: l10n.demoExit,
             onPressed: () => ref.read(demoSessionProvider.notifier).exit(),
-            child: Text(l10n.demoExit),
           ),
         ],
       ),
@@ -185,27 +199,40 @@ class OwnerOnlyNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
     return Center(
       key: const Key('owner-only-notice'),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.lock_outline, size: 40, color: AppColors.forest),
-            const SizedBox(height: AppSpacing.md),
-            Text(l10n.ownerOnlyTitle, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.ownerOnlyBody,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: AppSurface(
+            radius: AppRadii.xxl,
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CounterlineIcon(CounterlineIcons.lock, size: 40, color: scheme.primary),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  l10n.ownerOnlyTitle,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.ownerOnlyBody,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyMd.copyWith(color: colors.onSurfaceVariant),
+                ),
+                if (onBack != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  AppSecondaryButton(label: l10n.ownerOnlyBack, onPressed: onBack),
+                ],
+              ],
             ),
-            if (onBack != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              AppSecondaryButton(label: l10n.ownerOnlyBack, onPressed: onBack),
-            ],
-          ],
+          ),
         ),
       ),
     );

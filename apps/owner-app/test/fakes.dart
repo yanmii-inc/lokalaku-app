@@ -5,12 +5,16 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lokalaku/auth/auth_gateway.dart';
+import 'package:lokalaku/data/call_log_models.dart';
+import 'package:lokalaku/data/call_log_repository.dart';
 import 'package:lokalaku/data/callback_repository.dart';
 import 'package:lokalaku/auth/auth_providers.dart';
 import 'package:lokalaku/auth/membership_loader.dart';
 import 'package:lokalaku/config.dart';
 import 'package:lokalaku/data/chat_models.dart';
 import 'package:lokalaku/data/chat_repository.dart';
+import 'package:lokalaku/data/feed_models.dart';
+import 'package:lokalaku/data/feed_repository.dart';
 import 'package:lokalaku/data/notification_models.dart';
 import 'package:lokalaku/data/notification_repository.dart';
 import 'package:lokalaku/data/photo_models.dart';
@@ -38,15 +42,11 @@ class FakeStorage implements Storage {
 /// Overrides every test container needs: config is built from an empty map
 /// (no SharedPreferences / HTTP plugin channels), gateway + membership
 /// loader are fakes.
-List<Override> baseOverrides({
-  required AuthGateway gateway,
-  required MembershipLoader loader,
-}) =>
-    [
-      configProvider.overrideWith((ref) => AppConfig.fromJson(const {})),
-      authGatewayProvider.overrideWithValue(gateway),
-      membershipLoaderProvider.overrideWithValue(loader),
-    ];
+List<Override> baseOverrides({required AuthGateway gateway, required MembershipLoader loader}) => [
+  configProvider.overrideWith((ref) => AppConfig.fromJson(const {})),
+  authGatewayProvider.overrideWithValue(gateway),
+  membershipLoaderProvider.overrideWithValue(loader),
+];
 
 class FakeGateway implements AuthGateway {
   FakeGateway();
@@ -121,11 +121,16 @@ class FakeChatRepository implements ChatRepository {
     this.existing = const [],
     this.replies = const [],
     this.loadError,
+    this.sendError,
   });
 
   final List<Conversation> existing;
   final List<QuickReply> replies;
   final Object? loadError;
+
+  /// When set, sendTeamMessage throws before recording — lets tests drive
+  /// the inline send-failure + retry path.
+  Object? sendError;
 
   final sent = <({String conversationId, String businessId, String senderUserId, String body})>[];
   final delivered = <String>[];
@@ -185,6 +190,7 @@ class FakeChatRepository implements ChatRepository {
     required String senderUserId,
     required String body,
   }) async {
+    if (sendError != null) throw sendError!;
     sent.add((
       conversationId: conversationId,
       businessId: businessId,
@@ -201,25 +207,19 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
-  Future<void> markDelivered(String conversationId) async =>
-      delivered.add(conversationId);
+  Future<void> markDelivered(String conversationId) async => delivered.add(conversationId);
 
   @override
-  Future<void> markRead(String conversationId) async =>
-      readMarked.add(conversationId);
+  Future<void> markRead(String conversationId) async => readMarked.add(conversationId);
 
   @override
-  Future<void> resolveConversation(String conversationId) async =>
-      resolved.add(conversationId);
+  Future<void> resolveConversation(String conversationId) async => resolved.add(conversationId);
 
   @override
   Future<void> blockVisitor(String visitorId) async => blocked.add(visitorId);
 
   @override
-  Future<void> reportSpam({
-    required String businessId,
-    required String note,
-  }) async =>
+  Future<void> reportSpam({required String businessId, required String note}) async =>
       reported.add((businessId: businessId, note: note));
 
   // ===== Soft-claim presence (TASK-MOB-012) =====
@@ -234,8 +234,7 @@ class FakeChatRepository implements ChatRepository {
   int viewersDisposed = 0;
 
   @override
-  Stream<Map<String, Set<String>>> conversationViewers(String businessId) =>
-      _viewers.stream;
+  Stream<Map<String, Set<String>>> conversationViewers(String businessId) => _viewers.stream;
 
   @override
   Future<void> trackConversationView({
@@ -283,16 +282,16 @@ class FakeNotificationProbe implements NotificationProbe {
   final openedLinks = <OemAction>[];
 
   DeviceProbe snapshot() => DeviceProbe(
-        supported: supported,
-        brand: brand,
-        model: '22127PN0CG',
-        osVersion: '14',
-        platform: 'android',
-        permissionGranted: permission,
-        batteryExempt: battery,
-        exactAlarmAllowed: alarm,
-        fullScreenAllowed: fullScreen,
-      );
+    supported: supported,
+    brand: brand,
+    model: '22127PN0CG',
+    osVersion: '14',
+    platform: 'android',
+    permissionGranted: permission,
+    batteryExempt: battery,
+    exactAlarmAllowed: alarm,
+    fullScreenAllowed: fullScreen,
+  );
 
   @override
   Future<DeviceProbe> probe() async => snapshot();
@@ -330,8 +329,7 @@ class FakeNotificationRepository implements NotificationRepository {
 
   final bool testPushOk;
   final devices = <String, Map<String, dynamic>>{}; // by fcm_token
-  final appEvents =
-      <({String businessId, String type, Map<String, Object?> props})>[];
+  final appEvents = <({String businessId, String type, Map<String, Object?> props})>[];
   int testPushes = 0;
   DateTime? lastOkAt = DateTime.utc(2026, 9, 27, 8);
 
@@ -339,12 +337,10 @@ class FakeNotificationRepository implements NotificationRepository {
   Future<DateTime?> lastPushOkAt(String userId) async => lastOkAt;
 
   @override
-  Future<bool> hasRegisteredToken(String userId) async =>
-      devices.isNotEmpty;
+  Future<bool> hasRegisteredToken(String userId) async => devices.isNotEmpty;
 
   @override
-  Future<bool> knowsToken(String userId, String token) async =>
-      devices.containsKey(token);
+  Future<bool> knowsToken(String userId, String token) async => devices.containsKey(token);
 
   @override
   Future<void> upsertDevice({
@@ -353,13 +349,12 @@ class FakeNotificationRepository implements NotificationRepository {
     required String platform,
     required String model,
     required String osVersion,
-  }) async =>
-      devices[token] = {
-        'user_id': userId,
-        'platform': platform,
-        'model': model,
-        'os_version': osVersion,
-      };
+  }) async => devices[token] = {
+    'user_id': userId,
+    'platform': platform,
+    'model': model,
+    'os_version': osVersion,
+  };
 
   @override
   Future<bool> sendTestPush(String userId) async {
@@ -369,12 +364,14 @@ class FakeNotificationRepository implements NotificationRepository {
   }
 
   @override
-  Future<void> logAppEvent(String businessId, String type,
-      [Map<String, Object?> props = const {}]) async {
+  Future<void> logAppEvent(
+    String businessId,
+    String type, [
+    Map<String, Object?> props = const {},
+  ]) async {
     appEvents.add((businessId: businessId, type: type, props: props));
   }
 }
-
 
 // ===== Photo fakes (TASK-MOB-004) =====
 
@@ -401,8 +398,8 @@ class FakePhotoPicker implements PhotoPicker {
 
 class FakePhotoCompressor implements PhotoCompressor {
   FakePhotoCompressor({Uint8List? result, this.failFirst = false})
-      : result = result ?? Uint8List.fromList(const [1, 2, 3]),
-        _firstCall = true;
+    : result = result ?? Uint8List.fromList(const [1, 2, 3]),
+      _firstCall = true;
 
   Uint8List result;
   bool failFirst;
@@ -421,8 +418,7 @@ class FakePhotoCompressor implements PhotoCompressor {
 }
 
 class FakePhotoRepository implements PhotoRepository {
-  FakePhotoRepository({List<Photo>? existing, this.capReached = false})
-      : existing = existing ?? [];
+  FakePhotoRepository({List<Photo>? existing, this.capReached = false}) : existing = existing ?? [];
 
   /// Rows returned by [list], in storage order (auto-sorted by sort).
   List<Photo> existing;
@@ -448,8 +444,7 @@ class FakePhotoRepository implements PhotoRepository {
   }
 
   @override
-  Future<PhotoUploadTicket> beginUpload(
-      {required String businessId, String? altText}) async {
+  Future<PhotoUploadTicket> beginUpload({required String businessId, String? altText}) async {
     if (capReached) throw const PhotoCapReached();
     begun.add((businessId: businessId, altText: altText));
     _tickets++;
@@ -469,12 +464,14 @@ class FakePhotoRepository implements PhotoRepository {
     puts.add((storageKey: ticket.storageKey, bytes: bytes));
     // The row was created by beginUpload; bytes landing makes it listable
     // (in production the row exists from begin, variants arrive later).
-    existing.add(Photo(
-      id: ticket.photoId,
-      storageKey: ticket.storageKey,
-      sort: existing.length,
-      isHero: false,
-    ));
+    existing.add(
+      Photo(
+        id: ticket.photoId,
+        storageKey: ticket.storageKey,
+        sort: existing.length,
+        isHero: false,
+      ),
+    );
   }
 
   @override
@@ -488,14 +485,12 @@ class FakePhotoRepository implements PhotoRepository {
   }
 
   @override
-  Future<void> updateAlt(
-      String businessId, String photoId, String? altText) async {
+  Future<void> updateAlt(String businessId, String photoId, String? altText) async {
     altCalls.add((photoId: photoId, altText: altText));
   }
 
   @override
-  Future<void> reorder(
-      String businessId, List<String> photoIdsInOrder) async {
+  Future<void> reorder(String businessId, List<String> photoIdsInOrder) async {
     reorderCalls.add(List.of(photoIdsInOrder));
   }
 
@@ -544,25 +539,19 @@ class FakeTeamRepository implements TeamRepository {
   Future<Map<String, MemberActivity>> activity(
     String businessId, {
     Duration window = kTeamActivityWindow,
-  }) =>
-      Future.value(activityByUser);
+  }) => Future.value(activityByUser);
 
   @override
   Future<Map<String, MemberNotificationHealth>> notificationHealth(
     String businessId,
     List<String> userIds,
-  ) =>
-      Future.value(healthByUser);
+  ) => Future.value(healthByUser);
 
   @override
-  Future<List<PendingInvite>> pendingInvites(String businessId) async =>
-      pending;
+  Future<List<PendingInvite>> pendingInvites(String businessId) async => pending;
 
   @override
-  Future<String> createInvite({
-    required String businessId,
-    required String invitedName,
-  }) async {
+  Future<String> createInvite({required String businessId, required String invitedName}) async {
     createdInvites.add((businessId: businessId, invitedName: invitedName));
     _tickets++;
     pending = [
@@ -580,18 +569,13 @@ class FakeTeamRepository implements TeamRepository {
   @override
   Future<void> revokeInvite(String inviteId) async {
     revoked.add(inviteId);
-    pending =
-        pending.where((i) => i.id != inviteId).toList(growable: false);
+    pending = pending.where((i) => i.id != inviteId).toList(growable: false);
   }
 
   @override
-  Future<void> removeMember({
-    required String businessId,
-    required String userId,
-  }) async {
+  Future<void> removeMember({required String businessId, required String userId}) async {
     removed.add((businessId: businessId, userId: userId));
-    existingMembers =
-        existingMembers.where((m) => m.userId != userId).toList(growable: false);
+    existingMembers = existingMembers.where((m) => m.userId != userId).toList(growable: false);
   }
 
   @override
@@ -641,6 +625,22 @@ class FakeInviteSharer implements InviteSharer {
       shared.add((text: text, subject: subject));
 }
 
+// ===== Call log fakes (TASK-MOB-051) =====
+
+class FakeCallLogRepository implements CallLogRepository {
+  FakeCallLogRepository({this.entries = const [], this.loadError});
+
+  List<CallLogEntry> entries;
+  Object? loadError;
+  int listCalls = 0;
+
+  @override
+  Future<List<CallLogEntry>> calls(String businessId) async {
+    listCalls++;
+    if (loadError != null) throw loadError!;
+    return List.unmodifiable(entries);
+  }
+}
 
 // ===== Callback fakes (TASK-MOB-013) =====
 
@@ -652,8 +652,8 @@ class FakeCallbackRepository implements CallbackRepository {
     List<Callback>? existing,
     ContactSettings? settings,
     this.markDoneError = false,
-  })  : existing = existing ?? [],
-        settings = settings ?? const ContactSettings();
+  }) : existing = existing ?? [],
+       settings = settings ?? const ContactSettings();
 
   List<Callback> existing;
   ContactSettings settings;
@@ -667,7 +667,8 @@ class FakeCallbackRepository implements CallbackRepository {
   Future<List<Callback>> callbacks(String businessId) async {
     listCalls++;
     // Same contract as the SQL index: newest first.
-    final sorted = [...existing]..sort((a, b) {
+    final sorted = [...existing]
+      ..sort((a, b) {
         final ta = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
         final tb = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
         return tb.compareTo(ta);
@@ -676,34 +677,20 @@ class FakeCallbackRepository implements CallbackRepository {
   }
 
   @override
-  Future<void> markDone({
-    required String callbackId,
-    required String userId,
-  }) async {
+  Future<void> markDone({required String callbackId, required String userId}) async {
     if (markDoneError) throw Exception('mark done failed');
-    markedDone.add((
-      callbackId: callbackId,
-      userId: userId,
-      at: DateTime.now().toUtc(),
-    ));
+    markedDone.add((callbackId: callbackId, userId: userId, at: DateTime.now().toUtc()));
     existing = [
       for (final cb in existing)
-        if (cb.id == callbackId)
-          cb.withHandled(userId: userId, at: DateTime.now().toUtc())
-        else
-          cb,
+        if (cb.id == callbackId) cb.withHandled(userId: userId, at: DateTime.now().toUtc()) else cb,
     ];
   }
 
   @override
-  Future<ContactSettings> loadContactSettings(String businessId) async =>
-      settings;
+  Future<ContactSettings> loadContactSettings(String businessId) async => settings;
 
   @override
-  Future<void> saveContactSettings(
-    String businessId,
-    ContactSettings value,
-  ) async {
+  Future<void> saveContactSettings(String businessId, ContactSettings value) async {
     savedSettings.add(value);
     settings = value;
   }
@@ -748,4 +735,43 @@ class FakeOnDutyServiceMonitor implements OnDutyServiceMonitor {
   }
 }
 
+class FakeFeedRepository implements FeedRepository {
+  FakeFeedRepository({List<FeedPost> existing = const [], this.loadError, this.publishError})
+    : _posts = List.of(existing);
 
+  final List<FeedPost> _posts;
+  final Object? loadError;
+  final Object? publishError;
+  final published = <FeedPostDraft>[];
+
+  @override
+  Future<List<FeedPost>> posts(String businessId) async {
+    if (loadError != null) throw loadError!;
+    return List.unmodifiable(_posts);
+  }
+
+  @override
+  Future<FeedPost> publish(String businessId, FeedPostDraft draft) async {
+    if (publishError != null) throw publishError!;
+    published.add(draft);
+    final post = FeedPost(
+      id: 'fake-post-${_posts.length + 1}',
+      authorName: draft.authorName,
+      authorHandle: draft.authorHandle,
+      verified: true,
+      createdAt: draft.createdAt,
+      body: draft.body,
+      mediaKind: draft.mediaKind,
+      mediaAsset:
+          draft.mediaAsset ??
+          switch (draft.mediaKind) {
+            FeedMediaKind.photo => 'assets/feed/feed_photo.png',
+            FeedMediaKind.video => 'assets/feed/feed_video.png',
+            FeedMediaKind.none => null,
+          },
+      videoDuration: draft.videoDuration,
+    );
+    _posts.insert(0, post);
+    return post;
+  }
+}

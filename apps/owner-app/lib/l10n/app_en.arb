@@ -428,7 +428,6 @@
   "businessPublish": "Preview & publish",
   "teamReachabilityReady": "Team ready to reply",
   "teamReachabilityNone": "Nobody on duty",
-  "teamMembersTitle": "Members",
   "teamPendingInvitesCount": "{count} pending invites",
   "@teamPendingInvitesCount": {
     "placeholders": {
@@ -477,5 +476,396 @@
         "type": "int"
       }
     }
-  }
+  },
+  "waitingLineHint": "Tap any visitor to chat, or pick up a callback request.",
+  "visitorVerified": "Verified",
+  "visitorUnverified": "Unverified",
+  "waitJustNow": "Just now",
+  "waitMinutes": "{n}m wait",
+  "@waitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitHours": "{n}h wait",
+  "@waitHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitDays": "{n}d wait",
+  "@waitDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "incomingCallbackFrom": "Incoming callback · {name}",
+  "@incomingCallbackFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingVisitorsAlert": "{count} visitors waiting",
+  "@waitingVisitorsAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acceptCall": "Accept Call",
+  "pickFirst": "Pick First",
+  "sendLocation": "Send Location",
+  "sendLocationMessage": "Shared location: {address}",
+  "@sendLocationMessage": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLocationFallback": "Shared my location.",
+  "attachMedia": "Attach media",
+  "addAttachment": "Add attachment",
+  "quickAnswers": "Quick answers",
+  "noActiveChatTitle": "No active chat",
+  "noActiveChatMessage": "Pick a conversation from the queue to start replying.",
+  "visitorContextTitle": "Visitor context",
+  "sharedLocationTitle": "Shared Location",
+  "sharedLocationEmpty": "No location shared yet.",
+  "sharedMediaTitle": "Shared Media",
+  "sharedMediaEmpty": "No media shared yet.",
+  "conversationStatusActive": "Active",
+  "conversationStatusResolved": "Resolved",
+  "attachUnavailable": "Media attachments aren't available yet.",
+  "quickAnswersEmpty": "No quick answers saved yet.",
+  "customersTitle": "Customers",
+  "customersLocalVisitors": "Local visitors",
+  "customersSearchHint": "Search by name or topic...",
+  "customersSearchLabel": "Search customers",
+  "customersFilterAll": "All ({count})",
+  "@customersFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterVerified": "Verified ({count})",
+  "@customersFilterVerified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterUnverified": "Unverified ({count})",
+  "@customersFilterUnverified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersEmptyTitle": "No customers yet",
+  "customersNoMatchTitle": "No customers found",
+  "customersNoMatchBody": "Try another name or filter.",
+  "customersSelectPrompt": "Select a customer to see details.",
+  "customersSelectPromptBody": "Recent interactions, shared media and notes show up here.",
+  "customersRecentInteractions": "Recent Interactions",
+  "customersSharedMediaNotes": "Shared Media & Notes",
+  "customersOpenChat": "Open Chat",
+  "customersChatThread": "Chat thread",
+  "customersCallbackRequest": "Callback request",
+  "customersFirstVisit": "1st visit",
+  "customersVisitOne": "1 visit",
+  "customersVisitMany": "{count} visits",
+  "@customersVisitMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersVisitsLabel": "Visits",
+  "customersPrimaryTopic": "Primary Topic",
+  "customersNoTopic": "No topic yet",
+  "customersNoInteractions": "No interactions yet.",
+  "customersNoNotes": "No notes yet.",
+  "customersCounterNote": "Counter Note",
+  "customersNoContact": "No contact saved.",
+  "customersFirstSeen": "First seen {when}",
+  "@customersFirstSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "customersVerifiedCustomer": "Verified Customer",
+  "customersUnverifiedVisitor": "Unverified Visitor",
+  "customersNotShared": "Not shared yet",
+  "callScreenLabel": "Voice call",
+  "callEncrypted": "HD Voice · Encrypted",
+  "callInLine": "{count} in line",
+  "@callInLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callIncoming": "Incoming call",
+  "callAccept": "Accept Call",
+  "callDecline": "Decline",
+  "callEnd": "End Call",
+  "callMute": "Mute",
+  "callSpeaker": "Speaker",
+  "callHold": "Hold",
+  "callChat": "Chat",
+  "callNotes": "Notes",
+  "callEndAndNext": "End & Next",
+  "callNext": "Next: {name}",
+  "@callNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callWaitingMinutes": "Waiting {minutes}m",
+  "@callWaitingMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "callVisits": "{count} visits",
+  "@callVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callEndedTitle": "Call ended",
+  "callEndedBody": "The call is over. Return to chat to continue with the visitor.",
+  "callDeclinedTitle": "Call declined",
+  "callDeclinedBody": "The call was declined. Return to chat to help the visitor.",
+  "callFailedTitle": "Call failed",
+  "callFailedBody": "The voice call could not connect. Ask the visitor to try again or request a callback.",
+  "callBackToChat": "Back to chat",
+  "callMinimize": "Minimize call",
+  "callOnCallDemo": "On-Call preview (demo)",
+  "callNoNotes": "No counter note",
+  "callsTitle": "Calls",
+  "callsSubtitle": "Incoming, outgoing, and missed calls",
+  "callsSubtitleDesktop": "Incoming, outgoing & missed calls",
+  "callsCounterAvailability": "Counter availability",
+  "callsSearchHint": "Search call log...",
+  "callsSearchLabel": "Search call log",
+  "callsFilterAll": "All",
+  "callsFilterMissed": "Missed ({count})",
+  "@callsFilterMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsFilterIncoming": "Incoming",
+  "callsFilterOutgoing": "Outgoing",
+  "callsRecent": "Recent",
+  "callsDirectionIncoming": "Incoming",
+  "callsDirectionOutgoing": "Outgoing",
+  "callsMissed": "Missed",
+  "callsToday": "Today",
+  "callsYesterday": "Yesterday",
+  "callsMissedCall": "Missed call",
+  "callsMissedCallStatus": "Missed Call",
+  "callsIncomingCallStatus": "Incoming Call",
+  "callsOutgoingCallStatus": "Outgoing Call",
+  "callsVerifiedVisitor": "Verified customer",
+  "callsUnverifiedVisitor": "Unverified visitor",
+  "callsActionCallBack": "Call Back",
+  "callsMetricDirection": "Direction",
+  "callsMetricRingTime": "Ring Time",
+  "callsMetricAudioQuality": "Audio Quality",
+  "callsAudioUnanswered": "Unanswered",
+  "callsAudioHdVoice": "HD Voice",
+  "callsHistoryTitle": "Call History with {name}",
+  "@callsHistoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsHistoryCount": "{count} calls",
+  "@callsHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsHistoryMissedIncoming": "Missed incoming call",
+  "callsHistoryIncoming": "Incoming call",
+  "callsHistoryOutgoing": "Outgoing call",
+  "callsHistoryFollowedUp": "Followed up in chat",
+  "callsHistoryUnansweredSub": "Counterline HD Voice · Unanswered",
+  "callsHistoryHdSub": "Counterline HD Voice · Connected",
+  "callsReasonForCall": "Reason for Call",
+  "callsEmptyTitle": "No calls yet",
+  "callsEmptyBody": "Incoming, outgoing, and missed calls will appear here.",
+  "callsNoMatchTitle": "No calls found",
+  "callsNoMatchBody": "Try another name or filter.",
+  "callsSelectPrompt": "Select a call to see details.",
+  "callsSelectPromptBody": "Call summary, history, and counter notes show up here.",
+  "callsCallAction": "Call {name}",
+  "@callsCallAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsLoadErrorBody": "Couldn't load the call log. Try again.",
+  "callsCallBackAction": "Call back {name}",
+  "@callsCallBackAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "feedTitle": "Feeds",
+  "feedSubtitle": "Short updates, photos & clips",
+  "feedShopTitle": "Feed",
+  "feedShopSubtitle": "Short shop updates, photos & clips",
+  "feedNewPost": "Post",
+  "feedFilterAll": "All",
+  "feedFilterText": "Text",
+  "feedFilterMedia": "Photo & Video",
+  "feedComposerHint": "Share a quick counter update...",
+  "feedPublish": "Publish",
+  "feedAttachPhoto": "Attach photo",
+  "feedAttachVideo": "Attach video",
+  "feedAttachedPhotoLabel": "Photo attached · tortoiseshell_frames.png",
+  "feedAttachedVideoLabel": "Video attached · temple_arm_clip.mp4 (0:14)",
+  "feedEmptyTitle": "No updates yet",
+  "feedEmptyBody": "Share a quick note, photo, or short clip for local visitors.",
+  "feedNoMatchTitle": "No posts match",
+  "feedNoMatchBody": "Try switching filters to see all updates.",
+  "feedLoadErrorBody": "Couldn't load the feed. Try again.",
+  "feedPublishError": "Couldn't publish post. Try again.",
+  "navChats": "Chats",
+  "navShop": "Manage",
+  "shellHubTitleOwner": "Manage business",
+  "shellHubTitleStaff": "Account & notifications",
+  "hubSectionCounter": "Counter",
+  "hubSectionBusiness": "Business",
+  "hubSectionTeam": "Team & growth",
+  "hubSectionAccount": "Account",
+  "hubProfileSubtitle": "Hours, services, address and contact",
+  "hubPhotosSubtitle": "Profile photos and captions",
+  "hubGenerateSubtitle": "Draft site text with AI",
+  "hubPublishSubtitle": "Preview your site and publish changes",
+  "hubTeamSubtitle": "Staff access and invites",
+  "hubInsightsSubtitle": "Weekly visitors, chats and reply time",
+  "hubSettingsSubtitle": "Auto-reply, quick replies and blocked visitors",
+  "hubHealthSubtitle": "Check notifications on this phone",
+  "hubLeaveSubtitle": "Your access ends immediately",
+  "unknownBusiness": "Business name not set",
+  "languageLabel": "Language",
+  "languageIndonesian": "Bahasa Indonesia",
+  "languageEnglish": "English",
+  "activeBusinessLabel": "Active business",
+  "availabilitySaving": "Saving availability…",
+  "healthWarningUnknown": "Notification health could not be checked. Tap to review",
+  "healthWarningLoadFailed": "Could not check notifications. Tap to review",
+  "healthWarningChecking": "Checking notification health…",
+  "healthReviewCta": "Review",
+  "queueFilterAll": "All ({count})",
+  "queueFilterContactOnFile": "Contact on file ({count})",
+  "queueFilterNoContact": "No contact ({count})",
+  "queueActiveChatFallback": "Active counter conversation",
+  "queueWaitingForReply": "Waiting for reply",
+  "queueEmptyTitle": "No visitors waiting",
+  "queueEmptyBody": "New visitor chats and callback requests will appear here.",
+  "queueErrorTitle": "Could not load queue",
+  "queueErrorBody": "Pull down or tap retry to reload the waiting line.",
+  "incomingCallTopicFallback": "Incoming call",
+  "visitorContactOnFile": "Contact on file",
+  "visitorNoContact": "No contact on file",
+  "chatLoadErrorTitle": "Could not load messages",
+  "chatLoadErrorBody": "Tap retry to reload this conversation.",
+  "chatSubtitleClaimed": "Counter chat · Claimed",
+  "chatSubtitleOpen": "Counter chat",
+  "chatVoiceCall": "Voice Call",
+  "chatTodayTime": "Today · {time}",
+  "chatToday": "Today",
+  "chatNoMessagesTitle": "No messages yet",
+  "chatNoMessagesBody": "Send a reply below to start helping this visitor.",
+  "chatSendFailed": "Failed to send message. Please retry.",
+  "chatDismiss": "Dismiss",
+  "chatComposerHint": "Message {name}...",
+  "chatMicLabel": "Voice message",
+  "chatSendLabel": "Send message",
+  "attachCameraMessage": "Attached: Camera photo",
+  "attachGalleryMessage": "Attached: Gallery media",
+  "attachDocumentMessage": "Attached: Document",
+  "attachmentDocLabel": "Document",
+  "locationUnavailable": "No business address saved yet",
+  "dossierChatStatusLabel": "Chat Status",
+  "dossierChannelLabel": "Channel",
+  "dossierChannelUnknown": "Not recorded",
+  "dossierSharedMediaBody": "Photos and files shared in chat appear here.",
+  "feedDefaultPostBody": "Counter update",
+  "back": "Back",
+  "close": "Close",
+  "callTopicActiveCounter": "Active counter call",
+  "incomingVoiceCallTopic": "Incoming voice call",
+  "callTopicMissed": "Missed call",
+  "callTopicCounter": "Counter call",
+  "visitorFallbackName": "Visitor",
+  "incomingCallTitle": "Incoming Call",
+  "declineCall": "Decline",
+  "timeJustNow": "Just now",
+  "chatEmptyTitle": "Select a visitor",
+  "chatEmptyBody": "Choose a visitor from the waiting line to reply.",
+  "attachmentCameraLabel": "Camera photo",
+  "attachmentGalleryLabel": "Gallery media",
+  "attachmentDocumentLabel": "Document",
+  "languageMenuTooltip": "Change language",
+  "hubSectionCounter": "Counter",
+  "hubSectionBusiness": "Business",
+  "hubSectionTeam": "Team & growth",
+  "hubSectionAccount": "Account",
+  "hubFeedSubtitle": "Post short updates, photos and clips",
+  "hubProfileSubtitle": "Hours, services, map pin and contacts",
+  "hubPhotosSubtitle": "Cover photo and gallery images",
+  "hubGenerateSubtitle": "Write and review your website copy",
+  "hubPublishSubtitle": "Preview site and publish updates",
+  "hubTeamSubtitle": "Invite staff and manage the roster",
+  "hubInsightsSubtitle": "Weekly visits, chats and reply speed",
+  "hubSettingsSubtitle": "Auto-reply, language and account",
+  "hubHealthSubtitle": "Check alert and notification delivery",
+  "hubLeaveSubtitle": "Remove your access to this business",
+  "roleOwnerLabel": "Owner",
+  "roleStaffLabel": "Staff",
+  "healthErrorBanner": "Couldn't check notification health. Tap to open.",
+  "chatContextButtonLabel": "Visitor details",
+  "backLabel": "Back",
+  "hubDemoReset": "Reset demo data",
+  "hubDemoExit": "Exit demo"
 }

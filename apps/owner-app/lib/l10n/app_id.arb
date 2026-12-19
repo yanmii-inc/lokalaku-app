@@ -439,7 +439,6 @@
   "businessPublish": "Pratinjau & terbitkan",
   "teamReachabilityReady": "Tim siap menerima pesan",
   "teamReachabilityNone": "Belum ada yang bertugas",
-  "teamMembersTitle": "Anggota",
   "teamPendingInvitesCount": "{count} undangan tertunda",
   "@teamPendingInvitesCount": {
     "placeholders": {
@@ -473,7 +472,7 @@
   "navWaitingLine": "Antrean",
   "navCustomers": "Pelanggan",
   "statusOnline": "Online",
-  "statusAway": "Away",
+  "statusAway": "Tidak online",
   "shellManage": "Kelola usaha",
   "shellOpenInbox": "Buka inbox",
   "shellQueueTitle": "Antrean",
@@ -488,5 +487,431 @@
         "type": "int"
       }
     }
-  }
+  },
+  "waitingLineHint": "Ketuk pengunjung untuk chat, atau tangani permintaan callback.",
+  "visitorVerified": "Terverifikasi",
+  "visitorUnverified": "Belum terverifikasi",
+  "waitJustNow": "Baru saja",
+  "waitMinutes": "{n}m menunggu",
+  "@waitMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitHours": "{n}j menunggu",
+  "@waitHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "waitDays": "{n} hari menunggu",
+  "@waitDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "incomingCallbackFrom": "Callback masuk · {name}",
+  "@incomingCallbackFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingVisitorsAlert": "{count} pengunjung menunggu",
+  "@waitingVisitorsAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "acceptCall": "Terima Panggilan",
+  "pickFirst": "Layani Duluan",
+  "sendLocation": "Kirim Lokasi",
+  "sendLocationMessage": "Lokasi dibagikan: {address}",
+  "@sendLocationMessage": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLocationFallback": "Lokasi saya dibagikan.",
+  "attachMedia": "Lampirkan media",
+  "addAttachment": "Tambah lampiran",
+  "quickAnswers": "Jawaban cepat",
+  "noActiveChatTitle": "Belum ada chat aktif",
+  "noActiveChatMessage": "Pilih percakapan dari antrean untuk mulai membalas.",
+  "visitorContextTitle": "Konteks pengunjung",
+  "sharedLocationTitle": "Lokasi Dibagikan",
+  "sharedLocationEmpty": "Belum ada lokasi dibagikan.",
+  "sharedMediaTitle": "Media Dibagikan",
+  "sharedMediaEmpty": "Belum ada media dibagikan.",
+  "conversationStatusActive": "Aktif",
+  "conversationStatusResolved": "Selesai",
+  "attachUnavailable": "Lampiran media belum tersedia.",
+  "quickAnswersEmpty": "Belum ada jawaban cepat.",
+  "customersTitle": "Pelanggan",
+  "customersLocalVisitors": "Pengunjung lokal",
+  "customersSearchHint": "Cari nama atau topik...",
+  "customersSearchLabel": "Cari pelanggan",
+  "customersFilterAll": "Semua ({count})",
+  "@customersFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterVerified": "Terverifikasi ({count})",
+  "@customersFilterVerified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersFilterUnverified": "Belum terverifikasi ({count})",
+  "@customersFilterUnverified": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersEmptyTitle": "Belum ada pelanggan",
+  "customersNoMatchTitle": "Pelanggan tidak ditemukan",
+  "customersNoMatchBody": "Coba nama atau filter lain.",
+  "customersSelectPrompt": "Pilih pelanggan untuk melihat detail.",
+  "customersSelectPromptBody": "Interaksi terbaru, media, dan catatan muncul di sini.",
+  "customersRecentInteractions": "Interaksi Terbaru",
+  "customersSharedMediaNotes": "Media & Catatan",
+  "customersOpenChat": "Buka Chat",
+  "customersChatThread": "Percakapan",
+  "customersCallbackRequest": "Permintaan callback",
+  "customersFirstVisit": "Kunjungan ke-1",
+  "customersVisitOne": "1 kunjungan",
+  "customersVisitMany": "{count} kunjungan",
+  "@customersVisitMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersVisitsLabel": "Kunjungan",
+  "customersPrimaryTopic": "Topik utama",
+  "customersNoTopic": "Belum ada topik",
+  "customersNoInteractions": "Belum ada interaksi.",
+  "customersNoNotes": "Belum ada catatan.",
+  "customersCounterNote": "Catatan loket",
+  "customersNoContact": "Belum ada kontak.",
+  "customersFirstSeen": "Pertama terlihat {when}",
+  "@customersFirstSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "customersVerifiedCustomer": "Pelanggan terverifikasi",
+  "customersUnverifiedVisitor": "Pengunjung belum terverifikasi",
+  "customersNotShared": "Belum dibagikan",
+  "callScreenLabel": "Panggilan suara",
+  "callEncrypted": "Suara HD · Terenkripsi",
+  "callInLine": "{count} antre",
+  "@callInLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callIncoming": "Panggilan masuk",
+  "callAccept": "Terima Panggilan",
+  "callDecline": "Tolak",
+  "callEnd": "Akhiri Panggilan",
+  "callMute": "Bisukan",
+  "callSpeaker": "Pengeras suara",
+  "callHold": "Tahan",
+  "callChat": "Chat",
+  "callNotes": "Catatan",
+  "callEndAndNext": "Akhiri & Lanjut",
+  "callNext": "Berikutnya: {name}",
+  "@callNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callWaitingMinutes": "Menunggu {minutes} mnt",
+  "@callWaitingMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "callVisits": "{count} kunjungan",
+  "@callVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callEndedTitle": "Panggilan berakhir",
+  "callEndedBody": "Panggilan selesai. Kembali ke chat untuk melanjutkan dengan pengunjung.",
+  "callDeclinedTitle": "Panggilan ditolak",
+  "callDeclinedBody": "Panggilan ditolak. Kembali ke chat untuk membantu pengunjung.",
+  "callFailedTitle": "Panggilan gagal",
+  "callFailedBody": "Panggilan suara tidak dapat tersambung. Minta pengunjung mencoba lagi atau meminta callback.",
+  "callBackToChat": "Kembali ke chat",
+  "callMinimize": "Perkecil panggilan",
+  "callOnCallDemo": "Pratinjau On-Call (demo)",
+  "callNoNotes": "Belum ada catatan loket",
+  "callsTitle": "Panggilan",
+  "callsSubtitle": "Panggilan masuk, keluar, dan tak terjawab",
+  "callsSubtitleDesktop": "Panggilan masuk, keluar & tak terjawab",
+  "callsCounterAvailability": "Ketersediaan loket",
+  "callsSearchHint": "Cari riwayat panggilan...",
+  "callsSearchLabel": "Cari riwayat panggilan",
+  "callsFilterAll": "Semua",
+  "callsFilterMissed": "Tak terjawab ({count})",
+  "@callsFilterMissed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsFilterIncoming": "Masuk",
+  "callsFilterOutgoing": "Keluar",
+  "callsRecent": "Terbaru",
+  "callsDirectionIncoming": "Masuk",
+  "callsDirectionOutgoing": "Keluar",
+  "callsMissed": "Tak terjawab",
+  "callsToday": "Hari ini",
+  "callsYesterday": "Kemarin",
+  "callsMissedCall": "Panggilan tak terjawab",
+  "callsMissedCallStatus": "Panggilan Tak Terjawab",
+  "callsIncomingCallStatus": "Panggilan Masuk",
+  "callsOutgoingCallStatus": "Panggilan Keluar",
+  "callsVerifiedVisitor": "Pelanggan terverifikasi",
+  "callsUnverifiedVisitor": "Pengunjung belum terverifikasi",
+  "callsActionCallBack": "Telepon Kembali",
+  "callsMetricDirection": "Arah",
+  "callsMetricRingTime": "Waktu Berdering",
+  "callsMetricAudioQuality": "Kualitas Audio",
+  "callsAudioUnanswered": "Tidak terjawab",
+  "callsAudioHdVoice": "Suara HD",
+  "callsHistoryTitle": "Riwayat Panggilan dengan {name}",
+  "@callsHistoryTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsHistoryCount": "{count} panggilan",
+  "@callsHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "callsHistoryMissedIncoming": "Panggilan masuk tak terjawab",
+  "callsHistoryIncoming": "Panggilan masuk",
+  "callsHistoryOutgoing": "Panggilan keluar",
+  "callsHistoryFollowedUp": "Ditindaklanjuti di chat",
+  "callsHistoryUnansweredSub": "Counterline HD Voice · Tidak terjawab",
+  "callsHistoryHdSub": "Counterline HD Voice · Tersambung",
+  "callsReasonForCall": "Alasan Panggilan",
+  "callsEmptyTitle": "Belum ada panggilan",
+  "callsEmptyBody": "Panggilan masuk, keluar, dan tak terjawab akan muncul di sini.",
+  "callsNoMatchTitle": "Panggilan tidak ditemukan",
+  "callsNoMatchBody": "Coba nama atau filter lain.",
+  "callsSelectPrompt": "Pilih panggilan untuk melihat detail.",
+  "callsSelectPromptBody": "Ringkasan panggilan, riwayat, dan catatan loket muncul di sini.",
+  "callsCallAction": "Telepon {name}",
+  "@callsCallAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callsLoadErrorBody": "Gagal memuat riwayat panggilan. Coba lagi.",
+  "callsCallBackAction": "Telepon kembali {name}",
+  "@callsCallBackAction": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "feedTitle": "Feed",
+  "feedSubtitle": "Kabar singkat, foto & klip",
+  "feedShopTitle": "Feed",
+  "feedShopSubtitle": "Kabar singkat toko, foto & klip",
+  "feedNewPost": "Buat",
+  "feedFilterAll": "Semua",
+  "feedFilterText": "Teks",
+  "feedFilterMedia": "Foto & Video",
+  "feedComposerHint": "Bagikan kabar singkat loket...",
+  "feedPublish": "Terbitkan",
+  "feedAttachPhoto": "Lampirkan foto",
+  "feedAttachVideo": "Lampirkan video",
+  "feedAttachedPhotoLabel": "Foto terlampir · tortoiseshell_frames.png",
+  "feedAttachedVideoLabel": "Video terlampir · temple_arm_clip.mp4 (0:14)",
+  "feedEmptyTitle": "Belum ada kabar",
+  "feedEmptyBody": "Bagikan catatan singkat, foto, atau klip untuk pengunjung.",
+  "feedNoMatchTitle": "Tidak ada postingan",
+  "feedNoMatchBody": "Coba ubah filter untuk melihat semua kabar.",
+  "feedLoadErrorBody": "Gagal memuat feed. Coba lagi.",
+  "feedPublishError": "Gagal menerbitkan postingan. Coba lagi.",
+  "navChats": "Chat",
+  "navShop": "Kelola",
+  "shellHubTitleOwner": "Kelola usaha",
+  "shellHubTitleStaff": "Akun & notifikasi",
+  "hubSectionCounter": "Loket",
+  "hubSectionBusiness": "Usaha",
+  "hubSectionTeam": "Tim & pertumbuhan",
+  "hubSectionAccount": "Akun",
+  "hubProfileSubtitle": "Jam buka, layanan, alamat, dan kontak",
+  "hubPhotosSubtitle": "Foto profil dan keterangan",
+  "hubGenerateSubtitle": "Buat draf teks situs dengan AI",
+  "hubPublishSubtitle": "Pratinjau situs dan terbitkan perubahan",
+  "hubTeamSubtitle": "Akses staf dan undangan",
+  "hubInsightsSubtitle": "Pengunjung, chat, dan waktu balas mingguan",
+  "hubSettingsSubtitle": "Balasan otomatis, balasan cepat, dan pengunjung diblokir",
+  "hubHealthSubtitle": "Periksa notifikasi di HP ini",
+  "hubLeaveSubtitle": "Aksesmu langsung berakhir",
+  "unknownBusiness": "Nama usaha belum diisi",
+  "languageLabel": "Bahasa",
+  "languageIndonesian": "Bahasa Indonesia",
+  "languageEnglish": "English",
+  "activeBusinessLabel": "Usaha aktif",
+  "availabilitySaving": "Menyimpan ketersediaan…",
+  "healthWarningUnknown": "Kesehatan notifikasi belum bisa diperiksa. Ketuk untuk meninjau",
+  "healthWarningLoadFailed": "Gagal memeriksa notifikasi. Ketuk untuk meninjau",
+  "healthWarningChecking": "Memeriksa kesehatan notifikasi…",
+  "healthReviewCta": "Tinjau",
+  "queueFilterAll": "Semua ({count})",
+  "@queueFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueFilterContactOnFile": "Kontak tercatat ({count})",
+  "@queueFilterContactOnFile": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueFilterNoContact": "Tanpa kontak ({count})",
+  "@queueFilterNoContact": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueActiveChatFallback": "Percakapan loket aktif",
+  "queueWaitingForReply": "Menunggu balasan",
+  "queueEmptyTitle": "Tidak ada pengunjung menunggu",
+  "queueEmptyBody": "Chat pengunjung baru dan permintaan callback akan muncul di sini.",
+  "queueErrorTitle": "Gagal memuat antrean",
+  "queueErrorBody": "Tarik ke bawah atau ketuk coba lagi untuk memuat ulang antrean.",
+  "incomingCallTopicFallback": "Panggilan masuk",
+  "visitorContactOnFile": "Kontak tercatat",
+  "visitorNoContact": "Belum ada kontak",
+  "chatLoadErrorTitle": "Gagal memuat pesan",
+  "chatLoadErrorBody": "Ketuk coba lagi untuk memuat ulang percakapan ini.",
+  "chatSubtitleClaimed": "Chat loket · Ditangani",
+  "chatSubtitleOpen": "Chat loket",
+  "chatVoiceCall": "Panggilan Suara",
+  "chatTodayTime": "Hari ini · {time}",
+  "@chatTodayTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToday": "Hari ini",
+  "chatNoMessagesTitle": "Belum ada pesan",
+  "chatNoMessagesBody": "Kirim balasan di bawah untuk mulai membantu pengunjung ini.",
+  "chatSendFailed": "Gagal mengirim pesan. Silakan coba lagi.",
+  "chatDismiss": "Tutup",
+  "chatComposerHint": "Pesan untuk {name}...",
+  "@chatComposerHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMicLabel": "Pesan suara",
+  "chatSendLabel": "Kirim pesan",
+  "attachCameraMessage": "Lampiran: Foto kamera",
+  "attachGalleryMessage": "Lampiran: Media galeri",
+  "attachDocumentMessage": "Lampiran: Dokumen",
+  "attachmentDocLabel": "Dokumen",
+  "locationUnavailable": "Alamat usaha belum diisi",
+  "dossierChatStatusLabel": "Status chat",
+  "dossierChannelLabel": "Saluran",
+  "dossierChannelUnknown": "Belum tercatat",
+  "dossierSharedMediaBody": "Foto dan file yang dibagikan di chat muncul di sini.",
+  "feedDefaultPostBody": "Kabar loket",
+  "back": "Kembali",
+  "close": "Tutup",
+  "callTopicActiveCounter": "Panggilan loket aktif",
+  "incomingVoiceCallTopic": "Panggilan suara masuk",
+  "callTopicMissed": "Panggilan tak terjawab",
+  "callTopicCounter": "Panggilan loket",
+  "visitorFallbackName": "Pengunjung",
+  "incomingCallTitle": "Panggilan Masuk",
+  "declineCall": "Tolak",
+  "timeJustNow": "Sekarang",
+  "chatEmptyTitle": "Pilih pengunjung",
+  "chatEmptyBody": "Pilih pengunjung dari antrean untuk membalas.",
+  "attachmentCameraLabel": "Foto kamera",
+  "attachmentGalleryLabel": "Media galeri",
+  "attachmentDocumentLabel": "Dokumen",
+  "languageMenuTooltip": "Ubah bahasa",
+  "hubSectionCounter": "Loket",
+  "hubSectionBusiness": "Usaha",
+  "hubSectionTeam": "Tim & perkembangan",
+  "hubSectionAccount": "Akun",
+  "hubFeedSubtitle": "Bagikan kabar singkat, foto, dan klip",
+  "hubProfileSubtitle": "Jam buka, layanan, lokasi, dan kontak",
+  "hubPhotosSubtitle": "Foto utama dan galeri usaha",
+  "hubGenerateSubtitle": "Buat dan tinjau teks situs usaha",
+  "hubPublishSubtitle": "Pratinjau dan terbitkan pembaruan situs",
+  "hubTeamSubtitle": "Undang staf dan kelola daftar anggota",
+  "hubInsightsSubtitle": "Kunjungan mingguan, chat, dan kecepatan balas",
+  "hubSettingsSubtitle": "Balas otomatis, bahasa, dan akun",
+  "hubHealthSubtitle": "Periksa status penerimaan notifikasi",
+  "hubLeaveSubtitle": "Hapus akses Anda dari usaha ini",
+  "roleOwnerLabel": "Pemilik",
+  "roleStaffLabel": "Staf",
+  "healthErrorBanner": "Gagal memeriksa status notifikasi. Ketuk untuk membuka.",
+  "chatContextButtonLabel": "Detail pengunjung",
+  "backLabel": "Kembali",
+  "hubDemoReset": "Atur ulang data demo",
+  "hubDemoExit": "Keluar dari demo"
 }

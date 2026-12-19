@@ -62,8 +62,7 @@ void main() {
     expect(find.byKey(const Key('demo-nav-availability')), findsNothing);
 
     // Inbox is the landing tab and shows both item types.
-    expect(find.text('Pengunjung Contoh 1'), findsOneWidget);
-    expect(find.text('Rina (Demo)'), findsOneWidget);
+    expect(find.text('Daniel Park'), findsWidgets);
     expect(find.byKey(const Key('callback-done-demo-cb-1')), findsOneWidget);
   });
 
@@ -75,14 +74,14 @@ void main() {
     await tester.tap(find.text('Callback'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('callback-list')), findsOneWidget);
-    expect(find.text('Pengunjung Contoh 1'), findsNothing);
+    expect(find.text('Jordan Kim'), findsNothing);
     expect(find.byKey(const Key('callbacks-section')), findsNothing);
 
     // Chat-only: callbacks disappear, the chat list stays.
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('inbox-list')), findsOneWidget);
-    expect(find.text('Rina (Demo)'), findsNothing);
+    expect(find.text('Clara Chen'), findsNothing);
   });
 
   testWidgets('callback detail marks done and drops its actions', (tester) async {
@@ -93,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('callback-detail')), findsOneWidget);
-    expect(find.text('Minta info paket kopi kantor'), findsOneWidget);
+    expect(find.text('Progressive lens pickup'), findsOneWidget);
     expect(find.byKey(const Key('callback-detail-done')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('callback-detail-done')));
@@ -241,6 +240,40 @@ void main() {
     expect(top('Layanan'), lessThan(top('Galeri')));
     expect(top('Galeri'), lessThan(top('Jam & lokasi')));
     expect(top('Jam & lokasi'), lessThan(top('Kontak')));
+  });
+
+  testWidgets('more tab opens the demo On-Call preview with accept and end controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 884);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_shell(DemoRole.owner));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('demo-nav-more')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('more-on-call-demo')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('more-on-call-demo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('on-call-screen')), findsOneWidget);
+    expect(find.text('Panggilan masuk'), findsOneWidget);
+    expect(find.text('Daniel Park'), findsWidgets);
+    expect(find.byKey(const Key('call-next-card')), findsOneWidget);
+    expect(find.text('Berikutnya: Daniel Park'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('call-accept')));
+    await tester.pump();
+    expect(find.byKey(const Key('call-timer')), findsOneWidget);
+    expect(find.byKey(const Key('call-end')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('00:02'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('call-end')));
+    await tester.pump();
+    expect(find.byKey(const Key('call-ended-state')), findsOneWidget);
   });
 
   test('isBusinessOpen respects the stored day window', () {

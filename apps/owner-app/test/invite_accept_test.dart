@@ -31,16 +31,16 @@ ProviderContainer _container({
   required FakeTeamRepository repo,
   String? pendingToken,
 }) {
-  final container = ProviderContainer(overrides: [
-    ...baseOverrides(gateway: gateway, loader: loader),
-    localeProvider.overrideWith(() => _FixedLocaleController()),
-    configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
-    notificationRepositoryProvider
-        .overrideWith((ref) => FakeNotificationRepository()),
-    teamRepositoryProvider.overrideWithValue(repo),
-    if (pendingToken != null)
-      pendingInviteTokenProvider.overrideWith((ref) => pendingToken),
-  ]);
+  final container = ProviderContainer(
+    overrides: [
+      ...baseOverrides(gateway: gateway, loader: loader),
+      localeProvider.overrideWith(() => _FixedLocaleController()),
+      configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
+      notificationRepositoryProvider.overrideWith((ref) => FakeNotificationRepository()),
+      teamRepositoryProvider.overrideWithValue(repo),
+      if (pendingToken != null) pendingInviteTokenProvider.overrideWith((ref) => pendingToken),
+    ],
+  );
   addTearDown(container.dispose);
   return container;
 }
@@ -61,8 +61,7 @@ Future<void> _pumpApp(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
-  testWidgets('deep-link token + signed out: join prompt opens sign-in',
-      (tester) async {
+  testWidgets('deep-link token + signed out: join prompt opens sign-in', (tester) async {
     final container = _container(
       gateway: FakeGateway(),
       repo: FakeTeamRepository(),
@@ -72,8 +71,10 @@ void main() {
     await _pumpApp(tester, container);
 
     expect(find.byKey(const Key('invite-join-signin')), findsOneWidget);
-    expect(find.text('Kamu diundang bergabung ke tim usaha. Masuk dulu untuk melanjutkan.'),
-        findsOneWidget);
+    expect(
+      find.text('Kamu diundang bergabung ke tim usaha. Masuk dulu untuk melanjutkan.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('invite-join-signin')));
     await tester.pumpAndSettle();
@@ -81,17 +82,13 @@ void main() {
     expect(find.byKey(const Key('invite-join-signin')), findsNothing);
   });
 
-  testWidgets(
-      'signed in: confirm membership -> accept -> staff home skips setup',
-      (tester) async {
+  testWidgets('signed in: confirm membership -> accept -> staff home skips setup', (tester) async {
     final gateway = FakeGateway();
     final repo = FakeTeamRepository();
     final container = _container(
       gateway: gateway,
       repo: repo,
-      loader: (_) async => const [
-        BusinessMembership(businessId: 'biz-invited', role: 'staff'),
-      ],
+      loader: (_) async => const [BusinessMembership(businessId: 'biz-invited', role: 'staff')],
       pendingToken: 'tok-1',
     );
     await _pumpApp(tester, container);
@@ -110,7 +107,9 @@ void main() {
     expect(container.read(pendingInviteTokenProvider), isNull);
     // Staff home: inbox + notification health, owner surfaces hidden.
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byKey(const Key('home-inbox')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-chats')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-health')), findsOneWidget);
     expect(find.byKey(const Key('home-team')), findsNothing);
     expect(find.byKey(const Key('home-edit-profile')), findsNothing);
@@ -118,8 +117,7 @@ void main() {
     expect(find.byKey(const Key('home-settings')), findsNothing);
   });
 
-  testWidgets('accept failure surfaces the error; dismiss clears the gate',
-      (tester) async {
+  testWidgets('accept failure surfaces the error; dismiss clears the gate', (tester) async {
     final gateway = FakeGateway();
     final repo = FakeTeamRepository(acceptError: true);
     final container = _container(

@@ -4,6 +4,9 @@
 // health / light activity (replies + median first-reply); removal with an
 // immediate-effect confirmation. Owner-only surfaces are gated server-side;
 // the staff role never reaches this screen (home gating).
+//
+// TASK-MOB-049: Counterline tonal cards, badges, pill controls and typography
+// tokens. All keys, copy and repository contracts are unchanged.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/team_models.dart';
 import '../data/team_repository.dart';
+import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 import '../services/invite_sharer.dart';
 
@@ -25,6 +29,7 @@ class TeamScreen extends ConsumerWidget {
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final members = ref.watch(teamMembersProvider(businessId));
     final invites = ref.watch(pendingInvitesProvider(businessId));
+    final colors = context.counterlineColors;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.teamTitle)),
@@ -33,64 +38,122 @@ class TeamScreen extends ConsumerWidget {
       // scrolling and small screens just scroll.
       body: SingleChildScrollView(
         key: const Key('team-list'),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FilledButton.icon(
+            AppPrimaryButton(
               key: const Key('team-add-staff'),
+              label: l10n.teamAddStaff,
+              icon: Icons.person_add_alt,
               onPressed: () => _showCreateInviteDialog(context, ref, l10n),
-              icon: const Icon(Icons.person_add_alt),
-              label: Text(l10n.teamAddStaff),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xl),
             invites.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('$e')),
+              error: (e, _) => AppEmptyState(
+                key: const Key('team-invites-error'),
+                counterlineIcon: CounterlineIcons.team,
+                title: l10n.error,
+                message: '$e',
+                action: AppSecondaryButton(
+                  key: const Key('team-invites-retry'),
+                  label: l10n.retry,
+                  onPressed: () => ref.invalidate(pendingInvitesProvider(businessId)),
+                ),
+              ),
               data: (items) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (items.isNotEmpty) ...[
-                    Text(l10n.invitePendingTitle,
-                        style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    for (final invite in items)
-                      ListTile(
-                        key: Key('invite-${invite.id}'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.link),
-                        title: Text(
-                          invite.invitedName.isEmpty
-                              ? l10n.roleStaff
-                              : invite.invitedName,
-                        ),
-                        subtitle: Text(l10n.inviteExpiresAt(_when(
-                          invite.expiresAt,
-                          localeName,
-                        ))),
-                        trailing: TextButton(
-                          key: Key('invite-revoke-${invite.id}'),
-                          onPressed: () =>
-                              _confirmRevoke(context, ref, l10n, invite),
-                          child: Text(l10n.inviteRevoke),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
+                    Text(
+                      l10n.invitePendingTitle,
+                      style: AppTypography.titleMd.copyWith(color: colors.onSurface),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    for (final invite in items) _inviteCard(invite, l10n, localeName, context, ref),
+                    const SizedBox(height: AppSpacing.xl),
                   ],
                 ],
               ),
             ),
-            Text(l10n.teamMembersTitle,
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            Text(
+              l10n.teamMembersTitle,
+              style: AppTypography.titleMd.copyWith(color: colors.onSurface),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             members.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('$e')),
-              data: (items) => Column(
+              error: (e, _) => AppEmptyState(
+                key: const Key('team-members-error'),
+                counterlineIcon: CounterlineIcons.team,
+                title: l10n.error,
+                message: '$e',
+                action: AppSecondaryButton(
+                  key: const Key('team-members-retry'),
+                  label: l10n.retry,
+                  onPressed: () => ref.invalidate(teamMembersProvider(businessId)),
+                ),
+              ),
+              data: (items) =>
+                  Column(children: [for (final m in items) _memberTile(context, ref, l10n, m)]),
+            ),
+            const SizedBox(height: AppSpacing.section),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _inviteCard(
+    PendingInvite invite,
+    AppLocalizations l10n,
+    String localeName,
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
+    final name = invite.invitedName.isEmpty ? l10n.roleStaff : invite.invitedName;
+    return Padding(
+      key: Key('invite-${invite.id}'),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppSurface(
+        tone: AppSurfaceTone.base,
+        radius: AppRadii.card,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            AppAvatar(name: name, size: 36),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final m in items) _memberTile(context, ref, l10n, m),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelLg.copyWith(color: colors.onSurface),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.inviteExpiresAt(_when(invite.expiresAt, localeName)),
+                    style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                  ),
                 ],
               ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            TextButton(
+              key: Key('invite-revoke-${invite.id}'),
+              onPressed: () => _confirmRevoke(context, ref, l10n, invite),
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.secondary,
+                minimumSize: const Size(48, 36),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              ),
+              child: Text(l10n.inviteRevoke),
             ),
           ],
         ),
@@ -98,88 +161,101 @@ class TeamScreen extends ConsumerWidget {
     );
   }
 
-  Widget _memberTile(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-    TeamMember m,
-  ) {
+  Widget _memberTile(BuildContext context, WidgetRef ref, AppLocalizations l10n, TeamMember m) {
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final activity = m.activity;
     final median = activity.medianFirstReplySeconds;
+    final colors = context.counterlineColors;
+    final healthText = switch (m.notificationHealth) {
+      MemberNotificationHealth.ok => l10n.notifHealthOk,
+      MemberNotificationHealth.problem => l10n.notifHealthProblem,
+      MemberNotificationHealth.unknown => l10n.notifHealthUnknown,
+    };
     return Padding(
-      key: Key('member-${m.userId}'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            child: Text(
-              m.displayName.isEmpty ? '?' : m.displayName[0].toUpperCase(),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        m.displayName.isEmpty
-                            ? l10n.memberNoName
-                            : m.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppSurface(
+        key: Key('member-${m.userId}'),
+        radius: AppRadii.card,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppAvatar(name: m.displayName.isEmpty ? l10n.memberNoName : m.displayName, size: 40),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          m.displayName.isEmpty ? l10n.memberNoName : m.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleMd.copyWith(color: colors.onSurface),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      m.isOwner ? l10n.roleOwner : l10n.roleStaff,
-                      key: Key('member-role-${m.userId}'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.primary,
+                      const SizedBox(width: AppSpacing.sm),
+                      AppStatusBadge(
+                        key: Key('member-role-${m.userId}'),
+                        label: m.isOwner ? l10n.roleOwner : l10n.roleStaff,
+                        tone: AppStatusTone.positive,
+                        counterlineIcon: CounterlineIcons.team,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(m.onDuty ? l10n.onDuty : l10n.offDuty),
-                Text(
-                  switch (m.notificationHealth) {
-                    MemberNotificationHealth.ok => l10n.notifHealthOk,
-                    MemberNotificationHealth.problem =>
-                      l10n.notifHealthProblem,
-                    MemberNotificationHealth.unknown =>
-                      l10n.notifHealthUnknown,
-                  },
-                  key: Key('member-health-${m.userId}'),
-                ),
-                Text(
-                  median == null
-                      ? l10n.memberReplies(activity.repliesSent)
-                      : '${l10n.memberReplies(activity.repliesSent)} · '
-                          '${l10n.memberMedianFirstReply(_medianLabel(median, l10n))}',
-                ),
-                Text(
-                  activity.lastActiveAt == null
-                      ? l10n.lastActiveNever
-                      : l10n.lastActiveAt(
-                          _when(activity.lastActiveAt!, localeName)),
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      AppStatusBadge(
+                        label: m.onDuty ? l10n.onDuty : l10n.offDuty,
+                        tone: m.onDuty ? AppStatusTone.positive : AppStatusTone.neutral,
+                        counterlineIcon: m.onDuty
+                            ? CounterlineIcons.checkCircle
+                            : CounterlineIcons.waitingLine,
+                      ),
+                      AppStatusBadge(
+                        label: healthText,
+                        key: Key('member-health-${m.userId}'),
+                        tone: switch (m.notificationHealth) {
+                          MemberNotificationHealth.ok => AppStatusTone.positive,
+                          MemberNotificationHealth.problem => AppStatusTone.danger,
+                          MemberNotificationHealth.unknown => AppStatusTone.neutral,
+                        },
+                        counterlineIcon: CounterlineIcons.bell,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    median == null
+                        ? l10n.memberReplies(activity.repliesSent)
+                        : '${l10n.memberReplies(activity.repliesSent)} · '
+                              '${l10n.memberMedianFirstReply(_medianLabel(median, l10n))}',
+                    style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    activity.lastActiveAt == null
+                        ? l10n.lastActiveNever
+                        : l10n.lastActiveAt(_when(activity.lastActiveAt!, localeName)),
+                    style: AppTypography.monoSm.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (!m.isOwner)
-            IconButton(
-              key: Key('member-remove-${m.userId}'),
-              tooltip: l10n.memberRemove,
-              icon: const Icon(Icons.person_remove_outlined),
-              onPressed: () => _confirmRemove(context, ref, l10n, m),
-            ),
-        ],
+            if (!m.isOwner)
+              IconButton(
+                key: Key('member-remove-${m.userId}'),
+                tooltip: l10n.memberRemove,
+                icon: const Icon(Icons.person_remove_outlined),
+                onPressed: () => _confirmRemove(context, ref, l10n, m),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -188,9 +264,8 @@ class TeamScreen extends ConsumerWidget {
       DateFormat.yMd(localeName).add_Hm().format(utc.toLocal());
 
   /// < 90 s shows as seconds, anything longer rounds to minutes.
-  static String _medianLabel(int seconds, AppLocalizations l10n) => seconds < 90
-      ? l10n.insightsSeconds(seconds)
-      : l10n.insightsMinutes((seconds / 60).round());
+  static String _medianLabel(int seconds, AppLocalizations l10n) =>
+      seconds < 90 ? l10n.insightsSeconds(seconds) : l10n.insightsMinutes((seconds / 60).round());
 
   Future<void> _showCreateInviteDialog(
     BuildContext context,
@@ -210,8 +285,7 @@ class TeamScreen extends ConsumerWidget {
               TextField(
                 key: const Key('invite-name-field'),
                 controller: nameController,
-                decoration:
-                    InputDecoration(labelText: l10n.inviteNameLabel),
+                decoration: InputDecoration(labelText: l10n.inviteNameLabel),
                 textCapitalization: TextCapitalization.words,
               ),
             ],
@@ -231,11 +305,9 @@ class TeamScreen extends ConsumerWidget {
                   return;
                 }
                 try {
-                  final token = await ref.read(teamRepositoryProvider)
-                      .createInvite(
-                        businessId: businessId,
-                        invitedName: name,
-                      );
+                  final token = await ref
+                      .read(teamRepositoryProvider)
+                      .createInvite(businessId: businessId, invitedName: name);
                   if (dialogContext.mounted) {
                     Navigator.of(dialogContext).pop(token);
                   }
@@ -273,59 +345,87 @@ class TeamScreen extends ConsumerWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        key: const Key('invite-link-sheet'),
-        padding: const EdgeInsets.all(24),
-        // Small screens: the QR + link + actions scroll instead of clipping.
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.inviteLinkTitle,
-                  style: Theme.of(sheetContext).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(l10n.inviteLinkExpiry),
-              const SizedBox(height: 16),
-              SelectableText(
-                url,
-                key: const Key('invite-link-url'),
-                style: Theme.of(sheetContext).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  color: Colors.white,
-                  child: QrImageView(
-                    key: const Key('invite-qr'),
-                    data: url,
-                    version: QrVersions.auto,
-                    size: 180,
-                    backgroundColor: Colors.white,
-                    semanticsLabel: l10n.inviteQrLabel,
+      builder: (sheetContext) {
+        final colors = sheetContext.counterlineColors;
+        return Padding(
+          key: const Key('invite-link-sheet'),
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          // Small screens: the QR + link + actions scroll instead of clipping.
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CounterlineIcon(
+                      CounterlineIcons.team,
+                      size: 20,
+                      color: Theme.of(sheetContext).colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        l10n.inviteLinkTitle,
+                        style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.inviteLinkExpiry,
+                  style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppSurface(
+                  tone: AppSurfaceTone.quiet,
+                  radius: AppRadii.md,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: SelectableText(
+                    url,
+                    key: const Key('invite-link-url'),
+                    style: AppTypography.monoSm.copyWith(color: colors.onSurface),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                key: const Key('invite-share'),
-                onPressed: () => ref
-                    .read(inviteSharerProvider)
-                    .share(url, subject: l10n.inviteLinkTitle),
-                icon: const Icon(Icons.share_outlined),
-                label: Text(l10n.inviteShare),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                key: const Key('invite-done'),
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: Text(l10n.inviteDone),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.lg),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                    ),
+                    child: QrImageView(
+                      key: const Key('invite-qr'),
+                      data: url,
+                      version: QrVersions.auto,
+                      size: 180,
+                      backgroundColor: Colors.white,
+                      semanticsLabel: l10n.inviteQrLabel,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppPrimaryButton(
+                  key: const Key('invite-share'),
+                  label: l10n.inviteShare,
+                  icon: Icons.share_outlined,
+                  onPressed: () =>
+                      ref.read(inviteSharerProvider).share(url, subject: l10n.inviteLinkTitle),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppSecondaryButton(
+                  key: const Key('invite-done'),
+                  label: l10n.inviteDone,
+                  expand: true,
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -395,10 +495,7 @@ class TeamScreen extends ConsumerWidget {
     );
     if (ok != true) return;
     try {
-      await ref.read(teamRepositoryProvider).removeMember(
-            businessId: businessId,
-            userId: m.userId,
-          );
+      await ref.read(teamRepositoryProvider).removeMember(businessId: businessId, userId: m.userId);
       ref.invalidate(teamMembersProvider(businessId));
     } catch (_) {
       if (context.mounted) _snack(context, l10n.error);

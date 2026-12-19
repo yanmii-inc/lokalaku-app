@@ -4,6 +4,9 @@
 // resolving host. This widget composes the PRD §5.2 section order from the
 // same fixtures the rest of the demo uses: hero, quick answers, about,
 // services, gallery, hours & location, contact, non-removable footer.
+//
+// TASK-MOB-049: Counterline tonal surfaces, Fraunces headings, custom icons
+// and theme-aware colors; section order and fixture behavior stay unchanged.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,35 +53,35 @@ class DemoSitePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
     final open = isBusinessOpen(profile, now ?? DateTime.now());
     final quickAnswers = content?.quickAnswers ?? const <String>[];
     final services = profile.services;
     final about = content?.about ?? profile.description;
 
-    return Container(
+    return AppSurface(
       key: const Key('demo-site-preview'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      radius: AppRadii.xxl,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Hero: name, category, open status, primary actions.
-          Text(profile.name, style: theme.textTheme.headlineSmall),
+          Text(profile.name, style: AppTypography.headlineMd.copyWith(color: colors.onSurface)),
           if (profile.category.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(profile.category, style: theme.textTheme.bodySmall),
+            Text(
+              profile.category,
+              style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+            ),
           ],
           const SizedBox(height: AppSpacing.sm),
           AppStatusBadge(
             key: const Key('preview-open-status'),
             label: open ? l10n.previewOpenNow : l10n.previewClosed,
             tone: open ? AppStatusTone.positive : AppStatusTone.neutral,
-            icon: open ? Icons.check_circle_outline : Icons.schedule,
+            counterlineIcon: open ? CounterlineIcons.checkCircle : CounterlineIcons.waitingLine,
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -115,16 +118,27 @@ class DemoSitePreview extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.help_outline, size: 18),
+                        CounterlineIcon(CounterlineIcons.shield, size: 18, color: scheme.primary),
                         const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: Text(qa)),
+                        Expanded(
+                          child: Text(
+                            qa,
+                            style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+                          ),
+                        ),
                       ],
                     ),
                   ),
               ],
             ),
           ],
-          if (about.isNotEmpty) _Section(title: l10n.previewAbout, children: [Text(about)]),
+          if (about.isNotEmpty)
+            _Section(
+              title: l10n.previewAbout,
+              children: [
+                Text(about, style: AppTypography.bodyMd.copyWith(color: colors.onSurface)),
+              ],
+            ),
           if (services.isNotEmpty)
             _Section(
               title: l10n.previewServices,
@@ -134,8 +148,17 @@ class DemoSitePreview extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                     child: Row(
                       children: [
-                        Expanded(child: Text(s.name)),
-                        if (s.price.isNotEmpty) Text(s.price, style: theme.textTheme.bodySmall),
+                        Expanded(
+                          child: Text(
+                            s.name,
+                            style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+                          ),
+                        ),
+                        if (s.price.isNotEmpty)
+                          Text(
+                            s.price,
+                            style: AppTypography.monoSm.copyWith(color: colors.onSurfaceVariant),
+                          ),
                       ],
                     ),
                   ),
@@ -145,16 +168,45 @@ class DemoSitePreview extends StatelessWidget {
           // rather than hidden — a real site omits the section.
           _Section(
             title: l10n.previewGallery,
-            children: [Text(l10n.previewNoPhotos, style: theme.textTheme.bodySmall)],
+            children: [
+              AppSurface(
+                key: const Key('preview-gallery-empty'),
+                tone: AppSurfaceTone.quiet,
+                radius: AppRadii.md,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    CounterlineIcon(
+                      CounterlineIcons.photo,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        l10n.previewNoPhotos,
+                        style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           if (profile.hours.isNotEmpty)
             _Section(
               title: l10n.previewHoursLocation,
               children: [
-                Text(_hoursSummary(l10n, profile.hours)),
+                Text(
+                  _hoursSummary(l10n, profile.hours),
+                  style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+                ),
                 if (profile.address.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.xs),
-                  Text(profile.address),
+                  Text(
+                    profile.address,
+                    style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+                  ),
                 ],
               ],
             ),
@@ -162,16 +214,22 @@ class DemoSitePreview extends StatelessWidget {
             title: l10n.previewContact,
             children: [
               if (profile.whatsappEnabled && profile.whatsapp.isNotEmpty)
-                Text('WhatsApp: ${profile.whatsapp}'),
+                Text(
+                  'WhatsApp: ${profile.whatsapp}',
+                  style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+                ),
               if (profile.telEnabled && profile.contactPhone.isNotEmpty)
-                Text('${l10n.contactTelLabel}: ${profile.contactPhone}'),
+                Text(
+                  '${l10n.contactTelLabel}: ${profile.contactPhone}',
+                  style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+                ),
             ],
           ),
           const Divider(),
           Text(
             l10n.previewFooter,
             key: const Key('preview-footer'),
-            style: theme.textTheme.bodySmall,
+            style: AppTypography.monoSm.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ),
@@ -212,16 +270,21 @@ class DemoPreviewCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final profile = ref.watch(profileProvider(businessId));
     final content = ref.watch(demoSiteContentProvider(businessId)).valueOrNull;
+    final colors = context.counterlineColors;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(Icons.info_outline, size: 16),
+            CounterlineIcon(CounterlineIcons.sparkle, size: 16, color: scheme.primary),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text(l10n.previewDemoNote, style: Theme.of(context).textTheme.bodySmall),
+              child: Text(
+                l10n.previewDemoNote,
+                style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+              ),
             ),
           ],
         ),
@@ -229,7 +292,15 @@ class DemoPreviewCard extends ConsumerWidget {
         profile.when(
           loading: () =>
               const SizedBox(height: 160, child: Center(child: CircularProgressIndicator())),
-          error: (_, __) => Text(l10n.error),
+          error: (_, __) => AppSurface(
+            tone: AppSurfaceTone.danger,
+            radius: AppRadii.md,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Text(
+              l10n.error,
+              style: AppTypography.bodyMd.copyWith(color: colors.onErrorContainer),
+            ),
+          ),
           data: (p) => DemoSitePreview(profile: p, content: content),
         ),
       ],
@@ -245,12 +316,13 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.counterlineColors;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Text(title, style: AppTypography.titleMd.copyWith(color: colors.onSurface)),
           const SizedBox(height: AppSpacing.sm),
           ...children,
         ],
