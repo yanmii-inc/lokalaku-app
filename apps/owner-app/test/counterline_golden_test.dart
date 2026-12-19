@@ -10,6 +10,7 @@ import 'package:lokalaku/app.dart';
 import 'package:lokalaku/auth/membership_loader.dart';
 import 'package:lokalaku/config.dart';
 import 'package:lokalaku/data/call_log_repository.dart';
+import 'package:lokalaku/data/feed_repository.dart';
 import 'package:lokalaku/demo/demo_mode.dart';
 import 'package:lokalaku/design_system/design_system.dart';
 import 'package:lokalaku/features/calls/on_call_screen.dart';
@@ -54,6 +55,7 @@ Future<void> _pumpDemoHome(WidgetTester tester, {required Size size}) async {
       storageProvider.overrideWith((ref) async => FakeStorage()),
       configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
       callLogNowProvider.overrideWithValue(() => DateTime.utc(2026, 12, 18, 10, 42)),
+      feedNowProvider.overrideWithValue(() => DateTime.utc(2026, 12, 18, 10, 42).toLocal()),
       counterlineWaitNowProvider.overrideWithValue(() => DateTime.utc(2026, 12, 18, 10, 41)),
       demoSessionProvider.overrideWith((ref) {
         final controller = DemoSessionController();
@@ -128,6 +130,30 @@ void main() {
     await tester.tap(find.byKey(const Key('rail-nav-calls')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/calls_desktop.png'));
+  });
+
+  testWidgets('golden: mobile Feed (390x844)', (tester) async {
+    await _pumpDemoHome(tester, size: const Size(390, 844));
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final ctx = tester.element(find.byType(MaterialApp));
+      await precacheImage(const AssetImage('assets/feed/feed_photo.png'), ctx);
+      await precacheImage(const AssetImage('assets/feed/feed_video.png'), ctx);
+    });
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/feed_mobile.png'));
+  });
+
+  testWidgets('golden: desktop Feed (1280x1024)', (tester) async {
+    await _pumpDemoHome(tester, size: const Size(1280, 1024));
+    await tester.tap(find.byKey(const Key('rail-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/feed_desktop.png'));
   });
 
   testWidgets('golden: mobile On-Call (390x844)', (tester) async {

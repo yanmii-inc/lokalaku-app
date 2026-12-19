@@ -15,6 +15,8 @@ import '../data/call_log_repository.dart';
 import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
+import '../data/feed_models.dart';
+import '../data/feed_repository.dart';
 import '../data/insights_repository.dart';
 import '../data/notification_models.dart';
 import '../data/notification_repository.dart';
@@ -58,6 +60,7 @@ List<Override> buildDemoOverrides({required DemoSession session, required VoidCa
     chatRepositoryProvider.overrideWithValue(DemoChatRepository(store)),
     callbackRepositoryProvider.overrideWithValue(DemoCallbackRepository(store)),
     photoRepositoryProvider.overrideWithValue(DemoPhotoRepository(store)),
+    feedRepositoryProvider.overrideWithValue(DemoFeedRepository(store)),
     supabaseUrlProvider.overrideWithValue('https://demo.invalid'),
     siteContentRepositoryProvider.overrideWithValue(DemoSiteContentRepository(store)),
     publishRepositoryProvider.overrideWithValue(DemoPublishRepository(store)),
@@ -395,6 +398,42 @@ class DemoCallLogRepository implements CallLogRepository {
 
   @override
   Future<List<CallLogEntry>> calls(String businessId) async => List.unmodifiable(_store.callLog);
+}
+
+class DemoFeedRepository implements FeedRepository {
+  DemoFeedRepository(this._store);
+
+  final DemoFixtureStore _store;
+
+  @override
+  Future<List<FeedPost>> posts(String businessId) async => List.unmodifiable(_store.feedPosts);
+
+  @override
+  Future<FeedPost> publish(String businessId, FeedPostDraft draft) async {
+    final post = FeedPost(
+      id: 'demo-post-${_store.feedPosts.length + 1}',
+      authorName: draft.authorName,
+      authorHandle: draft.authorHandle,
+      verified: true,
+      createdAt: draft.createdAt,
+      body: draft.body,
+      mediaKind: draft.mediaKind,
+      mediaAsset: draft.mediaAsset ?? _defaultAssetFor(draft.mediaKind),
+      videoDuration: draft.mediaKind == FeedMediaKind.video
+          ? (draft.videoDuration == Duration.zero
+                ? const Duration(seconds: 14)
+                : draft.videoDuration)
+          : Duration.zero,
+    );
+    _store.feedPosts = [post, ..._store.feedPosts];
+    return post;
+  }
+
+  String? _defaultAssetFor(FeedMediaKind kind) => switch (kind) {
+    FeedMediaKind.photo => 'assets/feed/feed_photo.png',
+    FeedMediaKind.video => 'assets/feed/feed_video.png',
+    FeedMediaKind.none => null,
+  };
 }
 
 class DemoCallbackRepository implements CallbackRepository {

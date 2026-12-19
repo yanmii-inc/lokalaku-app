@@ -109,7 +109,9 @@ void main() {
     expect(find.byKey(const Key('home-edit-profile')), findsOneWidget);
     expect(find.byKey(const Key('home-generate')), findsOneWidget);
     expect(find.byKey(const Key('home-publish')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('home-insights')), 120);
     expect(find.byKey(const Key('home-insights')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('home-settings')), 120);
     expect(find.byKey(const Key('home-settings')), findsOneWidget);
   });
 
@@ -130,6 +132,12 @@ void main() {
     await _pumpHome(tester);
 
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-insights')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-insights')));
     await tester.pump(); // start navigation

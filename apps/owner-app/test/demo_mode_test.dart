@@ -37,7 +37,7 @@ void main() {
     // Routes directly into Counterline Waiting Line (no DemoShell banner).
     expect(find.byKey(const Key('demo-banner')), findsNothing);
     expect(find.byType(WaitingLineView), findsOneWidget);
-    expect(find.text('Waiting Line'), findsOneWidget);
+    expect(find.text('Antrean'), findsOneWidget);
     expect(find.text('Daniel Park'), findsWidgets);
 
     // Shop tab exposes owner tools + Reset/Exit demo.
@@ -85,6 +85,10 @@ void main() {
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     expect(find.text(replyText), findsOneWidget);
+
+    // The mobile chat detail hides the bottom nav; return to the queue first.
+    await tester.tap(find.byKey(const Key('chat-back-btn')));
+    await tester.pumpAndSettle();
 
     // Reset demo fixtures via Shop tab.
     await tester.tap(find.byKey(const Key('shell-nav-shop')));

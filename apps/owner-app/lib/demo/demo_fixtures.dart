@@ -3,6 +3,7 @@
 import '../data/call_log_models.dart';
 import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
+import '../data/feed_models.dart';
 import '../data/insights_repository.dart';
 import '../data/photo_models.dart';
 import '../data/profile_models.dart';
@@ -285,7 +286,8 @@ class DemoFixtureStore {
       ),
       blockedVisitors = const [],
       photos = [],
-      callLog = _buildDemoCallLog(now.toLocal());
+      callLog = _buildDemoCallLog(now.toLocal()),
+      feedPosts = _buildDemoFeed(now.toLocal());
 
   BusinessProfile profile;
   List<TeamMember> members;
@@ -302,6 +304,73 @@ class DemoFixtureStore {
   List<BlockedVisitor> blockedVisitors;
   List<Photo> photos;
   List<CallLogEntry> callLog;
+  List<FeedPost> feedPosts;
+}
+
+/// Deterministic Feed fixtures matching Figma node 13-1049 (Cedar St.
+/// Optical timeline: two text updates, one photo, one video clip, plus a
+/// flat verified customer post).
+List<FeedPost> _buildDemoFeed(DateTime now) {
+  return [
+    FeedPost(
+      id: 'demo-post-1',
+      authorName: 'Cedar St. Optical',
+      authorHandle: 'cedaroptical',
+      verified: true,
+      createdAt: now.subtract(const Duration(minutes: 12)),
+      body:
+          'Walk-in hinge & nose-pad adjustments are open until 6:00 PM today '
+          '— no appointment needed, just drop by the counter.',
+      commentCount: 4,
+      repostCount: 2,
+      likeCount: 18,
+    ),
+    FeedPost(
+      id: 'demo-post-2',
+      authorName: 'Cedar St. Optical',
+      authorHandle: 'cedaroptical',
+      verified: true,
+      createdAt: now.subtract(const Duration(hours: 1)),
+      body:
+          'Fresh batch of tortoiseshell & titanium frames just landed on the '
+          'front tray. Stop by to try them on in person.',
+      mediaKind: FeedMediaKind.photo,
+      mediaAsset: 'assets/feed/feed_photo.png',
+      commentCount: 7,
+      repostCount: 5,
+      likeCount: 34,
+    ),
+    FeedPost(
+      id: 'demo-post-3',
+      authorName: 'Cedar St. Optical',
+      authorHandle: 'cedaroptical',
+      verified: true,
+      createdAt: now.subtract(const Duration(hours: 3)),
+      body:
+          'A quick look at how we gently adjust temple arms so they sit '
+          'comfortably behind your ear.',
+      mediaKind: FeedMediaKind.video,
+      mediaAsset: 'assets/feed/feed_video.png',
+      videoDuration: const Duration(seconds: 14),
+      commentCount: 3,
+      repostCount: 4,
+      likeCount: 29,
+    ),
+    FeedPost(
+      id: 'demo-post-4',
+      authorName: 'Daniel Park',
+      authorHandle: 'danielp',
+      verified: true,
+      flatAvatar: true,
+      createdAt: now.subtract(const Duration(days: 1)),
+      body:
+          'Picked up my new progressives this morning — zero adjustment '
+          'needed. Thanks Sam!',
+      commentCount: 1,
+      repostCount: 0,
+      likeCount: 11,
+    ),
+  ];
 }
 
 /// Deterministic Calls-screen fixture anchored to [now] (wall-clock local).

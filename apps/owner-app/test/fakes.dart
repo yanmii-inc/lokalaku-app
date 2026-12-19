@@ -13,6 +13,8 @@ import 'package:lokalaku/auth/membership_loader.dart';
 import 'package:lokalaku/config.dart';
 import 'package:lokalaku/data/chat_models.dart';
 import 'package:lokalaku/data/chat_repository.dart';
+import 'package:lokalaku/data/feed_models.dart';
+import 'package:lokalaku/data/feed_repository.dart';
 import 'package:lokalaku/data/notification_models.dart';
 import 'package:lokalaku/data/notification_repository.dart';
 import 'package:lokalaku/data/photo_models.dart';
@@ -730,5 +732,46 @@ class FakeOnDutyServiceMonitor implements OnDutyServiceMonitor {
   @override
   Future<void> stop() async {
     stops++;
+  }
+}
+
+class FakeFeedRepository implements FeedRepository {
+  FakeFeedRepository({List<FeedPost> existing = const [], this.loadError, this.publishError})
+    : _posts = List.of(existing);
+
+  final List<FeedPost> _posts;
+  final Object? loadError;
+  final Object? publishError;
+  final published = <FeedPostDraft>[];
+
+  @override
+  Future<List<FeedPost>> posts(String businessId) async {
+    if (loadError != null) throw loadError!;
+    return List.unmodifiable(_posts);
+  }
+
+  @override
+  Future<FeedPost> publish(String businessId, FeedPostDraft draft) async {
+    if (publishError != null) throw publishError!;
+    published.add(draft);
+    final post = FeedPost(
+      id: 'fake-post-${_posts.length + 1}',
+      authorName: draft.authorName,
+      authorHandle: draft.authorHandle,
+      verified: true,
+      createdAt: draft.createdAt,
+      body: draft.body,
+      mediaKind: draft.mediaKind,
+      mediaAsset:
+          draft.mediaAsset ??
+          switch (draft.mediaKind) {
+            FeedMediaKind.photo => 'assets/feed/feed_photo.png',
+            FeedMediaKind.video => 'assets/feed/feed_video.png',
+            FeedMediaKind.none => null,
+          },
+      videoDuration: draft.videoDuration,
+    );
+    _posts.insert(0, post);
+    return post;
   }
 }

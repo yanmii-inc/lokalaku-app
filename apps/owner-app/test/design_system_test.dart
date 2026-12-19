@@ -296,7 +296,7 @@ void main() {
     expect(cardDecoration.color, scheme.surfaceContainerLowest);
     expect(
       (cardDecoration.border! as Border).top.color,
-      scheme.outlineVariant.withValues(alpha: 0.65),
+      scheme.outlineVariant.withValues(alpha: 0.85),
     );
 
     final attentionContainer = tester.widget<Container>(
@@ -330,7 +330,20 @@ void main() {
         )
         .toList();
     expect((containers[0].decoration! as BoxDecoration).color, CounterlineColors.verified);
-    expect((containers[1].decoration! as BoxDecoration).color, scheme.secondaryContainer);
+    final unverified = containers[1].decoration! as BoxDecoration;
+    expect(unverified.color, scheme.surfaceContainerLowest);
+    expect((unverified.border! as Border).top.color, scheme.outlineVariant);
+  });
+
+  testWidgets('section header uses one muted label style with trailing slot', (tester) async {
+    await _pump(tester, const AppSectionHeader(label: 'Shared Location', trailing: Text('0.3 mi')));
+
+    final label = tester.widget<Text>(find.text('Shared Location'));
+    expect(
+      label.style,
+      AppTypography.sectionLabel.copyWith(color: AppTheme.light().colorScheme.onSurfaceVariant),
+    );
+    expect(find.text('0.3 mi'), findsOneWidget);
   });
 
   testWidgets('avatar renders initials and optional verified overlay', (tester) async {
@@ -408,6 +421,6 @@ void main() {
     );
     final decoration = container.decoration! as BoxDecoration;
     expect(decoration.color, scheme.surfaceContainerLowest);
-    expect((decoration.border! as Border).top.color, scheme.outlineVariant.withValues(alpha: 0.65));
+    expect((decoration.border! as Border).top.color, scheme.outlineVariant.withValues(alpha: 0.85));
   });
 }

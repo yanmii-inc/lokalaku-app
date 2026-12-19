@@ -31,7 +31,7 @@ class AppSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hairline = scheme.outlineVariant.withValues(alpha: 0.65);
+    final hairline = scheme.outlineVariant.withValues(alpha: 0.85);
     final (background, border) = switch (tone) {
       AppSurfaceTone.base => (scheme.surfaceContainerLowest, hairline),
       AppSurfaceTone.quiet => (scheme.surfaceContainerLow, hairline),
@@ -50,6 +50,15 @@ class AppSurface extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: border),
+        boxShadow: tone == AppSurfaceTone.base
+            ? [
+                BoxShadow(
+                  color: scheme.onSurface.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -248,6 +257,119 @@ class AppPillButton extends StatelessWidget {
   }
 }
 
+/// Shell navigation destination shared by the mobile bottom bar and the
+/// desktop rail. Both layouts use the same themed Material interaction,
+/// selected treatment, 48dp minimum hit region and semantics contract.
+enum AppNavLayout { bar, rail }
+
+class AppNavigationButton extends StatelessWidget {
+  const AppNavigationButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.layout = AppNavLayout.rail,
+    this.badgeCount = 0,
+    this.badgeKey,
+  });
+
+  final CounterlineIconName icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final AppNavLayout layout;
+  final int badgeCount;
+  final Key? badgeKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = context.counterlineColors;
+    final radius = BorderRadius.circular(AppRadii.xl);
+    final isBar = layout == AppNavLayout.bar;
+    final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
+
+    final decoration = BoxDecoration(
+      color: selected ? colors.surfaceVariant : Colors.transparent,
+      borderRadius: radius,
+      border: selected ? Border.all(color: scheme.primary.withValues(alpha: 0.22)) : null,
+    );
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            canRequestFocus: true,
+            focusColor: scheme.primary.withValues(alpha: 0.14),
+            hoverColor: scheme.primary.withValues(alpha: 0.08),
+            highlightColor: scheme.primary.withValues(alpha: 0.10),
+            splashColor: scheme.primary.withValues(alpha: 0.14),
+            child: Ink(
+              decoration: decoration,
+              child: ConstrainedBox(
+                constraints: isBar
+                    ? const BoxConstraints(minWidth: 48, minHeight: 48)
+                    : const BoxConstraints.tightFor(width: 48, height: 48),
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (selected)
+                      Positioned(
+                        left: 6,
+                        top: isBar ? 10 : 12,
+                        bottom: isBar ? 10 : 12,
+                        width: 3,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            borderRadius: BorderRadius.circular(AppRadii.full),
+                          ),
+                        ),
+                      ),
+                    CounterlineIcon(icon, size: isBar ? 24 : 22, color: foreground),
+                    if (badgeCount > 0)
+                      Positioned(
+                        top: isBar ? -4 : 4,
+                        right: isBar ? 18 : 4,
+                        child: Container(
+                          key: badgeKey,
+                          constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: scheme.secondary,
+                            borderRadius: BorderRadius.circular(AppRadii.full),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '$badgeCount',
+                            style: AppTypography.monoSm.copyWith(
+                              color: scheme.onSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Text field wrapper that keeps label, helper, and error placement
 /// consistent. Validation copy comes from the caller; this widget never
 /// validates or persists values.
@@ -380,9 +502,9 @@ class AppStatusBadge extends StatelessWidget {
   }
 }
 
-/// Verified/unverified customer badge. Verified uses the high-contrast pine
-/// verified token; unverified uses the warm terracotta-apricot container so
-/// staff can triage at a glance.
+/// Verified/unverified customer badge. Verified keeps the high-contrast pine
+/// token; unverified is a neutral outlined chip so terracotta/amber stays
+/// reserved for incoming-call urgency and notification counts.
 class AppVerificationBadge extends StatelessWidget {
   const AppVerificationBadge({super.key, required this.verified, this.label, this.compact = false});
 
@@ -393,8 +515,8 @@ class AppVerificationBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final background = verified ? CounterlineColors.verified : scheme.secondaryContainer;
-    final foreground = verified ? CounterlineColors.onVerified : scheme.onSecondaryContainer;
+    final background = verified ? CounterlineColors.verified : scheme.surfaceContainerLowest;
+    final foreground = verified ? CounterlineColors.onVerified : scheme.onSurfaceVariant;
 
     final content = Row(
       mainAxisSize: MainAxisSize.min,
@@ -428,8 +550,40 @@ class AppVerificationBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: BorderRadius.circular(AppRadii.full),
+          border: verified ? null : Border.all(color: scheme.outlineVariant),
         ),
         child: content,
+      ),
+    );
+  }
+}
+
+/// Shared section heading for panes, cards and dossier blocks. Keeps one
+/// eyebrow style across the shell and accepts an optional trailing value
+/// (count pill, distance, action).
+class AppSectionHeader extends StatelessWidget {
+  const AppSectionHeader({super.key, required this.label, this.trailing});
+
+  final String label;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.sectionLabel.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
+        ],
       ),
     );
   }

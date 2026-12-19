@@ -42,6 +42,14 @@ enum CounterlineIconName {
   missed,
   chat,
   check,
+  eyeglasses,
+  video,
+  repost,
+  heart,
+  play,
+  feed,
+  brandMark,
+  info,
 }
 
 /// Named aliases so screens can read like the design language.
@@ -81,6 +89,14 @@ abstract final class CounterlineIcons {
   static const missed = CounterlineIconName.missed;
   static const chat = CounterlineIconName.chat;
   static const check = CounterlineIconName.check;
+  static const eyeglasses = CounterlineIconName.eyeglasses;
+  static const video = CounterlineIconName.video;
+  static const repost = CounterlineIconName.repost;
+  static const heart = CounterlineIconName.heart;
+  static const play = CounterlineIconName.play;
+  static const feed = CounterlineIconName.feed;
+  static const brandMark = CounterlineIconName.brandMark;
+  static const info = CounterlineIconName.info;
 }
 
 /// A Counterline icon rendered with a custom painter on a 24x24 grid.
@@ -578,6 +594,115 @@ class CounterlineIconPainter extends CustomPainter {
             ..lineTo(18.5, 7.5),
           stroke,
         );
+      case CounterlineIconName.eyeglasses:
+        canvas.drawCircle(const Offset(7.2, 13), 3.3, stroke);
+        canvas.drawCircle(const Offset(16.8, 13), 3.3, stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(10.5, 12.5)
+            ..quadraticBezierTo(12, 11.2, 13.5, 12.5),
+          stroke,
+        );
+        canvas.drawLine(const Offset(4, 12.2), const Offset(2.5, 10.5), stroke);
+        canvas.drawLine(const Offset(20, 12.2), const Offset(21.5, 10.5), stroke);
+      case CounterlineIconName.video:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(3, 6.5, 12.5, 11),
+            const Radius.circular(2.5),
+          ),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(15.5, 10.2)
+            ..lineTo(21, 7.5)
+            ..lineTo(21, 16.5)
+            ..lineTo(15.5, 13.8)
+            ..close(),
+          stroke,
+        );
+      case CounterlineIconName.repost:
+        canvas.drawPath(
+          Path()
+            ..moveTo(17, 4.5)
+            ..lineTo(19.5, 7)
+            ..lineTo(17, 9.5),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 11)
+            ..lineTo(5, 8.5)
+            ..quadraticBezierTo(5, 7, 6.5, 7)
+            ..lineTo(19.5, 7),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(7, 19.5)
+            ..lineTo(4.5, 17)
+            ..lineTo(7, 14.5),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(19, 13)
+            ..lineTo(19, 15.5)
+            ..quadraticBezierTo(19, 17, 17.5, 17)
+            ..lineTo(4.5, 17),
+          stroke,
+        );
+      case CounterlineIconName.heart:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 19.5)
+            ..cubicTo(12, 19.5, 4, 14.2, 4, 8.8)
+            ..cubicTo(4, 6.2, 6, 4.5, 8.2, 4.5)
+            ..cubicTo(9.8, 4.5, 11.2, 5.4, 12, 6.8)
+            ..cubicTo(12.8, 5.4, 14.2, 4.5, 15.8, 4.5)
+            ..cubicTo(18, 4.5, 20, 6.2, 20, 8.8)
+            ..cubicTo(20, 14.2, 12, 19.5, 12, 19.5)
+            ..close(),
+          stroke,
+        );
+      case CounterlineIconName.play:
+        canvas.drawPath(
+          Path()
+            ..moveTo(8, 5.5)
+            ..lineTo(18.5, 12)
+            ..lineTo(8, 18.5)
+            ..close(),
+          fill,
+        );
+      case CounterlineIconName.feed:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(4, 4, 16, 16), const Radius.circular(3)),
+          stroke,
+        );
+        canvas.drawLine(const Offset(8, 9), const Offset(16, 9), stroke);
+        canvas.drawLine(const Offset(8, 13), const Offset(16, 13), stroke);
+        canvas.drawLine(const Offset(8, 17), const Offset(13, 17), stroke);
+      case CounterlineIconName.brandMark:
+        // Botanical leaf + counter arch emblem distinct from Shop storefront.
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 19)
+            ..cubicTo(5, 10, 10, 5, 19, 5)
+            ..cubicTo(19, 14, 14, 19, 5, 19)
+            ..close(),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 19)
+            ..quadraticBezierTo(11, 13, 16, 8),
+          stroke,
+        );
+      case CounterlineIconName.info:
+        canvas.drawCircle(const Offset(12, 12), 9, stroke);
+        canvas.drawLine(const Offset(12, 11), const Offset(12, 16), stroke);
+        canvas.drawCircle(const Offset(12, 7.8), 0.8, fill);
     }
 
     canvas.restore();

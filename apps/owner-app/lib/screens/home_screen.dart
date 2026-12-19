@@ -7,9 +7,11 @@ import '../app.dart';
 import '../auth/auth_providers.dart';
 import '../auth/membership_loader.dart';
 import '../data/call_log_models.dart';
+import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import '../data/notification_repository.dart';
+import '../data/profile_repository.dart';
 import '../data/team_repository.dart';
 import '../demo/demo_mode.dart';
 import '../design_system/design_system.dart';
@@ -20,15 +22,17 @@ import '../features/insights/insights_screen.dart';
 import '../features/publish/publish_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../l10n/app_localizations.dart';
-import '../services/on_duty_service_monitor.dart';
 import 'active_chat_view.dart';
 import 'calls_view.dart';
 import 'customers_screen.dart';
+import 'feed_view.dart';
 import 'notification_health_screen.dart';
 import 'photos_screen.dart';
 import 'profile_editor_screen.dart';
 import 'team_screen.dart';
 import 'waiting_line_view.dart';
+
+export 'on_duty_toggle.dart';
 
 final waitingLineCountProvider = FutureProvider.autoDispose.family<int, String>((
   ref,
@@ -59,6 +63,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   _CounterlineTab _tab = _CounterlineTab.chats;
   Conversation? _selectedConversation;
+  bool _showingFeed = false;
+
+  void _selectTab(_CounterlineTab next) => setState(() {
+    _showingFeed = false;
+    _tab = next;
+  });
+
+  bool _canPopInShell(bool isDesktop) =>
+      _showingFeed ||
+      (!isDesktop && _tab == _CounterlineTab.chats && _selectedConversation != null) ||
+      _tab != _CounterlineTab.chats;
+
+  void _handleInShellBack(bool isDesktop) {
+    if (_showingFeed) {
+      setState(() => _showingFeed = false);
+      return;
+    }
+    if (!isDesktop && _tab == _CounterlineTab.chats && _selectedConversation != null) {
+      setState(() => _selectedConversation = null);
+      return;
+    }
+    if (_tab != _CounterlineTab.chats) {
+      _selectTab(_CounterlineTab.chats);
+    }
+  }
 
   String get _businessId => widget.active.businessId;
   bool get _isOwner => widget.active.role == 'owner';
@@ -73,22 +102,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
         final showContextPane = constraints.maxWidth >= _contextPaneBreakpoint;
-        return Scaffold(
-          key: Key(isDesktop ? 'home-shell-desktop' : 'home-shell-mobile'),
-          backgroundColor: colors.background,
-          body: SafeArea(
-            child: Column(
-              children: [
-                _healthWarning(context, ref, l10n, _businessId),
-                Expanded(
-                  child: isDesktop
-                      ? _buildDesktop(colors, waitingCount, showContextPane)
-                      : _buildMobile(colors, waitingCount),
-                ),
-              ],
+        // Active Chat is a leaf detail on mobile: hide the bottom nav so the
+        // composer and thread get the full height without stacked bars.
+        final isMobileChatDetail =
+            !isDesktop &&
+            !_showingFeed &&
+            _tab == _CounterlineTab.chats &&
+            _selectedConversation != null;
+        return PopScope(
+          canPop: !_canPopInShell(isDesktop),
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _handleInShellBack(isDesktop);
+          },
+          child: Scaffold(
+            key: Key(isDesktop ? 'home-shell-desktop' : 'home-shell-mobile'),
+            backgroundColor: colors.background,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _healthWarning(context, ref, l10n, _businessId),
+                  Expanded(
+                    child: isDesktop
+                        ? _buildDesktop(colors, waitingCount, showContextPane)
+                        : _buildMobile(colors, waitingCount),
+                  ),
+                ],
+              ),
             ),
+            bottomNavigationBar: isDesktop || isMobileChatDetail
+                ? null
+                : _buildMobileBottomNav(colors, waitingCount),
           ),
-          bottomNavigationBar: isDesktop ? null : _buildMobileBottomNav(colors, waitingCount),
         );
       },
     );
@@ -96,17 +140,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   // ===== Mobile (< 840dp) =====
 
+  String _callbackTopic(Callback cb, AppLocalizations l10n) {
+    final note = cb.note?.trim() ?? '';
+    return note.isEmpty ? l10n.incomingVoiceCallTopic : note;
+  }
+
   Widget _buildMobile(CounterlineColorTokens colors, int waitingCount) {
+    final l10n = AppLocalizations.of(context)!;
+    if (_showingFeed) {
+      return FeedView(businessId: _businessId, onBack: () => setState(() => _showingFeed = false));
+    }
     return switch (_tab) {
       _CounterlineTab.chats =>
         _selectedConversation != null
             ? ActiveChatView(
                 businessId: _businessId,
                 conversation: _selectedConversation,
+                showContextButton: true,
                 onBack: () => setState(() => _selectedConversation = null),
                 onStartVoiceCall: () => _openOnCall(
-                  visitorName: _selectedConversation?.visitorName ?? 'Visitor',
-                  topic: 'Active counter call',
+                  visitorName: _selectedConversation?.visitorName ?? l10n.visitorFallbackName,
+                  topic: l10n.callTopicActiveCounter,
                   verified: _selectedConversation?.visitorContact?.isNotEmpty == true,
                 ),
               )
@@ -116,8 +170,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onSelectConversation: (c) => setState(() => _selectedConversation = c),
                 onAcceptCall: (cb) => _openOnCall(
                   visitorName: cb.name,
-                  topic: cb.note ?? 'Incoming voice call',
-                  verified: true,
+                  topic: _callbackTopic(cb, l10n),
+                  verified: cb.phone.trim().isNotEmpty,
                 ),
               ),
       _CounterlineTab.calls => CallsView(
@@ -132,11 +186,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _tab = _CounterlineTab.chats;
         }),
       ),
-      _CounterlineTab.shop => _ShopManagementHub(businessId: _businessId, isOwner: _isOwner),
+      _CounterlineTab.shop => _ShopManagementHub(
+        businessId: _businessId,
+        isOwner: _isOwner,
+        onOpenFeed: () => setState(() => _showingFeed = true),
+      ),
     };
   }
 
   Widget _buildMobileBottomNav(CounterlineColorTokens colors, int waitingCount) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       key: const Key('shell-bottom-nav'),
       decoration: BoxDecoration(
@@ -159,38 +218,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               _MobileNavButton(
                 key: const Key('shell-nav-chats'),
                 icon: CounterlineIcons.activeChat,
-                label: 'Chats',
-                selected: _tab == _CounterlineTab.chats,
+                label: l10n.navChats,
+                selected: !_showingFeed && _tab == _CounterlineTab.chats,
                 badgeCount: waitingCount,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.chats),
+                onTap: () => _selectTab(_CounterlineTab.chats),
               ),
               const SizedBox(width: AppSpacing.xs),
               _MobileNavButton(
                 key: const Key('shell-nav-calls'),
                 icon: CounterlineIcons.phone,
-                label: 'Calls',
-                selected: _tab == _CounterlineTab.calls,
+                label: l10n.callsTitle,
+                selected: !_showingFeed && _tab == _CounterlineTab.calls,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.calls),
+                onTap: () => _selectTab(_CounterlineTab.calls),
               ),
               const SizedBox(width: AppSpacing.xs),
               _MobileNavButton(
                 key: const Key('shell-nav-customers'),
                 icon: CounterlineIcons.customers,
-                label: 'Customers',
-                selected: _tab == _CounterlineTab.customers,
+                label: l10n.navCustomers,
+                selected: !_showingFeed && _tab == _CounterlineTab.customers,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.customers),
+                onTap: () => _selectTab(_CounterlineTab.customers),
               ),
               const SizedBox(width: AppSpacing.xs),
               _MobileNavButton(
                 key: const Key('shell-nav-shop'),
                 icon: CounterlineIcons.store,
-                label: 'Shop',
+                label: l10n.navShop,
                 selected: _tab == _CounterlineTab.shop,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.shop),
+                onTap: () => _selectTab(_CounterlineTab.shop),
               ),
             ],
           ),
@@ -205,71 +264,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final convs =
         ref.watch(conversationsProvider(_businessId)).valueOrNull ?? const <Conversation>[];
     final effectiveSelected = _selectedConversation ?? (convs.isNotEmpty ? convs.first : null);
+    final l10n = AppLocalizations.of(context)!;
 
     return Row(
       children: [
         _buildDesktopRail(colors, waitingCount),
         Expanded(
-          child: switch (_tab) {
-            _CounterlineTab.chats => Row(
-              children: [
-                SizedBox(
-                  width: 340,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        right: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+          child: _showingFeed
+              ? FeedView(
+                  businessId: _businessId,
+                  onBack: () => setState(() => _showingFeed = false),
+                )
+              : switch (_tab) {
+                  _CounterlineTab.chats => Row(
+                    children: [
+                      SizedBox(
+                        width: 340,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              right: BorderSide(
+                                color: colors.outlineVariant.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          ),
+                          child: WaitingLineView(
+                            businessId: _businessId,
+                            compact: true,
+                            activeConversationId: effectiveSelected?.id,
+                            onSelectConversation: (c) => setState(() => _selectedConversation = c),
+                            onAcceptCall: (cb) => _openOnCall(
+                              visitorName: cb.name,
+                              topic: _callbackTopic(cb, l10n),
+                              verified: cb.phone.trim().isNotEmpty,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    child: WaitingLineView(
-                      businessId: _businessId,
-                      compact: true,
-                      activeConversationId: effectiveSelected?.id,
-                      onSelectConversation: (c) => setState(() => _selectedConversation = c),
-                      onAcceptCall: (cb) => _openOnCall(
-                        visitorName: cb.name,
-                        topic: cb.note ?? 'Incoming voice call',
-                        verified: true,
+                      Expanded(
+                        child: ActiveChatView(
+                          businessId: _businessId,
+                          isDesktop: true,
+                          showContextButton: !showContextPane,
+                          conversation: effectiveSelected,
+                          onStartVoiceCall: () => _openOnCall(
+                            visitorName: effectiveSelected?.visitorName ?? l10n.visitorFallbackName,
+                            topic: l10n.callTopicActiveCounter,
+                            verified: effectiveSelected?.visitorContact?.isNotEmpty == true,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (showContextPane)
+                        VisitorContextPanel(
+                          businessId: _businessId,
+                          conversation: effectiveSelected,
+                        ),
+                    ],
                   ),
-                ),
-                Expanded(
-                  child: ActiveChatView(
+                  _CounterlineTab.calls => CallsView(
                     businessId: _businessId,
-                    isDesktop: true,
-                    conversation: effectiveSelected,
-                    onStartVoiceCall: () => _openOnCall(
-                      visitorName: effectiveSelected?.visitorName ?? 'Visitor',
-                      topic: 'Active counter call',
-                      verified: effectiveSelected?.visitorContact?.isNotEmpty == true,
-                    ),
+                    onOpenOnCall: _openCallForEntry,
+                    onOpenChat: _openChatForEntry,
                   ),
-                ),
-                if (showContextPane)
-                  VisitorContextPanel(businessId: _businessId, conversation: effectiveSelected),
-              ],
-            ),
-            _CounterlineTab.calls => CallsView(
-              businessId: _businessId,
-              onOpenOnCall: _openCallForEntry,
-              onOpenChat: _openChatForEntry,
-            ),
-            _CounterlineTab.customers => CustomersDirectory(
-              businessId: _businessId,
-              onOpenConversation: (c) => setState(() {
-                _selectedConversation = c;
-                _tab = _CounterlineTab.chats;
-              }),
-            ),
-            _CounterlineTab.shop => _ShopManagementHub(businessId: _businessId, isOwner: _isOwner),
-          },
+                  _CounterlineTab.customers => CustomersDirectory(
+                    businessId: _businessId,
+                    onOpenConversation: (c) => setState(() {
+                      _selectedConversation = c;
+                      _tab = _CounterlineTab.chats;
+                    }),
+                  ),
+                  _CounterlineTab.shop => _ShopManagementHub(
+                    businessId: _businessId,
+                    isOwner: _isOwner,
+                    onOpenFeed: () => setState(() => _showingFeed = true),
+                  ),
+                },
         ),
       ],
     );
   }
 
   Widget _buildDesktopRail(CounterlineColorTokens colors, int waitingCount) {
+    final l10n = AppLocalizations.of(context)!;
+    final profileName = ref.watch(profileProvider(_businessId)).valueOrNull?.name.trim() ?? '';
+    final brandLabel = profileName.isEmpty ? l10n.unknownBusiness : profileName;
+    final roleLabel = _isOwner ? l10n.roleOwnerLabel : l10n.roleStaffLabel;
     return Container(
       key: const Key('shell-nav-rail'),
       width: 76,
@@ -283,76 +362,92 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           Column(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(AppRadii.lg),
-                ),
-                child: Center(
-                  child: CounterlineIcon(CounterlineIcons.store, size: 22, color: colors.onPrimary),
+              Tooltip(
+                message: '$brandLabel · $roleLabel',
+                child: Semantics(
+                  label: '$brandLabel · $roleLabel',
+                  child: Container(
+                    key: const Key('rail-brand-mark'),
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                    ),
+                    child: Center(
+                      child: CounterlineIcon(
+                        CounterlineIcons.brandMark,
+                        size: 22,
+                        color: colors.onPrimary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
               _RailNavButton(
                 key: const Key('rail-nav-chats'),
                 icon: CounterlineIcons.activeChat,
-                tooltip: 'Chats',
-                selected: _tab == _CounterlineTab.chats,
+                tooltip: l10n.navChats,
+                selected: !_showingFeed && _tab == _CounterlineTab.chats,
                 badgeCount: waitingCount,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.chats),
+                onTap: () => _selectTab(_CounterlineTab.chats),
               ),
               const SizedBox(height: AppSpacing.sm),
               _RailNavButton(
                 key: const Key('rail-nav-calls'),
                 icon: CounterlineIcons.phone,
-                tooltip: 'Calls',
-                selected: _tab == _CounterlineTab.calls,
+                tooltip: l10n.callsTitle,
+                selected: !_showingFeed && _tab == _CounterlineTab.calls,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.calls),
+                onTap: () => _selectTab(_CounterlineTab.calls),
               ),
               const SizedBox(height: AppSpacing.sm),
               _RailNavButton(
                 key: const Key('rail-nav-customers'),
                 icon: CounterlineIcons.customers,
-                tooltip: 'Customers',
-                selected: _tab == _CounterlineTab.customers,
+                tooltip: l10n.navCustomers,
+                selected: !_showingFeed && _tab == _CounterlineTab.customers,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.customers),
+                onTap: () => _selectTab(_CounterlineTab.customers),
               ),
               const SizedBox(height: AppSpacing.sm),
               _RailNavButton(
                 key: const Key('rail-nav-shop'),
                 icon: CounterlineIcons.store,
-                tooltip: 'Shop',
+                tooltip: l10n.navShop,
                 selected: _tab == _CounterlineTab.shop,
                 colors: colors,
-                onTap: () => setState(() => _tab = _CounterlineTab.shop),
+                onTap: () => _selectTab(_CounterlineTab.shop),
               ),
             ],
           ),
-          _RailNavButton(
-            icon: CounterlineIcons.settings,
-            tooltip: 'Settings',
-            selected: false,
-            colors: colors,
-            onTap: () => setState(() => _tab = _CounterlineTab.shop),
-          ),
+          if (_isOwner)
+            _RailNavButton(
+              key: const Key('rail-nav-settings'),
+              icon: CounterlineIcons.settings,
+              tooltip: l10n.settingsTitle,
+              selected: false,
+              colors: colors,
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => SettingsScreen(businessId: _businessId))),
+            ),
         ],
       ),
     );
   }
 
   void _openCallForEntry(CallLogEntry entry) {
+    final l10n = AppLocalizations.of(context)!;
     _openOnCall(
       visitorName: entry.name,
       topic: (entry.topic ?? '').trim().isNotEmpty
           ? entry.topic!.trim()
           : entry.missed
-          ? 'Missed call'
-          : 'Counter call',
+          ? l10n.callTopicMissed
+          : l10n.callTopicCounter,
       verified: entry.verified,
     );
   }
@@ -382,13 +477,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
-  void _openOnCall({required String visitorName, required String topic, required bool verified}) {
+  Future<void> _openOnCall({
+    required String visitorName,
+    required String topic,
+    required bool verified,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    String rawName = '';
+    try {
+      rawName = (await ref.read(profileProvider(_businessId).future)).name.trim();
+    } catch (_) {
+      rawName = '';
+    }
+    if (!mounted) return;
+    final businessName = rawName.isEmpty ? l10n.unknownBusiness : rawName;
     final controller = ref.read(voiceCallControllerProvider.notifier);
     controller.startIncoming(
       VoiceCallSession(
         id: 'call-${DateTime.now().millisecondsSinceEpoch}',
         businessId: _businessId,
-        businessName: 'Cedar St. Optical',
+        businessName: businessName,
         visitorId: 'vis-$visitorName',
         visitorName: visitorName,
         visitorVerified: verified,
@@ -425,53 +533,14 @@ class _MobileNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Semantics(
+      child: AppNavigationButton(
+        icon: icon,
         label: label,
         selected: selected,
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.xl),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: selected ? colors.surfaceVariant : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadii.xl),
-              border: selected ? Border.all(color: colors.primary.withValues(alpha: 0.2)) : null,
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                CounterlineIcon(
-                  icon,
-                  size: 24,
-                  color: selected ? colors.primary : colors.onSurfaceVariant,
-                ),
-                if (badgeCount > 0)
-                  Positioned(
-                    top: -4,
-                    right: 18,
-                    child: Container(
-                      key: const Key('waiting-line-badge'),
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: colors.secondary,
-                        borderRadius: BorderRadius.circular(AppRadii.full),
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: AppTypography.monoSm.copyWith(
-                          color: colors.onSecondary,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        layout: AppNavLayout.bar,
+        badgeCount: badgeCount,
+        badgeKey: badgeCount > 0 ? const Key('waiting-line-badge') : null,
+        onTap: onTap,
       ),
     );
   }
@@ -497,57 +566,28 @@ class _RailNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: selected ? colors.surfaceVariant : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadii.xl),
-            border: selected ? Border.all(color: colors.primary.withValues(alpha: 0.2)) : null,
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              CounterlineIcon(
-                icon,
-                size: 22,
-                color: selected ? colors.primary : colors.onSurfaceVariant,
-              ),
-              if (badgeCount > 0)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: colors.secondary,
-                      borderRadius: BorderRadius.circular(AppRadii.full),
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: AppTypography.monoSm.copyWith(color: colors.onSecondary, fontSize: 9),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+    return AppNavigationButton(
+      icon: icon,
+      label: tooltip,
+      selected: selected,
+      layout: AppNavLayout.rail,
+      badgeCount: badgeCount,
+      badgeKey: badgeCount > 0 ? const Key('waiting-line-badge') : null,
+      onTap: onTap,
     );
   }
 }
 
 class _ShopManagementHub extends ConsumerWidget {
-  const _ShopManagementHub({required this.businessId, required this.isOwner});
+  const _ShopManagementHub({
+    required this.businessId,
+    required this.isOwner,
+    required this.onOpenFeed,
+  });
 
   final String businessId;
   final bool isOwner;
+  final VoidCallback onOpenFeed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -555,142 +595,345 @@ class _ShopManagementHub extends ConsumerWidget {
     final colors = context.counterlineColors;
     final locale = ref.watch(localeProvider).value;
     final demoSession = ref.watch(demoSessionProvider);
+    final rawName = ref.watch(profileProvider(businessId)).valueOrNull?.name.trim() ?? '';
+    final businessName = rawName.isEmpty ? l10n.unknownBusiness : rawName;
+    final roleLabel = isOwner ? l10n.roleOwnerLabel : l10n.roleStaffLabel;
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              'Shop & Counter',
-              style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isOwner ? l10n.shellHubTitleOwner : l10n.shellHubTitleStaff,
+                  style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        businessName,
+                        key: const Key('hub-business-name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Container(
+                      key: const Key('hub-role-badge'),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(AppRadii.full),
+                      ),
+                      child: Text(
+                        roleLabel,
+                        style: AppTypography.labelMd.copyWith(color: colors.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: () {
-                final next = (locale?.languageCode ?? 'en') == 'id'
-                    ? const Locale('en')
-                    : const Locale('id');
-                ref.read(localeProvider.notifier).set(next);
-              },
-              child: Text(
-                (locale?.languageCode ?? 'id').toUpperCase(),
-                style: AppTypography.monoMd.copyWith(color: colors.primary),
+            _LanguageMenuButton(locale: locale, colors: colors),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _HubSection(
+          title: l10n.hubSectionCounter,
+          colors: colors,
+          rows: [
+            if (isOwner)
+              _ShopRow(
+                key: const Key('home-feed'),
+                icon: CounterlineIcons.feed,
+                title: l10n.feedShopTitle,
+                subtitle: l10n.hubFeedSubtitle,
+                colors: colors,
+                onTap: onOpenFeed,
+              ),
+            _ShopRow(
+              key: const Key('home-health'),
+              icon: CounterlineIcons.bell,
+              title: l10n.healthTitle,
+              subtitle: l10n.hubHealthSubtitle,
+              colors: colors,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => NotificationHealthScreen(businessId: businessId)),
               ),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
         if (isOwner) ...[
-          _ShopRow(
-            key: const Key('home-edit-profile'),
-            icon: CounterlineIcons.store,
-            title: l10n.profileTitle,
-            subtitle: 'Hours, services, location & contact toggles',
+          const SizedBox(height: AppSpacing.lg),
+          _HubSection(
+            title: l10n.hubSectionBusiness,
             colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => ProfileEditorScreen(businessId: businessId))),
+            rows: [
+              _ShopRow(
+                key: const Key('home-edit-profile'),
+                icon: CounterlineIcons.store,
+                title: l10n.profileTitle,
+                subtitle: l10n.hubProfileSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ProfileEditorScreen(businessId: businessId)),
+                ),
+              ),
+              _ShopRow(
+                key: const Key('home-photos'),
+                icon: CounterlineIcons.photo,
+                title: l10n.photosTitle,
+                subtitle: l10n.hubPhotosSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => PhotosScreen(businessId: businessId))),
+              ),
+              _ShopRow(
+                key: const Key('home-generate'),
+                icon: CounterlineIcons.sparkle,
+                title: l10n.generateTitle,
+                subtitle: l10n.hubGenerateSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => GenerationScreen(businessId: businessId))),
+              ),
+              _ShopRow(
+                key: const Key('home-publish'),
+                icon: CounterlineIcons.publish,
+                title: l10n.publishTitle,
+                subtitle: l10n.hubPublishSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => PublishScreen(businessId: businessId))),
+              ),
+            ],
           ),
-          _ShopRow(
-            key: const Key('home-photos'),
-            icon: CounterlineIcons.photo,
-            title: l10n.photosTitle,
-            subtitle: 'Hero photo, gallery & alt text',
+          const SizedBox(height: AppSpacing.lg),
+          _HubSection(
+            title: l10n.hubSectionTeam,
             colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => PhotosScreen(businessId: businessId))),
-          ),
-          _ShopRow(
-            key: const Key('home-generate'),
-            icon: CounterlineIcons.sparkle,
-            title: l10n.generateTitle,
-            subtitle: 'AI copy generation & review',
-            colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => GenerationScreen(businessId: businessId))),
-          ),
-          _ShopRow(
-            key: const Key('home-publish'),
-            icon: CounterlineIcons.publish,
-            title: l10n.publishTitle,
-            subtitle: 'Preview site & publish updates',
-            colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => PublishScreen(businessId: businessId))),
-          ),
-          _ShopRow(
-            key: const Key('home-team'),
-            icon: CounterlineIcons.team,
-            title: l10n.teamTitle,
-            subtitle: 'Staff invites & counter roster',
-            colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => TeamScreen(businessId: businessId))),
-          ),
-          _ShopRow(
-            key: const Key('home-insights'),
-            icon: CounterlineIcons.insights,
-            title: l10n.insightsTitle,
-            subtitle: 'Weekly views, chats & reply times',
-            colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => InsightsScreen(businessId: businessId))),
-          ),
-          _ShopRow(
-            key: const Key('home-settings'),
-            icon: CounterlineIcons.settings,
-            title: l10n.settingsTitle,
-            subtitle: 'Auto-reply, language & account',
-            colors: colors,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => SettingsScreen(businessId: businessId))),
+            rows: [
+              _ShopRow(
+                key: const Key('home-team'),
+                icon: CounterlineIcons.team,
+                title: l10n.teamTitle,
+                subtitle: l10n.hubTeamSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => TeamScreen(businessId: businessId))),
+              ),
+              _ShopRow(
+                key: const Key('home-insights'),
+                icon: CounterlineIcons.insights,
+                title: l10n.insightsTitle,
+                subtitle: l10n.hubInsightsSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => InsightsScreen(businessId: businessId))),
+              ),
+            ],
           ),
         ],
-        _ShopRow(
-          key: const Key('home-health'),
-          icon: CounterlineIcons.bell,
-          title: l10n.healthTitle,
-          subtitle: 'Push delivery & device health check',
+        const SizedBox(height: AppSpacing.lg),
+        _HubSection(
+          title: l10n.hubSectionAccount,
           colors: colors,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => NotificationHealthScreen(businessId: businessId)),
+          rows: [
+            if (isOwner)
+              _ShopRow(
+                key: const Key('home-settings'),
+                icon: CounterlineIcons.settings,
+                title: l10n.settingsTitle,
+                subtitle: l10n.hubSettingsSubtitle,
+                colors: colors,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => SettingsScreen(businessId: businessId))),
+              ),
+            if (!isOwner)
+              _ShopRow(
+                key: const Key('home-leave'),
+                icon: CounterlineIcons.logout,
+                title: l10n.leaveBusiness,
+                subtitle: l10n.hubLeaveSubtitle,
+                colors: colors,
+                onTap: () => _confirmLeave(context, ref, l10n, businessId),
+              ),
+            if (demoSession == null)
+              _ShopRow(
+                key: const Key('home-sign-out'),
+                icon: CounterlineIcons.logout,
+                title: l10n.signOut,
+                subtitle: businessName,
+                colors: colors,
+                onTap: () => ref.read(authControllerProvider.notifier).signOut(),
+              ),
+          ],
+        ),
+        if (demoSession != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: AppSecondaryButton(
+                  key: const Key('demo-reset'),
+                  label: l10n.hubDemoReset,
+                  onPressed: () => ref.read(demoSessionProvider.notifier).reset(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppSecondaryButton(
+                  key: const Key('demo-exit'),
+                  label: l10n.hubDemoExit,
+                  onPressed: () => ref.read(demoSessionProvider.notifier).exit(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _HubSection extends StatelessWidget {
+  const _HubSection({required this.title, required this.colors, required this.rows});
+
+  final String title;
+  final CounterlineColorTokens colors;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: AppSectionHeader(label: title),
+        ),
+        AppTonalCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (int i = 0; i < rows.length; i++) ...[
+                rows[i],
+                if (i < rows.length - 1)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: colors.outlineVariant.withValues(alpha: 0.6),
+                  ),
+              ],
+            ],
           ),
         ),
-        if (!isOwner)
-          _ShopRow(
-            key: const Key('home-leave'),
-            icon: CounterlineIcons.logout,
-            title: l10n.leaveBusiness,
-            subtitle: 'Remove your access to this shop',
-            colors: colors,
-            onTap: () => _confirmLeave(context, ref, l10n, businessId),
-          ),
-        const SizedBox(height: AppSpacing.md),
-        if (demoSession != null) ...[
-          AppSecondaryButton(
-            key: const Key('demo-reset'),
-            label: 'Reset demo fixtures',
-            onPressed: () => ref.read(demoSessionProvider.notifier).reset(),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppSecondaryButton(
-            key: const Key('demo-exit'),
-            label: 'Exit demo',
-            onPressed: () => ref.read(demoSessionProvider.notifier).exit(),
-          ),
-        ] else
-          AppSecondaryButton(
-            label: l10n.signOut,
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-          ),
       ],
+    );
+  }
+}
+
+class _LanguageMenuButton extends ConsumerWidget {
+  const _LanguageMenuButton({required this.locale, required this.colors});
+
+  final Locale? locale;
+  final CounterlineColorTokens colors;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final active = locale?.languageCode == 'en' ? 'en' : 'id';
+    final activeName = active == 'en' ? l10n.languageEnglish : l10n.languageIndonesian;
+    return PopupMenuButton<String>(
+      key: const Key('language-menu-btn'),
+      tooltip: l10n.languageMenuTooltip,
+      initialValue: active,
+      onSelected: (code) => ref.read(localeProvider.notifier).set(Locale(code)),
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          key: const Key('language-option-id'),
+          value: 'id',
+          child: _languageOption(context, label: l10n.languageIndonesian, selected: active == 'id'),
+        ),
+        PopupMenuItem<String>(
+          key: const Key('language-option-en'),
+          value: 'en',
+          child: _languageOption(context, label: l10n.languageEnglish, selected: active == 'en'),
+        ),
+      ],
+      child: Semantics(
+        button: true,
+        label: l10n.languageLabel,
+        value: activeName,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.languageLabel,
+                style: AppTypography.labelMd.copyWith(color: colors.primary),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              CounterlineIcon(CounterlineIcons.chevronDown, size: 16, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _languageOption(BuildContext context, {required String label, required bool selected}) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            SizedBox(
+              width: 24,
+              child: selected
+                  ? CounterlineIcon(CounterlineIcons.check, size: 16, color: colors.primary)
+                  : null,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyMd,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -713,25 +956,25 @@ class _ShopRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppTonalCard(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.lg),
+    return Semantics(
+      button: true,
+      label: title,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
                     color: colors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                    borderRadius: BorderRadius.circular(AppRadii.md),
                   ),
-                  child: Center(child: CounterlineIcon(icon, size: 20, color: colors.primary)),
+                  child: Center(child: CounterlineIcon(icon, size: 18, color: colors.primary)),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -741,148 +984,18 @@ class _ShopRow extends StatelessWidget {
                       Text(title, style: AppTypography.titleMd.copyWith(color: colors.onSurface)),
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.xs),
                 CounterlineIcon(
                   CounterlineIcons.chevronRight,
                   size: 18,
                   color: colors.onSurfaceVariant,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class OnDutyToggle extends ConsumerStatefulWidget {
-  const OnDutyToggle({super.key, required this.businessId, this.compact = false});
-
-  final String businessId;
-  final bool compact;
-
-  @override
-  ConsumerState<OnDutyToggle> createState() => _OnDutyToggleState();
-}
-
-class _OnDutyToggleState extends ConsumerState<OnDutyToggle> {
-  bool? _optimistic;
-  bool? _lastKnown;
-  bool _monitorChecked = false;
-
-  String get _businessId => widget.businessId;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncMonitor());
-  }
-
-  Future<void> _syncMonitor() async {
-    if (_monitorChecked || !mounted) return;
-    _monitorChecked = true;
-    try {
-      final on = await ref.read(myOnDutyProvider(_businessId).future);
-      if (!mounted || !on) return;
-      final l10n = AppLocalizations.of(context);
-      await ref.read(onDutyServiceMonitorProvider).start(title: l10n?.onDutyReady ?? 'Lokalaku');
-    } catch (_) {}
-  }
-
-  Future<void> _toggle(bool value) async {
-    if (_optimistic != null) return;
-    final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
-    final monitor = ref.read(onDutyServiceMonitorProvider);
-    setState(() => _optimistic = value);
-    try {
-      await ref.read(teamRepositoryProvider).setOnDuty(_businessId, value);
-      ref.invalidate(myOnDutyProvider(_businessId));
-      await ref.read(myOnDutyProvider(_businessId).future);
-      if (!mounted) return;
-      setState(() => _optimistic = null);
-      _monitorChecked = true;
-      if (value) {
-        await monitor.start(title: l10n.onDutyReady);
-      } else {
-        await monitor.stop();
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _optimistic = null);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.onDutyUpdateFailed)));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final duty = ref.watch(myOnDutyProvider(_businessId));
-    final serverValue = duty.valueOrNull;
-    if (serverValue != null) _lastKnown = serverValue;
-    final shown = _optimistic ?? _lastKnown;
-    if (shown == null || duty.hasError) {
-      return const SizedBox.shrink();
-    }
-    if (!widget.compact) {
-      return SwitchListTile(
-        key: const Key('home-on-duty'),
-        value: shown,
-        onChanged: _optimistic != null ? null : _toggle,
-        title: Text(l10n.onDutyReady),
-        secondary: Icon(
-          shown ? Icons.notifications_active : Icons.notifications_off,
-          color: shown ? Theme.of(context).colorScheme.primary : null,
-        ),
-      );
-    }
-    final scheme = Theme.of(context).colorScheme;
-    final label = shown ? l10n.statusOnline : l10n.statusAway;
-    return Semantics(
-      button: true,
-      toggled: shown,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: const Key('home-on-duty'),
-          borderRadius: BorderRadius.circular(AppRadii.full),
-          onTap: _optimistic != null ? null : () => _toggle(!shown),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-            decoration: BoxDecoration(
-              color: shown ? context.counterlineColors.surfaceVariant : scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              border: Border.all(
-                color: shown ? scheme.primary.withValues(alpha: 0.35) : scheme.outlineVariant,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: shown ? scheme.primary : scheme.outline,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: AppTypography.labelSm.copyWith(
-                    color: shown ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
                 ),
               ],
             ),
@@ -944,44 +1057,62 @@ Widget _healthWarning(
   String businessId,
 ) {
   final health = ref.watch(notificationHealthProvider(businessId));
-  return health.maybeWhen(
-    data: (h) => (h.isUnknown || h.isHealthy)
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
-            child: Material(
-              key: const Key('home-health-warning'),
-              color: Theme.of(context).colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(AppRadii.card),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadii.card),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => NotificationHealthScreen(businessId: businessId),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    children: [
-                      CounterlineIcon(
-                        CounterlineIcons.bell,
-                        color: Theme.of(context).colorScheme.onErrorContainer,
-                        size: 20,
+
+  Widget banner({required Key key, required String message}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
+      child: Semantics(
+        button: true,
+        label: message,
+        child: Material(
+          key: key,
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => NotificationHealthScreen(businessId: businessId)),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    CounterlineIcon(
+                      CounterlineIcons.bell,
+                      color: scheme.onErrorContainer,
+                      size: 20,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        message,
+                        style: AppTypography.bodySm.copyWith(color: scheme.onErrorContainer),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          l10n.healthWarning,
-                          style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    CounterlineIcon(
+                      CounterlineIcons.chevronRight,
+                      color: scheme.onErrorContainer,
+                      size: 18,
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-    orElse: () => const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+
+  return health.when(
+    loading: () => const SizedBox.shrink(),
+    error: (_, __) => banner(key: const Key('home-health-error'), message: l10n.healthErrorBanner),
+    data: (h) => (h.isUnknown || h.isHealthy)
+        ? const SizedBox.shrink()
+        : banner(key: const Key('home-health-warning'), message: l10n.healthWarning),
   );
 }

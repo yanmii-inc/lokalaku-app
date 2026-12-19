@@ -99,7 +99,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('leave-confirm-dialog')), findsOneWidget);
     expect(find.text('Tinggalkan usaha ini?'), findsOneWidget);
-    expect(find.textContaining('langsung berakhir'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('leave-confirm-dialog')),
+        matching: find.textContaining('langsung berakhir'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('leave-confirm-button')));
     await tester.pumpAndSettle();
@@ -139,6 +145,11 @@ void main() {
 
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-team')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.byKey(const Key('home-team')), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('home-health')),

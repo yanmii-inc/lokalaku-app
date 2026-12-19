@@ -9,6 +9,7 @@ import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import '../data/profile_repository.dart';
 import '../design_system/design_system.dart';
+import '../l10n/app_localizations.dart';
 
 String _initials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -17,12 +18,25 @@ String _initials(String name) {
   return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
 }
 
-String _formatTime(DateTime dt) {
+bool counterlineUses24Hour(Locale locale) => locale.languageCode == 'id';
+
+String formatCounterlineClock(DateTime dt, {required bool use24Hour}) {
   final local = dt.toLocal();
-  final h = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final m = local.minute.toString().padLeft(2, '0');
+  if (use24Hour) {
+    final h = local.hour.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+  final h = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final ampm = local.hour >= 12 ? 'PM' : 'AM';
   return '$h:$m $ampm';
+}
+
+/// Locale-aware chat day/time stamp ("Today · 2:05 PM" / "Hari ini · 14.05"
+/// style 24-hour `14:05`). `dt == null` renders the localized "Today" label.
+String formatCounterlineChatStamp(DateTime? dt, AppLocalizations l10n, {required bool use24Hour}) {
+  if (dt == null) return l10n.chatToday;
+  return l10n.chatTodayTime(formatCounterlineClock(dt, use24Hour: use24Hour));
 }
 
 class ActiveChatView extends ConsumerStatefulWidget {
@@ -33,6 +47,7 @@ class ActiveChatView extends ConsumerStatefulWidget {
     this.onBack,
     this.onStartVoiceCall,
     this.isDesktop = false,
+    this.showContextButton = false,
   });
 
   final String businessId;
@@ -40,6 +55,7 @@ class ActiveChatView extends ConsumerStatefulWidget {
   final VoidCallback? onBack;
   final VoidCallback? onStartVoiceCall;
   final bool isDesktop;
+  final bool showContextButton;
 
   @override
   ConsumerState<ActiveChatView> createState() => _ActiveChatViewState();
@@ -62,6 +78,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
   @override
   Widget build(BuildContext context) {
     final colors = context.counterlineColors;
+    final l10n = AppLocalizations.of(context)!;
     final conv = widget.conversation;
     if (conv == null) {
       return Container(
@@ -72,13 +89,13 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
             colors: [colors.surface, colors.surface, colors.surfaceContainerLow],
           ),
         ),
-        child: const Center(
+        child: Center(
           child: Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             child: AppEmptyState(
               counterlineIcon: CounterlineIcons.activeChat,
-              title: 'Select a visitor',
-              message: 'Choose a visitor from the waiting line to reply.',
+              title: l10n.chatEmptyTitle,
+              message: l10n.chatEmptyBody,
             ),
           ),
         ),
@@ -91,7 +108,9 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
         ref.watch(quickRepliesProvider(widget.businessId)).valueOrNull ?? const <QuickReply>[];
     final profile = ref.watch(profileProvider(widget.businessId)).valueOrNull;
 
-    final name = conv.visitorName?.trim().isNotEmpty == true ? conv.visitorName!.trim() : 'Visitor';
+    final name = conv.visitorName?.trim().isNotEmpty == true
+        ? conv.visitorName!.trim()
+        : l10n.visitorFallbackName;
     final verified = conv.visitorContact != null && conv.visitorContact!.trim().isNotEmpty;
 
     return Container(
@@ -113,10 +132,10 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                   padding: const EdgeInsets.all(AppSpacing.xl),
                   child: AppEmptyState(
                     counterlineIcon: CounterlineIcons.activeChat,
-                    title: 'Could not load messages',
-                    message: 'Tap retry to reload this conversation.',
+                    title: l10n.chatLoadErrorTitle,
+                    message: l10n.chatLoadErrorBody,
                     action: AppPrimaryButton(
-                      label: 'Retry',
+                      label: l10n.retry,
                       onPressed: () => ref.invalidate(threadProvider(threadKey)),
                     ),
                   ),
@@ -138,9 +157,10 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
     String name,
     bool verified,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     final subtitle = conv.handledByUserId != null
-        ? 'Active counter chat · Claimed'
-        : 'Active counter chat · Local visitor';
+        ? l10n.chatSubtitleClaimed
+        : l10n.chatSubtitleOpen;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -154,18 +174,28 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
       child: Row(
         children: [
           if (widget.onBack != null) ...[
-            InkWell(
-              key: const Key('chat-back-btn'),
-              onTap: widget.onBack,
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: RotatedBox(
-                  quarterTurns: 2,
-                  child: CounterlineIcon(
-                    CounterlineIcons.chevronRight,
-                    size: 20,
-                    color: colors.onSurfaceVariant,
+            Tooltip(
+              message: l10n.backLabel,
+              child: Semantics(
+                button: true,
+                label: l10n.backLabel,
+                child: InkWell(
+                  key: const Key('chat-back-btn'),
+                  onTap: widget.onBack,
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: RotatedBox(
+                        quarterTurns: 2,
+                        child: CounterlineIcon(
+                          CounterlineIcons.chevronRight,
+                          size: 20,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -205,7 +235,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                     ),
                     AppVerificationBadge(
                       verified: verified,
-                      label: verified ? 'Verified' : 'Unverified',
+                      label: verified ? l10n.visitorContactOnFile : l10n.visitorNoContact,
                       compact: true,
                     ),
                   ],
@@ -221,6 +251,43 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
+          if (widget.showContextButton) ...[
+            Tooltip(
+              message: l10n.chatContextButtonLabel,
+              child: Semantics(
+                button: true,
+                label: l10n.chatContextButtonLabel,
+                child: InkWell(
+                  key: const Key('chat-context-btn'),
+                  onTap: () => _openContextSheet(context, conv),
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.outlineVariant),
+                        ),
+                        child: Center(
+                          child: CounterlineIcon(
+                            CounterlineIcons.info,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
           if (widget.isDesktop)
             FilledButton.icon(
               key: const Key('chat-voice-call-btn'),
@@ -229,6 +296,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                 backgroundColor: colors.primary,
                 foregroundColor: colors.onPrimary,
                 shape: const StadiumBorder(),
+                minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.lg,
                   vertical: AppSpacing.sm,
@@ -236,19 +304,36 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                 textStyle: AppTypography.labelLg,
               ),
               icon: CounterlineIcon(CounterlineIcons.phone, size: 16, color: colors.onPrimary),
-              label: const Text('Voice Call'),
+              label: Text(l10n.chatVoiceCall),
             )
           else
-            InkWell(
-              key: const Key('chat-voice-call-btn'),
-              onTap: widget.onStartVoiceCall,
-              borderRadius: BorderRadius.circular(AppRadii.full),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-                child: Center(
-                  child: CounterlineIcon(CounterlineIcons.phone, size: 18, color: colors.onPrimary),
+            Tooltip(
+              message: l10n.chatVoiceCall,
+              child: Semantics(
+                button: true,
+                label: l10n.chatVoiceCall,
+                child: InkWell(
+                  key: const Key('chat-voice-call-btn'),
+                  onTap: widget.onStartVoiceCall,
+                  borderRadius: BorderRadius.circular(AppRadii.full),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                        child: Center(
+                          child: CounterlineIcon(
+                            CounterlineIcons.phone,
+                            size: 18,
+                            color: colors.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -258,22 +343,26 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
   }
 
   Widget _buildMessageStream(CounterlineColorTokens colors, List<ChatMessage> messages) {
+    final l10n = AppLocalizations.of(context)!;
+    final use24Hour = counterlineUses24Hour(Localizations.localeOf(context));
     if (messages.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: AppEmptyState(
             counterlineIcon: CounterlineIcons.activeChat,
-            title: 'No messages yet',
-            message: 'Send a reply below to start helping this visitor.',
+            title: l10n.chatNoMessagesTitle,
+            message: l10n.chatNoMessagesBody,
           ),
         ),
       );
     }
 
-    final firstTime = messages.first.createdAt != null
-        ? 'Today · ${_formatTime(messages.first.createdAt!)}'
-        : 'Today';
+    final firstTime = formatCounterlineChatStamp(
+      messages.first.createdAt,
+      l10n,
+      use24Hour: use24Hour,
+    );
 
     return ListView.builder(
       controller: _scroll,
@@ -306,7 +395,9 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
 
         final msg = messages[index - 1];
         final isStaff = msg.sender == 'team';
-        final timeText = msg.createdAt != null ? _formatTime(msg.createdAt!) : 'Just now';
+        final timeText = msg.createdAt != null
+            ? formatCounterlineClock(msg.createdAt!, use24Hour: use24Hour)
+            : l10n.timeJustNow;
 
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -349,12 +440,12 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                             bottomRight: Radius.circular(AppRadii.xl),
                             bottomLeft: Radius.circular(AppRadii.sm),
                           ),
-                          border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+                          border: Border.all(color: colors.outlineVariant),
                           boxShadow: [
                             BoxShadow(
-                              color: colors.onSurface.withValues(alpha: 0.04),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
+                              color: colors.onSurface.withValues(alpha: 0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
                             ),
                           ],
                         ),
@@ -382,6 +473,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
   }
 
   Widget _buildSendErrorBar(CounterlineColorTokens colors) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
@@ -397,7 +489,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
           TextButton(
             onPressed: () => setState(() => _sendError = null),
             child: Text(
-              'Dismiss',
+              l10n.chatDismiss,
               style: AppTypography.labelMd.copyWith(color: colors.onErrorContainer),
             ),
           ),
@@ -413,6 +505,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
     List<QuickReply> quickReplies,
     String? shopAddress,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       decoration: BoxDecoration(
         color: colors.surfaceContainerLowest.withValues(alpha: 0.95),
@@ -428,22 +521,38 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
             ),
             child: Row(
               children: [
-                InkWell(
-                  key: const Key('toggle-attachment-sheet-btn'),
-                  onTap: () => setState(() => _sheetOpen = !_sheetOpen),
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-                    child: Center(
-                      child: AnimatedRotation(
-                        duration: AppMotion.stateChange,
-                        turns: _sheetOpen ? 0.125 : 0,
-                        child: CounterlineIcon(
-                          CounterlineIcons.plus,
-                          size: 20,
-                          color: colors.onPrimary,
+                Tooltip(
+                  message: l10n.addAttachment,
+                  child: Semantics(
+                    button: true,
+                    label: l10n.addAttachment,
+                    child: InkWell(
+                      key: const Key('toggle-attachment-sheet-btn'),
+                      onTap: () => setState(() => _sheetOpen = !_sheetOpen),
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: AnimatedRotation(
+                                duration: AppMotion.stateChange,
+                                turns: _sheetOpen ? 0.125 : 0,
+                                child: CounterlineIcon(
+                                  CounterlineIcons.plus,
+                                  size: 20,
+                                  color: colors.onPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -468,7 +577,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                             onSubmitted: (_) => _sendText(conv, _composer.text),
                             style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
                             decoration: InputDecoration(
-                              hintText: 'Message $visitorName...',
+                              hintText: l10n.chatComposerHint(visitorName),
                               hintStyle: AppTypography.bodyMd.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -482,42 +591,59 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                           ),
                         ),
                         IconButton(
+                          tooltip: l10n.chatMicLabel,
                           onPressed: () {},
                           icon: CounterlineIcon(
                             CounterlineIcons.mic,
                             size: 16,
                             color: colors.primary,
                           ),
-                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                InkWell(
-                  key: const Key('send'),
-                  onTap: _sending ? null : () => _sendText(conv, _composer.text),
-                  borderRadius: BorderRadius.circular(AppRadii.full),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-                    child: Center(
-                      child: _sending
-                          ? SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colors.onPrimary,
-                              ),
-                            )
-                          : CounterlineIcon(
-                              CounterlineIcons.send,
-                              size: 16,
-                              color: colors.onPrimary,
+                Tooltip(
+                  message: l10n.chatSendLabel,
+                  child: Semantics(
+                    button: true,
+                    label: l10n.chatSendLabel,
+                    child: InkWell(
+                      key: const Key('send'),
+                      onTap: _sending ? null : () => _sendText(conv, _composer.text),
+                      borderRadius: BorderRadius.circular(AppRadii.full),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
                             ),
+                            child: Center(
+                              child: _sending
+                                  ? SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: colors.onPrimary,
+                                      ),
+                                    )
+                                  : CounterlineIcon(
+                                      CounterlineIcons.send,
+                                      size: 16,
+                                      color: colors.onPrimary,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -536,6 +662,9 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
     List<QuickReply> quickReplies,
     String? shopAddress,
   ) {
+    final l10n = AppLocalizations.of(context)!;
+    final address = shopAddress?.trim() ?? '';
+    final hasAddress = address.isNotEmpty;
     return Container(
       key: const Key('attachment-sheet'),
       width: double.infinity,
@@ -566,44 +695,48 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
           Row(
             children: [
               _SheetTile(
+                label: l10n.attachmentCameraLabel,
                 icon: CounterlineIcons.photo,
                 tintBg: colors.primary.withValues(alpha: 0.1),
                 tintFg: colors.primary,
                 colors: colors,
-                onTap: () => _sendText(conv, 'Attached: Camera photo'),
+                onTap: () => _sendText(conv, l10n.attachCameraMessage),
               ),
               const SizedBox(width: AppSpacing.sm),
               _SheetTile(
+                label: l10n.attachmentGalleryLabel,
                 icon: CounterlineIcons.photo,
-                tintBg: colors.secondaryContainer,
-                tintFg: colors.onSecondaryContainer,
+                tintBg: colors.primary.withValues(alpha: 0.1),
+                tintFg: colors.primary,
                 colors: colors,
-                onTap: () => _sendText(conv, 'Attached: Gallery media'),
+                onTap: () => _sendText(conv, l10n.attachGalleryMessage),
               ),
               const SizedBox(width: AppSpacing.sm),
               _SheetTile(
+                label: l10n.attachmentDocumentLabel,
                 icon: CounterlineIcons.publish,
                 tintBg: colors.surfaceVariant,
                 tintFg: colors.primary,
                 colors: colors,
-                onTap: () => _sendText(conv, 'Attached: Document file'),
+                onTap: () => _sendText(conv, l10n.attachDocumentMessage),
               ),
               const SizedBox(width: AppSpacing.sm),
               _SheetTile(
                 key: const Key('send-location-btn'),
+                label: l10n.sendLocation,
                 icon: CounterlineIcons.store,
                 tintBg: colors.primary.withValues(alpha: 0.1),
                 tintFg: colors.primary,
                 colors: colors,
-                onTap: () =>
-                    _sendText(conv, 'Location: ${shopAddress ?? "412 Cedar St, Downtown"}'),
+                enabled: hasAddress,
+                onTap: hasAddress ? () => _sendText(conv, l10n.sendLocationMessage(address)) : null,
               ),
             ],
           ),
           if (quickReplies.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Quick answers',
+              l10n.quickAnswers,
               style: AppTypography.labelMd.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -613,6 +746,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
               children: [
                 for (final qr in quickReplies)
                   ActionChip(
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     label: Text(qr.label, style: AppTypography.labelMd),
                     onPressed: () => _sendText(conv, qr.body),
                   ),
@@ -624,9 +758,35 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
     );
   }
 
+  void _openContextSheet(BuildContext context, Conversation conv) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.counterlineColors.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
+      ),
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        minChildSize: 0.45,
+        maxChildSize: 0.92,
+        builder: (_, controller) => VisitorContextPanel(
+          key: const Key('visitor-context-sheet'),
+          businessId: widget.businessId,
+          conversation: conv,
+          inSheet: true,
+          scrollController: controller,
+        ),
+      ),
+    );
+  }
+
   Future<void> _sendText(Conversation conv, String raw) async {
     final text = raw.trim();
     if (text.isEmpty || _sending) return;
+    final l10n = AppLocalizations.of(context)!;
     final repo = ref.read(chatRepositoryProvider);
     final uid = ref.read(authUidProvider);
 
@@ -649,7 +809,7 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
       ref.invalidate(conversationsProvider(widget.businessId));
     } catch (e) {
       if (mounted) {
-        setState(() => _sendError = 'Failed to send message. Please retry.');
+        setState(() => _sendError = l10n.chatSendFailed);
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -660,41 +820,56 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
 class _SheetTile extends StatelessWidget {
   const _SheetTile({
     super.key,
+    required this.label,
     required this.icon,
     required this.tintBg,
     required this.tintFg,
     required this.colors,
-    required this.onTap,
+    this.onTap,
+    this.enabled = true,
   });
 
+  final String label;
   final CounterlineIconName icon;
   final Color tintBg;
   final Color tintFg;
   final CounterlineColorTokens colors;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(AppRadii.xl),
-            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
-          ),
-          child: Center(
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: tintBg,
-                borderRadius: BorderRadius.circular(AppRadii.xl),
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: label,
+        child: Tooltip(
+          message: label,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.45,
+            child: InkWell(
+              onTap: enabled ? onTap : null,
+              borderRadius: BorderRadius.circular(AppRadii.xl),
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppRadii.xl),
+                  border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: tintBg,
+                      borderRadius: BorderRadius.circular(AppRadii.xl),
+                    ),
+                    child: Center(child: CounterlineIcon(icon, size: 20, color: tintFg)),
+                  ),
+                ),
               ),
-              child: Center(child: CounterlineIcon(icon, size: 20, color: tintFg)),
             ),
           ),
         ),
@@ -705,168 +880,180 @@ class _SheetTile extends StatelessWidget {
 
 /// Desktop 3rd-pane visitor dossier, shared location & shared media panel.
 class VisitorContextPanel extends ConsumerWidget {
-  const VisitorContextPanel({super.key, required this.businessId, required this.conversation});
+  const VisitorContextPanel({
+    super.key,
+    required this.businessId,
+    required this.conversation,
+    this.inSheet = false,
+    this.scrollController,
+  });
 
   final String businessId;
   final Conversation? conversation;
+  final bool inSheet;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.counterlineColors;
+    final l10n = AppLocalizations.of(context)!;
     final conv = conversation;
     final profile = ref.watch(profileProvider(businessId)).valueOrNull;
 
     return Container(
-      width: 300,
+      width: inSheet ? double.infinity : 300,
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        border: Border(left: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+        border: inSheet
+            ? null
+            : Border(left: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.85))),
       ),
       child: conv == null
           ? const SizedBox.shrink()
           : ListView(
+              controller: scrollController,
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                _buildDossierCard(colors, conv),
+                _buildDossierCard(colors, conv, l10n),
                 const SizedBox(height: AppSpacing.lg),
-                _buildSharedLocationCard(colors, profile?.name, profile?.address),
+                _buildSharedLocationCard(colors, profile?.name, profile?.address, l10n),
                 const SizedBox(height: AppSpacing.lg),
-                _buildSharedMediaCard(colors),
+                _buildSharedMediaCard(colors, l10n),
               ],
             ),
     );
   }
 
-  Widget _buildDossierCard(CounterlineColorTokens colors, Conversation conv) {
-    final name = conv.visitorName?.trim().isNotEmpty == true ? conv.visitorName!.trim() : 'Visitor';
+  Widget _buildDossierCard(
+    CounterlineColorTokens colors,
+    Conversation conv,
+    AppLocalizations l10n,
+  ) {
+    final name = conv.visitorName?.trim().isNotEmpty == true
+        ? conv.visitorName!.trim()
+        : l10n.visitorFallbackName;
     final verified = conv.visitorContact != null && conv.visitorContact!.trim().isNotEmpty;
-    final timeStr = conv.createdAt != null ? _formatTime(conv.createdAt!) : '10:36 AM';
 
     return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppRadii.xl),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Container(
-            height: 56,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [colors.primary, colors.primaryContainer]),
-            ),
-            padding: const EdgeInsets.all(AppSpacing.md),
-            alignment: Alignment.topRight,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.primaryContainer.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                border: Border.all(color: colors.onPrimary.withValues(alpha: 0.2)),
-              ),
-              child: Text(timeStr, style: AppTypography.monoMd.copyWith(color: colors.onPrimary)),
-            ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.85)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.onSurface.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
-          Transform.translate(
-            offset: const Offset(0, -32),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Column(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceVariant,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.surfaceContainerLowest, width: 4),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: colors.surfaceVariant,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _initials(name),
+                  style: AppTypography.titleMd.copyWith(color: colors.primary),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
                     ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _initials(name),
-                      style: AppTypography.headlineMd.copyWith(color: colors.primary),
+                    const SizedBox(height: 2),
+                    Text(
+                      verified ? l10n.visitorContactOnFile : l10n.visitorNoContact,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
                     ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppVerificationBadge(
+                      verified: verified,
+                      label: verified ? l10n.visitorContactOnFile : l10n.visitorNoContact,
+                      compact: true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.7)),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                  ),
-                  Text(
-                    verified ? 'Verified · Local visitor' : 'Local visitor · Inquiry',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  AppVerificationBadge(
-                    verified: verified,
-                    label: verified ? 'Verified Visitor' : 'Unverified Visitor',
-                    compact: true,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.5)),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainerLow.withValues(alpha: 0.7),
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Chat Status',
-                                style: AppTypography.labelSm.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Active Chat',
-                                style: AppTypography.labelMd.copyWith(color: colors.primary),
-                              ),
-                            ],
-                          ),
-                        ),
+                      Text(
+                        l10n.dossierChatStatusLabel,
+                        style: AppTypography.labelMd.copyWith(color: colors.onSurfaceVariant),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainerLow.withValues(alpha: 0.7),
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Channel',
-                                style: AppTypography.labelSm.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Web Chat',
-                                style: AppTypography.labelMd.copyWith(color: colors.onSurface),
-                              ),
-                            ],
-                          ),
-                        ),
+                      const SizedBox(height: 2),
+                      Text(
+                        conv.status == 'open'
+                            ? l10n.conversationStatusActive
+                            : l10n.conversationStatusResolved,
+                        style: AppTypography.labelMd.copyWith(color: colors.primary),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.dossierChannelLabel,
+                        style: AppTypography.labelMd.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.dossierChannelUnknown,
+                        style: AppTypography.labelMd.copyWith(color: colors.onSurface),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -877,31 +1064,18 @@ class VisitorContextPanel extends ConsumerWidget {
     CounterlineColorTokens colors,
     String? shopName,
     String? address,
+    AppLocalizations l10n,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                'Shared Location',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleMd.copyWith(color: colors.onSurface),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text('0.3 mi', style: AppTypography.monoMd.copyWith(color: colors.primary)),
-          ],
-        ),
+        AppSectionHeader(label: l10n.sharedLocationTitle),
         const SizedBox(height: AppSpacing.sm),
         Container(
           decoration: BoxDecoration(
             color: colors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppRadii.xl),
-            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.85)),
           ),
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
@@ -911,13 +1085,17 @@ class VisitorContextPanel extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      address ?? '412 Cedar St',
+                      (address?.trim().isNotEmpty ?? false)
+                          ? address!.trim()
+                          : l10n.locationUnavailable,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelMd.copyWith(color: colors.onSurface),
                     ),
                     Text(
-                      shopName ?? 'Near Cedar St. Optical',
+                      (shopName?.trim().isNotEmpty ?? false)
+                          ? shopName!.trim()
+                          : l10n.unknownBusiness,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
@@ -940,31 +1118,20 @@ class VisitorContextPanel extends ConsumerWidget {
     );
   }
 
-  Widget _buildSharedMediaCard(CounterlineColorTokens colors) {
+  Widget _buildSharedMediaCard(CounterlineColorTokens colors, AppLocalizations l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                'Shared Media',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.titleMd.copyWith(color: colors.onSurface),
-              ),
+        AppSectionHeader(
+          label: l10n.sharedMediaTitle,
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+            decoration: BoxDecoration(
+              color: colors.surfaceVariant,
+              borderRadius: BorderRadius.circular(AppRadii.full),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.surfaceVariant,
-                borderRadius: BorderRadius.circular(AppRadii.full),
-              ),
-              child: Text('0', style: AppTypography.monoMd.copyWith(color: colors.primary)),
-            ),
-          ],
+            child: Text('0', style: AppTypography.monoMd.copyWith(color: colors.primary)),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Container(
@@ -973,10 +1140,10 @@ class VisitorContextPanel extends ConsumerWidget {
           decoration: BoxDecoration(
             color: colors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppRadii.xl),
-            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.85)),
           ),
           child: Text(
-            'Photos and files shared in chat appear here.',
+            l10n.dossierSharedMediaBody,
             style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
           ),
         ),

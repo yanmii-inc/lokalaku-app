@@ -83,6 +83,15 @@
 | [TASK-MOB-048](./mob/TASK-MOB-048-customers-directory-ui.md) | Implement Counterline Customers directory (mobile grid + desktop split) | REQ-MOB-007 | 🟠 | M | ✅ |
 | [TASK-MOB-049](./mob/TASK-MOB-049-restyle-remaining-owner-screens.md) | Restyle owner setup, publish, team, insights & settings to Counterline | REQ-MOB-003 | 🟠 | M | ✅ |
 | [TASK-MOB-051](./mob/TASK-MOB-051-counterline-calls-screen-ui.md) | Implement Counterline Calls screen UI (mobile log + desktop detail) | REQ-MOB-007 | 🔴 | M | ✅ |
+| [TASK-MOB-052](./mob/TASK-MOB-052-counterline-feed-screen-ui.md) | Implement Counterline Feed screen UI (mobile timeline + responsive desktop) | REQ-MOB-007 | 🟠 | M | ✅ |
+| [TASK-MOB-053](./mob/TASK-MOB-053-remove-fixture-data-and-verification-overclaims.md) | Remove fixture data and verification overclaims from Counterline shell | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-054](./mob/TASK-MOB-054-localize-counterline-shell-copy-and-time.md) | Localize Counterline shell copy, language menu, and locale-aware time | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-055](./mob/TASK-MOB-055-enforce-48dp-touch-targets-and-theme-controls.md) | Enforce 48dp touch targets and themed navigation controls | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-056](./mob/TASK-MOB-056-availability-toggle-and-health-warning-states.md) | Unify availability toggle feedback and notification health states | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-057](./mob/TASK-MOB-057-in-shell-back-feed-detail-and-settings-entry.md) | Handle in-shell Android Back, Feed detail, and Settings entry | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-058](./mob/TASK-MOB-058-restructure-shop-hub-ia-identity-copy.md) | Restructure Shop hub with grouped IA, business identity and copy cleanup | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-059](./mob/TASK-MOB-059-visitor-context-midwidth-fallback.md) | Add visitor context fallback for mid-width and mobile | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-060](./mob/TASK-MOB-060-typography-and-badge-polish.md) | Counterline typography and badge polish | REQ-MOB-001 | 🟠 | M | ✅ |
 
 ## M003 — Live Voice Calls (Behind Feature Flag + Device Gate)
 

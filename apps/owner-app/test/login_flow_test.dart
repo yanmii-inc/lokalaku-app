@@ -107,6 +107,6 @@ void main() {
     gateway.emitSignedIn('user-1');
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Waiting Line'), findsOneWidget);
+    expect(find.text('Antrean'), findsOneWidget);
   });
 }

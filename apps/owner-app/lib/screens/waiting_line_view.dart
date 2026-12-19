@@ -4,13 +4,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../auth/auth_providers.dart';
 import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
-import '../data/team_repository.dart';
 import '../design_system/design_system.dart';
-import '../services/on_duty_service_monitor.dart';
+import '../l10n/app_localizations.dart';
+import 'on_duty_toggle.dart';
 
 enum _QueueFilter { all, verified, unverified }
 
@@ -19,11 +18,11 @@ enum _QueueFilter { all, verified, unverified }
 final counterlineWaitNowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// Relative wait string matching mockup format (`2m`, `4m`, `1h`).
-String formatCounterlineWait(DateTime? since, {DateTime? now}) {
-  if (since == null) return '1m';
+String formatCounterlineWait(DateTime? since, {DateTime? now, AppLocalizations? l10n}) {
+  if (since == null) return l10n?.timeJustNow ?? '1m';
   final ref = now ?? DateTime.now().toUtc();
   final diff = ref.difference(since.toUtc());
-  if (diff.isNegative || diff.inMinutes < 1) return '1m';
+  if (diff.isNegative || diff.inMinutes < 1) return l10n?.timeJustNow ?? '1m';
   if (diff.inMinutes < 60) return '${diff.inMinutes}m';
   if (diff.inHours < 24) return '${diff.inHours}h';
   return '${diff.inDays}d';
@@ -59,22 +58,13 @@ class WaitingLineView extends ConsumerStatefulWidget {
 class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   _QueueFilter _filter = _QueueFilter.all;
   bool _callDismissed = false;
-  bool _togglingDuty = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.counterlineColors;
     final convsAsync = ref.watch(conversationsProvider(widget.businessId));
     final callbacksAsync = ref.watch(callbacksProvider(widget.businessId));
-    final membersAsync = ref.watch(teamMembersProvider(widget.businessId));
-    String? activeUserId;
-    try {
-      activeUserId = ref.watch(authUidProvider);
-    } catch (_) {
-      activeUserId = null;
-    }
 
-    final isOnline = _resolveOnline(membersAsync.valueOrNull, activeUserId);
     final conversations = convsAsync.valueOrNull ?? const <Conversation>[];
     final callbacks = callbacksAsync.valueOrNull ?? const <Callback>[];
 
@@ -104,7 +94,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
       color: widget.compact ? colors.surfaceContainerLow : colors.surface,
       child: Column(
         children: [
-          _buildHeader(colors, isOnline, waitingItems.length),
+          _buildHeader(colors, waitingItems.length),
           Expanded(
             child: convsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -134,14 +124,6 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
     );
   }
 
-  bool _resolveOnline(List<dynamic>? members, String? userId) {
-    if (members == null || members.isEmpty) return true;
-    for (final m in members) {
-      if (m.userId == userId) return m.onDuty as bool;
-    }
-    return members.first.onDuty as bool;
-  }
-
   Conversation? _resolveActiveChat(List<Conversation> conversations, String? selectedId) {
     if (conversations.isEmpty) return null;
     if (selectedId != null) {
@@ -154,27 +136,8 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   bool _isVerified(Conversation c) =>
       c.visitorContact != null && c.visitorContact!.trim().isNotEmpty;
 
-  Future<void> _toggleOnline(bool currentOnline) async {
-    if (_togglingDuty) return;
-    setState(() => _togglingDuty = true);
-    try {
-      final repo = ref.read(teamRepositoryProvider);
-      final next = !currentOnline;
-      await repo.setOnDuty(widget.businessId, next);
-      final monitor = ref.read(onDutyServiceMonitorProvider);
-      if (next) {
-        await monitor.start(title: 'Online');
-      } else {
-        await monitor.stop();
-      }
-      ref.invalidate(myOnDutyProvider(widget.businessId));
-      ref.invalidate(teamMembersProvider(widget.businessId));
-    } finally {
-      if (mounted) setState(() => _togglingDuty = false);
-    }
-  }
-
-  Widget _buildHeader(CounterlineColorTokens colors, bool isOnline, int queueCount) {
+  Widget _buildHeader(CounterlineColorTokens colors, int queueCount) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       decoration: BoxDecoration(
         color: colors.surfaceContainerLowest.withValues(alpha: 0.92),
@@ -184,73 +147,14 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Counter availability',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelMd.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Semantics(
-                  toggled: isOnline,
-                  label: 'Counter availability',
-                  child: InkWell(
-                    key: const Key('counter-availability-toggle'),
-                    borderRadius: BorderRadius.circular(AppRadii.full),
-                    onTap: () => _toggleOnline(isOnline),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          isOnline ? 'Online' : 'Away',
-                          style: AppTypography.labelMd.copyWith(
-                            color: isOnline ? colors.primary : colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        AnimatedContainer(
-                          duration: AppMotion.stateChange,
-                          curve: AppMotion.stateCurve,
-                          width: 44,
-                          height: 24,
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: isOnline ? colors.primary : colors.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(AppRadii.full),
-                            border: isOnline ? null : Border.all(color: colors.outlineVariant),
-                          ),
-                          child: AnimatedAlign(
-                            duration: AppMotion.stateChange,
-                            curve: AppMotion.stateCurve,
-                            alignment: isOnline ? Alignment.centerRight : Alignment.centerLeft,
-                            child: Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: colors.surfaceContainerLowest,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: colors.onSurface.withValues(alpha: 0.12),
-                                    blurRadius: 2,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+            child: AppSectionHeader(
+              label: l10n.callsCounterAvailability,
+              trailing: OnDutyToggle(
+                businessId: widget.businessId,
+                compact: true,
+                toggleKey: const Key('counter-availability-toggle'),
+              ),
             ),
           ),
           Padding(
@@ -262,7 +166,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
                   children: [
                     Flexible(
                       child: Text(
-                        'Waiting Line',
+                        l10n.navWaitingLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
@@ -287,7 +191,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Tap any visitor to chat, or answer an incoming call',
+                  l10n.waitingLineHint,
                   style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
                 ),
               ],
@@ -299,14 +203,17 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   }
 
   Widget _buildIncomingCallCard(CounterlineColorTokens colors, Callback call) {
+    final l10n = AppLocalizations.of(context)!;
     final wait = formatCounterlineWait(
       call.createdAt,
       now: ref.watch(counterlineWaitNowProvider)(),
+      l10n: l10n,
     );
     final callerName = call.name;
-    final topic = (call.note != null && call.note!.trim().isNotEmpty)
-        ? 'Verified · ${call.note!.trim()}'
-        : 'Verified · ${call.phone}';
+    final note = call.note?.trim() ?? '';
+    final phone = call.phone.trim();
+    final hasContact = phone.isNotEmpty;
+    final topic = note.isNotEmpty ? note : (hasContact ? phone : l10n.incomingCallTopicFallback);
 
     return Container(
       key: const Key('incoming-call-banner'),
@@ -355,7 +262,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
-                      'Incoming Call',
+                      l10n.incomingCallTitle,
                       style: AppTypography.labelMd.copyWith(color: colors.onSecondaryContainer),
                     ),
                   ],
@@ -380,7 +287,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
               _AvatarWithCornerBadge(
                 initials: _initials(callerName),
                 size: 44,
-                verified: true,
+                verified: hasContact,
                 ringColor: colors.secondaryContainer,
                 colors: colors,
               ),
@@ -409,27 +316,32 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              InkWell(
-                key: const Key('decline-call-btn'),
-                onTap: () => setState(() => _callDismissed = true),
-                borderRadius: BorderRadius.circular(AppRadii.full),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerLowest,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
-                  ),
-                  child: Center(
-                    child: CounterlineIcon(CounterlineIcons.callEnd, size: 16, color: colors.error),
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    key: const Key('decline-call-btn'),
+                    onPressed: () => setState(() => _callDismissed = true),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.error,
+                      backgroundColor: colors.surfaceContainerLowest,
+                      side: BorderSide(color: colors.error.withValues(alpha: 0.35)),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                      minimumSize: const Size(0, 48),
+                      textStyle: AppTypography.labelLg,
+                    ),
+                    icon: CounterlineIcon(CounterlineIcons.callEnd, size: 16, color: colors.error),
+                    label: Text(l10n.declineCall),
                   ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
+                flex: 3,
                 child: SizedBox(
-                  height: 40,
+                  height: 48,
                   child: FilledButton.icon(
                     key: const Key('accept-call-btn'),
                     onPressed: () {
@@ -441,14 +353,15 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
                       backgroundColor: colors.primary,
                       foregroundColor: colors.onPrimary,
                       shape: const StadiumBorder(),
-                      textStyle: AppTypography.labelMd,
+                      minimumSize: const Size(0, 48),
+                      textStyle: AppTypography.labelLg,
                     ),
                     icon: CounterlineIcon(
                       CounterlineIcons.phone,
                       size: 16,
                       color: colors.onPrimary,
                     ),
-                    label: const Text('Accept Call'),
+                    label: Text(l10n.acceptCall),
                   ),
                 ),
               ),
@@ -460,14 +373,17 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   }
 
   Widget _buildActiveChatStrip(CounterlineColorTokens colors, Conversation chat) {
-    final name = chat.visitorName?.trim().isNotEmpty == true ? chat.visitorName!.trim() : 'Visitor';
+    final l10n = AppLocalizations.of(context)!;
+    final name = chat.visitorName?.trim().isNotEmpty == true
+        ? chat.visitorName!.trim()
+        : l10n.visitorFallbackName;
     final verified = _isVerified(chat);
     final messages =
         ref
             .watch(threadProvider((businessId: widget.businessId, conversationId: chat.id)))
             .valueOrNull ??
         const <ChatMessage>[];
-    final snippet = messages.isNotEmpty ? messages.last.body : 'Active counter conversation';
+    final snippet = messages.isNotEmpty ? messages.last.body : l10n.queueActiveChatFallback;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -475,7 +391,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5))),
+            border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.8))),
           ),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -483,10 +399,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
             AppSpacing.lg,
             AppSpacing.xs,
           ),
-          child: Text(
-            'Active Chat',
-            style: AppTypography.labelMd.copyWith(color: colors.onSurfaceVariant),
-          ),
+          child: AppSectionHeader(label: l10n.navActiveChat),
         ),
         InkWell(
           key: const Key('active-chat-strip'),
@@ -496,8 +409,8 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
             decoration: BoxDecoration(
               color: colors.surfaceContainerLowest,
               border: Border(
-                top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)),
-                bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)),
+                top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.8)),
+                bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.8)),
               ),
             ),
             child: Row(
@@ -535,7 +448,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
                               borderRadius: BorderRadius.circular(AppRadii.full),
                             ),
                             child: Text(
-                              'Active',
+                              l10n.conversationStatusActive,
                               style: AppTypography.labelMd.copyWith(color: colors.primary),
                             ),
                           ),
@@ -560,6 +473,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   }
 
   Widget _buildFilterRow(CounterlineColorTokens colors, int total, int verified, int unverified) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -573,7 +487,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
           children: [
             _FilterPill(
               key: const Key('queue-filter-all'),
-              label: 'All ($total)',
+              label: l10n.queueFilterAll(total),
               selected: _filter == _QueueFilter.all,
               colors: colors,
               onTap: () => setState(() => _filter = _QueueFilter.all),
@@ -581,7 +495,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
             const SizedBox(width: AppSpacing.xs),
             _FilterPill(
               key: const Key('queue-filter-verified'),
-              label: 'Verified ($verified)',
+              label: l10n.queueFilterContactOnFile(verified),
               selected: _filter == _QueueFilter.verified,
               colors: colors,
               onTap: () => setState(() => _filter = _QueueFilter.verified),
@@ -589,7 +503,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
             const SizedBox(width: AppSpacing.xs),
             _FilterPill(
               key: const Key('queue-filter-unverified'),
-              label: 'Unverified ($unverified)',
+              label: l10n.queueFilterNoContact(unverified),
               selected: _filter == _QueueFilter.unverified,
               colors: colors,
               onTap: () => setState(() => _filter = _QueueFilter.unverified),
@@ -603,7 +517,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   Widget _buildQueueList(CounterlineColorTokens colors, List<Conversation> items) {
     return Container(
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5))),
+        border: Border(top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.8))),
       ),
       child: Column(
         children: [
@@ -616,7 +530,11 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
               onTap: () => widget.onSelectConversation(items[i]),
             ),
             if (i < items.length - 1)
-              Divider(height: 1, thickness: 1, color: colors.outlineVariant.withValues(alpha: 0.5)),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: colors.outlineVariant.withValues(alpha: 0.75),
+              ),
           ],
         ],
       ),
@@ -624,25 +542,27 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   }
 
   Widget _buildEmptyQueue(CounterlineColorTokens colors) {
-    return const Padding(
-      padding: EdgeInsets.all(AppSpacing.xl),
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: AppEmptyState(
         counterlineIcon: CounterlineIcons.waitingLine,
-        title: 'No visitors waiting',
-        message: 'New visitor chats and callback requests will appear here.',
+        title: l10n.queueEmptyTitle,
+        message: l10n.queueEmptyBody,
       ),
     );
   }
 
   Widget _buildErrorState(CounterlineColorTokens colors) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: AppEmptyState(
         counterlineIcon: CounterlineIcons.waitingLine,
-        title: 'Could not load queue',
-        message: 'Pull down or tap retry to reload the waiting line.',
+        title: l10n.queueErrorTitle,
+        message: l10n.queueErrorBody,
         action: AppPrimaryButton(
-          label: 'Retry',
+          label: l10n.retry,
           onPressed: () => ref.invalidate(conversationsProvider(widget.businessId)),
         ),
       ),
@@ -667,27 +587,30 @@ class _QueueVisitorRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final name = conversation.visitorName?.trim().isNotEmpty == true
         ? conversation.visitorName!.trim()
-        : 'Visitor';
+        : l10n.visitorFallbackName;
     final wait = formatCounterlineWait(
       conversation.lastMessageAt ?? conversation.createdAt,
       now: ref.watch(counterlineWaitNowProvider)(),
+      l10n: l10n,
     );
     final messages =
         ref
             .watch(threadProvider((businessId: businessId, conversationId: conversation.id)))
             .valueOrNull ??
         const <ChatMessage>[];
+    final contact = conversation.visitorContact?.trim() ?? '';
     final snippet = messages.isNotEmpty
         ? messages.last.body
-        : (conversation.visitorContact ?? 'Waiting for reply');
+        : (contact.isEmpty ? l10n.queueWaitingForReply : contact);
 
     return InkWell(
       key: Key('queue-row-${conversation.id}'),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
         child: Row(
           children: [
             _AvatarWithCornerBadge(
@@ -720,39 +643,30 @@ class _QueueVisitorRow extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          snippet,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      InkWell(
-                        key: Key('queue-reply-${conversation.id}'),
-                        onTap: onTap,
-                        borderRadius: BorderRadius.circular(AppRadii.full),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.surfaceVariant,
-                            borderRadius: BorderRadius.circular(AppRadii.full),
-                          ),
-                          child: Text(
-                            'Reply',
-                            style: AppTypography.labelMd.copyWith(color: colors.primary),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    snippet,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            InkWell(
+              key: Key('queue-reply-${conversation.id}'),
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(AppRadii.full),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: CounterlineIcon(
+                    CounterlineIcons.chevronRight,
+                    size: 20,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
           ],
@@ -778,22 +692,37 @@ class _FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.full),
-      child: AnimatedContainer(
-        duration: AppMotion.stateChange,
-        curve: AppMotion.stateCurve,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: selected ? colors.primary : colors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppRadii.full),
-          border: selected ? null : Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelMd.copyWith(
-            color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedContainer(
+              duration: AppMotion.stateChange,
+              curve: AppMotion.stateCurve,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? colors.primary : colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppRadii.full),
+                border: selected ? null : Border.all(color: colors.outlineVariant),
+              ),
+              child: Text(
+                label,
+                style: AppTypography.labelMd.copyWith(
+                  color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -842,7 +771,7 @@ class _AvatarWithCornerBadge extends StatelessWidget {
               width: 16,
               height: 16,
               decoration: BoxDecoration(
-                color: verified ? colors.verified : colors.secondaryContainer,
+                color: verified ? colors.verified : colors.surfaceContainerHigh,
                 shape: BoxShape.circle,
                 border: Border.all(color: ringColor, width: 2),
               ),
@@ -857,7 +786,7 @@ class _AvatarWithCornerBadge extends StatelessWidget {
                       style: AppTypography.labelSm.copyWith(
                         fontSize: 9,
                         height: 1,
-                        color: colors.onSecondaryContainer,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
             ),

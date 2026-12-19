@@ -15,9 +15,12 @@ import 'package:lokalaku/data/notification_repository.dart';
 import 'package:lokalaku/data/team_repository.dart';
 import 'package:lokalaku/demo/demo_mode.dart';
 import 'package:lokalaku/design_system/design_system.dart';
+import 'package:lokalaku/data/settings_repository.dart';
+import 'package:lokalaku/features/settings/settings_screen.dart';
 import 'package:lokalaku/l10n/app_localizations.dart';
 import 'package:lokalaku/providers/config_provider.dart';
 import 'package:lokalaku/screens/active_chat_view.dart';
+import 'package:lokalaku/screens/feed_view.dart';
 import 'package:lokalaku/screens/home_screen.dart';
 import 'package:lokalaku/screens/waiting_line_view.dart';
 import 'package:lokalaku/services/on_duty_service_monitor.dart';
@@ -27,6 +30,33 @@ import 'fakes.dart';
 class _FixedLocaleController extends LocaleController {
   @override
   Future<Locale?> build() async => const Locale('en');
+}
+
+class _FakeSettingsRepository implements SettingsRepository {
+  @override
+  Future<AutoReplySettings> loadAutoReply(String businessId) async =>
+      const AutoReplySettings(autoreplyText: '', expectedReplyMinutes: 30);
+
+  @override
+  Future<void> saveAutoReply(String businessId, AutoReplySettings settings) async {}
+
+  @override
+  Future<List<QuickReply>> quickReplies(String businessId) async => const [];
+
+  @override
+  Future<void> addQuickReply(String businessId, QuickReply reply) async {}
+
+  @override
+  Future<void> deleteQuickReply(String replyId) async {}
+
+  @override
+  Future<List<BlockedVisitor>> blockedVisitors(String businessId) async => const [];
+
+  @override
+  Future<void> setVisitorBlocked(String visitorId, bool blocked) async {}
+
+  @override
+  Future<void> deleteBusiness(String businessId) async {}
 }
 
 Conversation _conv(String id, {bool unanswered = true}) => Conversation(
@@ -50,6 +80,8 @@ Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
   List<Conversation> conversations = const [],
   List<Callback> callbacks = const [],
   DemoRole? demoRole,
+  bool healthError = false,
+  double textScale = 1.0,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -72,6 +104,11 @@ Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
       callbackRepositoryProvider.overrideWithValue(FakeCallbackRepository(existing: callbacks)),
       teamRepositoryProvider.overrideWithValue(team),
       onDutyServiceMonitorProvider.overrideWithValue(FakeOnDutyServiceMonitor()),
+      settingsRepositoryProvider.overrideWithValue(_FakeSettingsRepository()),
+      if (healthError)
+        notificationHealthProvider.overrideWith(
+          (ref, _) => Future.error(StateError('health check failed')),
+        ),
       if (demoRole != null)
         demoSessionProvider.overrideWith((ref) {
           final controller = DemoSessionController();
@@ -90,6 +127,10 @@ Future<({FakeTeamRepository team, ProviderContainer container})> _pumpShell(
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: HomeScreen(
           active: BusinessMembership(businessId: 'biz-1', role: role),
         ),
@@ -128,11 +169,13 @@ void main() {
     expect(badge, findsOneWidget);
     expect(find.descendant(of: badge, matching: find.text('2')), findsOneWidget);
 
-    // Tapping a waiting visitor opens Active Chat inside the same shell.
+    // Tapping a waiting visitor opens Active Chat as a mobile detail route;
+    // the bottom nav yields to the composer so the thread keeps full height.
     await tester.tap(find.byKey(const Key('queue-reply-c1')));
     await tester.pumpAndSettle();
     expect(find.byType(ActiveChatView), findsOneWidget);
-    expect(find.byKey(const Key('shell-bottom-nav')), findsOneWidget);
+    expect(find.byKey(const Key('shell-bottom-nav')), findsNothing);
+    expect(find.byKey(const Key('composer')), findsOneWidget);
   });
 
   testWidgets('mobile Waiting Line toggles Counter availability Online/Away', (tester) async {
@@ -186,8 +229,15 @@ void main() {
     await _pumpShell(tester, role: 'owner', size: const Size(390, 844));
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
     await tester.pumpAndSettle();
-    expect(find.text('Shop & Counter'), findsOneWidget);
+    expect(find.byKey(const Key('hub-business-name')), findsOneWidget);
+    expect(find.byKey(const Key('hub-role-badge')), findsOneWidget);
+    expect(find.text('Manage business'), findsOneWidget);
     expect(find.text('Team'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-settings')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Settings'), findsOneWidget);
   });
 
@@ -195,9 +245,137 @@ void main() {
     await _pumpShell(tester, role: 'staff', size: const Size(390, 844));
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
     await tester.pumpAndSettle();
-    expect(find.text('Shop & Counter'), findsOneWidget);
+    expect(find.text('Account & notifications'), findsOneWidget);
     expect(find.text('Notification health'), findsOneWidget);
     expect(find.text('Team'), findsNothing);
     expect(find.text('Settings'), findsNothing);
+  });
+
+  testWidgets('TASK-MOB-055: navigation, toggles, chat actions meet 48dp touch targets', (
+    tester,
+  ) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(390, 844),
+      conversations: [_conv('c1'), _conv('c2', unanswered: false)],
+    );
+    for (final key in const [
+      Key('shell-nav-chats'),
+      Key('shell-nav-calls'),
+      Key('shell-nav-customers'),
+      Key('shell-nav-shop'),
+      Key('counter-availability-toggle'),
+    ]) {
+      final box = tester.getSize(find.byKey(key));
+      expect(box.width, greaterThanOrEqualTo(48), reason: '$key width');
+      expect(box.height, greaterThanOrEqualTo(48), reason: '$key height');
+    }
+
+    // Open active chat on mobile and check chat action targets.
+    await tester.tap(find.byKey(const Key('queue-reply-c1')));
+    await tester.pumpAndSettle();
+    for (final key in const [
+      Key('chat-back-btn'),
+      Key('chat-context-btn'),
+      Key('chat-voice-call-btn'),
+    ]) {
+      final box = tester.getSize(find.byKey(key));
+      expect(box.width, greaterThanOrEqualTo(48), reason: '$key width');
+      expect(box.height, greaterThanOrEqualTo(48), reason: '$key height');
+    }
+  });
+
+  testWidgets('TASK-MOB-057: in-shell back pops ActiveChat, Feed, and non-Chats tab', (
+    tester,
+  ) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(390, 844),
+      conversations: [_conv('c1'), _conv('c2', unanswered: false)],
+    );
+
+    // 1. ActiveChat -> WaitingLine
+    await tester.tap(find.byKey(const Key('queue-reply-c1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveChatView), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveChatView), findsNothing);
+    expect(find.byType(WaitingLineView), findsOneWidget);
+
+    // 2. Shop -> Feed -> back to Shop
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedView), findsOneWidget);
+    expect(find.byKey(const Key('feed-back-btn')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedView), findsNothing);
+    expect(find.byKey(const Key('home-feed')), findsOneWidget);
+
+    // 3. Shop -> back to Chats
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WaitingLineView), findsOneWidget);
+  });
+
+  testWidgets('TASK-MOB-057: desktop rail Settings entry pushes SettingsScreen for owner', (
+    tester,
+  ) async {
+    await _pumpShell(tester, role: 'owner', size: const Size(1280, 1024));
+    expect(find.byKey(const Key('rail-brand-mark')), findsOneWidget);
+    expect(find.byKey(const Key('rail-nav-settings')), findsOneWidget);
+    final settingsSize = tester.getSize(find.byKey(const Key('rail-nav-settings')));
+    expect(settingsSize.width, greaterThanOrEqualTo(48));
+    expect(settingsSize.height, greaterThanOrEqualTo(48));
+
+    await tester.tap(find.byKey(const Key('rail-nav-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('TASK-MOB-059: chat-context-btn opens sheet at 900dp', (tester) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(900, 900),
+      conversations: [_conv('c1')],
+    );
+    expect(find.byKey(const Key('chat-context-btn')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('chat-context-btn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('visitor-context-sheet')), findsOneWidget);
+  });
+
+  testWidgets('TASK-MOB-059: chat-context-btn is hidden at 1280dp where 3rd pane shows', (
+    tester,
+  ) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(1280, 1024),
+      conversations: [_conv('c1')],
+    );
+    expect(find.byKey(const Key('chat-context-btn')), findsNothing);
+  });
+
+  testWidgets('TASK-MOB-056 & 060: health error banner renders and 1.3x scale has no overflow', (
+    tester,
+  ) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(390, 844),
+      healthError: true,
+      textScale: 1.3,
+    );
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-health-error')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
