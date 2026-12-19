@@ -230,9 +230,9 @@ void main() {
     await _pumpShell(tester, role: 'owner', size: const Size(390, 844));
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('hub-business-name')), findsOneWidget);
-    expect(find.byKey(const Key('hub-role-badge')), findsOneWidget);
-    expect(find.text('Manage business'), findsOneWidget);
+    expect(find.byKey(const Key('shop-save-presence')), findsOneWidget);
+    expect(find.byKey(const Key('shop-tab-presence')), findsOneWidget);
+    expect(find.byKey(const Key('shop-tab-staffs')), findsOneWidget);
     expect(find.text('Team'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('home-settings')),
@@ -246,7 +246,8 @@ void main() {
     await _pumpShell(tester, role: 'staff', size: const Size(390, 844));
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
     await tester.pumpAndSettle();
-    expect(find.text('Account & notifications'), findsOneWidget);
+    expect(find.byKey(const Key('home-health')), findsOneWidget);
+    expect(find.byKey(const Key('home-leave')), findsOneWidget);
     expect(find.text('Notification health'), findsOneWidget);
     expect(find.text('Team'), findsNothing);
     expect(find.text('Settings'), findsNothing);

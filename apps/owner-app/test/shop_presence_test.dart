@@ -1,0 +1,244 @@
+// Shop Presence (Figma frames 36:3 mobile, 36:240 desktop): profile fields,
+// save persistence, map pin & photo entry points, role gating and legacy
+// tools access.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:lokalaku/screens/map_pin_picker.dart';
+import 'package:lokalaku/screens/photos_screen.dart';
+
+import 'fakes.dart';
+import 'shop_harness.dart';
+
+void main() {
+  test('shop assets are bundled', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final hero = await rootBundle.load('assets/shop/hero.jpg');
+    final map = await rootBundle.load('assets/shop/map.jpg');
+    expect(hero.lengthInBytes, greaterThan(0));
+    expect(map.lengthInBytes, greaterThan(0));
+  });
+
+  testWidgets('mobile Presence renders the Figma fields and saves edits', (tester) async {
+    final h = await pumpShop(tester);
+
+    expect(find.byKey(const Key('shop-brand-card')), findsOneWidget);
+    expect(find.byKey(const Key('shop-change-hero')), findsOneWidget);
+    expect(find.byKey(const Key('shop-change-logo')), findsOneWidget);
+    expect(find.byKey(const Key('shop-description-field')), findsOneWidget);
+    expect(find.byKey(const Key('shop-address-card')), findsOneWidget);
+    expect(find.byKey(const Key('shop-website-field')), findsNothing);
+    expect(find.text('Shop'), findsWidgets);
+    expect(find.text('cedarstreetoptical.counterline.app'), findsOneWidget);
+    expect(find.byKey(const Key('shop-save-presence')), findsOneWidget);
+
+    TextField field(String key) => tester.widget<TextField>(find.byKey(Key(key)));
+    expect(field('shop-description-field').controller!.text, contains('Neighborhood optical'));
+    await tester.enterText(find.byKey(const Key('shop-description-field')), 'Updated description');
+
+    await scrollShopTo(tester, find.byKey(const Key('shop-adjust-pin')));
+    expect(find.text('45.5231° N, 122.6765° W'), findsOneWidget);
+    await scrollShopTo(tester, find.byKey(const Key('shop-contact-card')));
+    expect(find.byKey(const Key('shop-contact-card')), findsOneWidget);
+    expect(find.byKey(const Key('shop-website-field')), findsNothing);
+    expect(field('shop-email-field').controller!.text, 'hello@cedaroptical.com');
+    expect(field('shop-phone-field').controller!.text, '+1 (503) 555-0148');
+    expect(field('shop-instagram-field').controller!.text, 'instagram.com/cedaroptical');
+    expect(field('shop-x-field').controller!.text, '@cedaroptical');
+
+    await scrollShopTo(tester, find.byKey(const Key('shop-phone-field')));
+    await tester.enterText(find.byKey(const Key('shop-phone-field')), '+1 (503) 555-0199');
+    await tester.enterText(find.byKey(const Key('shop-instagram-field')), 'instagram.com/news');
+    await tester.tap(find.byKey(const Key('shop-save-presence')));
+    await tester.pumpAndSettle();
+
+    expect(h.profile.saved, hasLength(1));
+    final saved = h.profile.saved.single;
+    expect(saved.description, 'Updated description');
+    expect(saved.contactPhone, '+1 (503) 555-0199');
+    expect(saved.whatsapp, '+1 (503) 555-0199');
+    expect(saved.instagram, 'instagram.com/news');
+    expect(saved.lat, 45.5231);
+    expect(saved.lng, -122.6765);
+    expect(find.text('Saved'), findsOneWidget);
+  });
+
+  testWidgets('mobile Presence save failure shows localized error', (tester) async {
+    final profile = FakeProfileRepository(
+      existing: sampleShopProfile(),
+      saveError: Exception('offline'),
+    );
+    await pumpShop(tester, profileRepository: profile);
+
+    await tester.enterText(find.byKey(const Key('shop-description-field')), 'Will fail');
+    await tester.tap(find.byKey(const Key('shop-save-presence')));
+    await tester.pumpAndSettle();
+
+    expect(profile.saved, isEmpty);
+    expect(find.text('Could not save shop presence. Try again.'), findsOneWidget);
+  });
+
+  testWidgets('profile load error keeps legacy tools reachable', (tester) async {
+    final profile = FakeProfileRepository();
+    await pumpShop(tester, profileRepository: profile);
+
+    expect(find.byKey(const Key('shop-presence-error')), findsOneWidget);
+    expect(find.text('Could not load shop profile.'), findsOneWidget);
+    expect(find.byKey(const Key('home-health')), findsOneWidget);
+    expect(find.byKey(const Key('home-team')), findsOneWidget);
+    profile.existing = sampleShopProfile();
+    await tester.tap(find.byKey(const Key('shop-presence-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shop-description-field')), findsOneWidget);
+  });
+
+  testWidgets('Change Hero and Change Logo open the photo manager', (tester) async {
+    await pumpShop(tester);
+
+    await tester.tap(find.byKey(const Key('shop-change-hero')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotosScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shop-change-logo')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotosScreen), findsOneWidget);
+  });
+
+  testWidgets('Adjust Pin opens the map pin picker', (tester) async {
+    await pumpShop(tester);
+    await scrollShopTo(tester, find.byKey(const Key('shop-adjust-pin')));
+    await tester.tap(find.byKey(const Key('shop-adjust-pin')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MapPinPickerScreen), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
+    // Returning a picked pin updates the displayed coordinates and saved row.
+    Navigator.of(
+      tester.element(find.byType(MapPinPickerScreen)),
+    ).pop(const MapPinResult(-6.3, 106.9));
+    await tester.pumpAndSettle();
+    expect(find.text('6.3000° S, 106.9000° E'), findsOneWidget);
+  });
+
+  testWidgets('desktop Presence shows two-column cards and saves Website URL', (tester) async {
+    final h = await pumpShop(tester, size: const Size(1280, 1024));
+
+    expect(find.text('Shop & Website Presence'), findsOneWidget);
+    expect(find.text('Public storefront profile, location, and contact links'), findsOneWidget);
+    expect(find.byKey(const Key('shop-desktop-tab-presence')), findsOneWidget);
+    expect(find.byKey(const Key('shop-desktop-tab-account')), findsOneWidget);
+    expect(find.byKey(const Key('shop-staff-summary-card')), findsOneWidget);
+    expect(find.byKey(const Key('shop-add-staff')), findsOneWidget);
+    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.byKey(const Key('shop-address-map-location')), findsNothing);
+    expect(find.text('Address & Map Location'), findsOneWidget);
+    expect(find.byKey(const Key('shop-website-field')), findsOneWidget);
+    expect(find.text('45.5231° N, 122.6765° W'), findsOneWidget);
+    expect(find.text('3 team members on counter duty'), findsOneWidget);
+    expect(find.text('Sam Rivera'), findsOneWidget);
+    expect(find.text('Maya Lin'), findsOneWidget);
+    expect(find.text('Alex Torres'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('shop-website-field')), 'https://new.example.com');
+    await tester.enterText(find.byKey(const Key('shop-description-field')), 'Desktop edit');
+    await tester.tap(find.byKey(const Key('shop-save-presence')));
+    await tester.pumpAndSettle();
+
+    expect(h.profile.saved, hasLength(1));
+    expect(h.profile.saved.single.websiteUrl, 'https://new.example.com');
+    expect(h.profile.saved.single.description, 'Desktop edit');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('desktop header toggles to Account and Shop Presence returns', (tester) async {
+    await pumpShop(tester, size: const Size(1280, 1024));
+
+    await tester.tap(find.byKey(const Key('shop-desktop-tab-account')));
+    await tester.pumpAndSettle();
+    expect(find.text('Account Settings'), findsOneWidget);
+    expect(find.byKey(const Key('shop-profile-card')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shop-back-to-presence')));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop & Website Presence'), findsOneWidget);
+    expect(find.byKey(const Key('shop-brand-card')), findsOneWidget);
+  });
+
+  testWidgets('desktop rail avatar opens Account Settings', (tester) async {
+    await pumpShop(tester, size: const Size(1280, 1024));
+    expect(find.byKey(const Key('rail-account-avatar')), findsOneWidget);
+    final box = tester.getSize(find.byKey(const Key('rail-account-avatar')));
+    expect(box.width, greaterThanOrEqualTo(48));
+    expect(box.height, greaterThanOrEqualTo(48));
+
+    await tester.tap(find.byKey(const Key('rail-account-avatar')));
+    await tester.pumpAndSettle();
+    expect(find.text('Account Settings'), findsOneWidget);
+    expect(find.byKey(const Key('shop-profile-card')), findsOneWidget);
+  });
+
+  testWidgets('staff sees read-only Presence without owner controls', (tester) async {
+    await pumpShop(tester, role: 'staff', currentUserId: 'user-maya');
+
+    expect(find.byKey(const Key('shop-save-presence')), findsNothing);
+    expect(find.byKey(const Key('shop-change-hero')), findsNothing);
+    expect(find.byKey(const Key('shop-change-logo')), findsNothing);
+    final description = tester.widget<TextField>(find.byKey(const Key('shop-description-field')));
+    expect(description.readOnly, isTrue);
+    final address = tester.widget<TextField>(find.byKey(const Key('shop-address-field')));
+    expect(address.readOnly, isTrue);
+    await scrollShopTo(tester, find.byKey(const Key('shop-adjust-pin')));
+    final adjust = tester.widget<TextButton>(find.byKey(const Key('shop-adjust-pin')));
+    expect(adjust.onPressed, isNull);
+    await scrollShopTo(tester, find.byKey(const Key('shop-phone-field')));
+    final phone = tester.widget<TextField>(find.byKey(const Key('shop-phone-field')));
+    expect(phone.readOnly, isTrue);
+
+    await scrollShopTo(tester, find.byKey(const Key('home-leave')));
+    expect(find.byKey(const Key('home-leave')), findsOneWidget);
+    expect(find.byKey(const Key('home-edit-profile')), findsNothing);
+    expect(find.byKey(const Key('home-settings')), findsNothing);
+  });
+
+  testWidgets('owner tools card preserves legacy entries and 48dp targets', (tester) async {
+    await pumpShop(tester);
+
+    final saveBox = tester.getSize(find.byKey(const Key('shop-save-presence')));
+    expect(saveBox.width, greaterThanOrEqualTo(48));
+    expect(saveBox.height, greaterThanOrEqualTo(48));
+    final avatarBox = tester.getSize(find.byKey(const Key('shop-account-avatar')));
+    expect(avatarBox.width, greaterThanOrEqualTo(48));
+    expect(avatarBox.height, greaterThanOrEqualTo(48));
+
+    await scrollShopTo(tester, find.byKey(const Key('home-publish')));
+    expect(find.byKey(const Key('home-health')), findsOneWidget);
+    expect(find.byKey(const Key('home-edit-profile')), findsOneWidget);
+    expect(find.byKey(const Key('home-photos')), findsOneWidget);
+    expect(find.byKey(const Key('home-generate')), findsOneWidget);
+    expect(find.byKey(const Key('home-publish')), findsOneWidget);
+    await scrollShopTo(tester, find.byKey(const Key('home-settings')));
+    expect(find.byKey(const Key('home-team')), findsOneWidget);
+    expect(find.byKey(const Key('home-insights')), findsOneWidget);
+    expect(find.byKey(const Key('home-settings')), findsOneWidget);
+    expect(find.byKey(const Key('language-menu-btn')), findsOneWidget);
+  });
+
+  testWidgets('Indonesian locale localizes Presence copy', (tester) async {
+    await pumpShop(tester, locale: const Locale('id'));
+    expect(find.text('Simpan'), findsOneWidget);
+    expect(find.text('Profil'), findsOneWidget);
+    expect(find.text('Staf'), findsOneWidget);
+    expect(find.text('Deskripsi Singkat'), findsOneWidget);
+    expect(find.text('Alamat & Lokasi'), findsOneWidget);
+    await scrollShopTo(tester, find.byKey(const Key('shop-contact-card')));
+    expect(find.text('Kontak & Tautan Sosial'), findsOneWidget);
+  });
+
+  testWidgets('1.3x text scale mobile Presence does not overflow', (tester) async {
+    await pumpShop(tester, textScale: 1.3);
+    await scrollShopTo(tester, find.byKey(const Key('home-settings')));
+    expect(tester.takeException(), isNull);
+  });
+}

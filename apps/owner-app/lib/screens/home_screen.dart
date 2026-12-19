@@ -7,6 +7,7 @@ import '../app.dart';
 import '../auth/auth_providers.dart';
 import '../auth/membership_loader.dart';
 import '../data/call_log_models.dart';
+import '../data/account_repository.dart';
 import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
@@ -21,6 +22,8 @@ import '../features/generation/generation_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/publish/publish_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/shop/shop_components.dart';
+import '../features/shop/shop_workspace.dart';
 import '../l10n/app_localizations.dart';
 import 'active_chat_view.dart';
 import 'calls_view.dart';
@@ -63,10 +66,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   _CounterlineTab _tab = _CounterlineTab.chats;
   Conversation? _selectedConversation;
+  ShopSection _shopSection = ShopSection.presence;
+  ShopSection _shopLastMain = ShopSection.presence;
 
   void _selectTab(_CounterlineTab next) => setState(() {
     _tab = next;
+    if (next == _CounterlineTab.shop) {
+      _shopSection = ShopSection.presence;
+      _shopLastMain = ShopSection.presence;
+    }
   });
+
+  void _setShopSection(ShopSection next) => setState(() {
+    if (next == ShopSection.account) {
+      if (_shopSection != ShopSection.account) {
+        _shopLastMain = _shopSection == ShopSection.staffs
+            ? ShopSection.staffs
+            : ShopSection.presence;
+      }
+    } else {
+      _shopLastMain = next;
+    }
+    _shopSection = next;
+  });
+
+  void _openShopAccount() => setState(() {
+    if (_tab != _CounterlineTab.shop) {
+      _shopLastMain = ShopSection.presence;
+    } else if (_shopSection != ShopSection.account) {
+      _shopLastMain = _shopSection == ShopSection.staffs
+          ? ShopSection.staffs
+          : ShopSection.presence;
+    }
+    _tab = _CounterlineTab.shop;
+    _shopSection = ShopSection.account;
+  });
+
+  Widget _buildShop() => ShopWorkspace(
+    businessId: _businessId,
+    isOwner: _isOwner,
+    section: _shopSection,
+    accountBackSection: _shopLastMain,
+    onSectionChanged: _setShopSection,
+    tools: _ShopToolsPanel(businessId: _businessId, isOwner: _isOwner),
+  );
 
   bool _canPopInShell(bool isDesktop) =>
       (!isDesktop && _tab == _CounterlineTab.chats && _selectedConversation != null) ||
@@ -174,7 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         }),
       ),
       _CounterlineTab.feed => FeedView(businessId: _businessId),
-      _CounterlineTab.shop => _ShopManagementHub(businessId: _businessId, isOwner: _isOwner),
+      _CounterlineTab.shop => _buildShop(),
     };
   }
 
@@ -319,7 +362,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               }),
             ),
             _CounterlineTab.feed => FeedView(businessId: _businessId),
-            _CounterlineTab.shop => _ShopManagementHub(businessId: _businessId, isOwner: _isOwner),
+            _CounterlineTab.shop => _buildShop(),
           },
         ),
       ],
@@ -416,17 +459,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ),
-          if (_isOwner)
-            _RailNavButton(
-              key: const Key('rail-nav-settings'),
-              icon: CounterlineIcons.settings,
-              tooltip: l10n.settingsTitle,
-              selected: false,
-              colors: colors,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => SettingsScreen(businessId: _businessId))),
-            ),
+          Builder(
+            builder: (context) {
+              final accountName =
+                  ref.watch(accountProfileProvider).valueOrNull?.displayName.trim() ?? '';
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_isOwner)
+                    _RailNavButton(
+                      key: const Key('rail-nav-settings'),
+                      icon: CounterlineIcons.settings,
+                      tooltip: l10n.settingsTitle,
+                      selected: false,
+                      colors: colors,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SettingsScreen(businessId: _businessId)),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.xs),
+                  _RailAccountAvatar(
+                    initials: shopInitials(accountName.isNotEmpty ? accountName : roleLabel),
+                    tooltip: l10n.shopAccountTitle,
+                    colors: colors,
+                    onTap: _openShopAccount,
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -571,8 +632,63 @@ class _RailNavButton extends StatelessWidget {
   }
 }
 
-class _ShopManagementHub extends ConsumerWidget {
-  const _ShopManagementHub({required this.businessId, required this.isOwner});
+class _RailAccountAvatar extends StatelessWidget {
+  const _RailAccountAvatar({
+    required this.initials,
+    required this.tooltip,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final String initials;
+  final String tooltip;
+  final CounterlineColorTokens colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: SizedBox(
+          key: const Key('rail-account-avatar'),
+          width: 48,
+          height: 48,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.surfaceVariant,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+                ),
+                child: Text(
+                  initials,
+                  style: AppTypography.labelLg.copyWith(
+                    color: scheme.primary,
+                    fontFamily: AppTypography.displayFamily,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShopToolsPanel extends ConsumerWidget {
+  const _ShopToolsPanel({required this.businessId, required this.isOwner});
 
   final String businessId;
   final bool isOwner;
@@ -585,59 +701,18 @@ class _ShopManagementHub extends ConsumerWidget {
     final demoSession = ref.watch(demoSessionProvider);
     final rawName = ref.watch(profileProvider(businessId)).valueOrNull?.name.trim() ?? '';
     final businessName = rawName.isEmpty ? l10n.unknownBusiness : rawName;
-    final roleLabel = isOwner ? l10n.roleOwnerLabel : l10n.roleStaffLabel;
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isOwner ? l10n.shellHubTitleOwner : l10n.shellHubTitleStaff,
-                  style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        businessName,
-                        key: const Key('hub-business-name'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Container(
-                      key: const Key('hub-role-badge'),
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(AppRadii.full),
-                      ),
-                      child: Text(
-                        roleLabel,
-                        style: AppTypography.labelMd.copyWith(color: colors.primary),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+            Expanded(child: AppSectionHeader(label: l10n.shopTools)),
+            const SizedBox(width: AppSpacing.sm),
             _LanguageMenuButton(locale: locale, colors: colors),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.sm),
         _HubSection(
           title: l10n.hubSectionCounter,
           colors: colors,

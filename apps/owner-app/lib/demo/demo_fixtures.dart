@@ -56,6 +56,10 @@ class DemoFixtureStore {
         contactPhone: '+62 800-0000-0000',
         whatsappEnabled: true,
         telEnabled: true,
+        email: 'hello@cedaroptical.com',
+        instagram: 'instagram.com/cedaroptical',
+        xThreads: '@cedaroptical',
+        websiteUrl: 'https://cedaroptical.com',
       ),
       members = [
         TeamMember(

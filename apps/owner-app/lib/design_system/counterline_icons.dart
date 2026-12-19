@@ -50,6 +50,7 @@ enum CounterlineIconName {
   feed,
   brandMark,
   info,
+  pin,
 }
 
 /// Named aliases so screens can read like the design language.
@@ -97,6 +98,7 @@ abstract final class CounterlineIcons {
   static const feed = CounterlineIconName.feed;
   static const brandMark = CounterlineIconName.brandMark;
   static const info = CounterlineIconName.info;
+  static const pin = CounterlineIconName.pin;
 }
 
 /// A Counterline icon rendered with a custom painter on a 24x24 grid.
@@ -703,6 +705,18 @@ class CounterlineIconPainter extends CustomPainter {
         canvas.drawCircle(const Offset(12, 12), 9, stroke);
         canvas.drawLine(const Offset(12, 11), const Offset(12, 16), stroke);
         canvas.drawCircle(const Offset(12, 7.8), 0.8, fill);
+      case CounterlineIconName.pin:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 21)
+            ..cubicTo(12, 21, 5.5, 14.8, 5.5, 9.8)
+            ..cubicTo(5.5, 6.2, 8.4, 3.5, 12, 3.5)
+            ..cubicTo(15.6, 3.5, 18.5, 6.2, 18.5, 9.8)
+            ..cubicTo(18.5, 14.8, 12, 21, 12, 21)
+            ..close(),
+          fill,
+        );
+        canvas.drawCircle(const Offset(12, 9.8), 2.2, Paint()..color = Colors.white);
     }
 
     canvas.restore();

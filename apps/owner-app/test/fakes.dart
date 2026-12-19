@@ -11,6 +11,7 @@ import 'package:lokalaku/data/callback_repository.dart';
 import 'package:lokalaku/auth/auth_providers.dart';
 import 'package:lokalaku/auth/membership_loader.dart';
 import 'package:lokalaku/config.dart';
+import 'package:lokalaku/data/account_repository.dart';
 import 'package:lokalaku/data/chat_models.dart';
 import 'package:lokalaku/data/chat_repository.dart';
 import 'package:lokalaku/data/feed_models.dart';
@@ -86,10 +87,11 @@ class FakeGateway implements AuthGateway {
 /// Profile repo fake (TASK-MOB-003): serves [existing] to load() and records
 /// saves / creations for assertions. [createError] simulates RPC failure.
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository({this.existing, this.createError});
+  FakeProfileRepository({this.existing, this.createError, this.saveError});
 
   BusinessProfile? existing;
   Object? createError;
+  Object? saveError;
   final saved = <BusinessProfile>[];
   final createdNames = <String>[];
 
@@ -102,6 +104,7 @@ class FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<void> save(String businessId, BusinessProfile profile) async {
+    if (saveError != null) throw saveError!;
     saved.add(profile);
   }
 
@@ -110,6 +113,47 @@ class FakeProfileRepository implements ProfileRepository {
     if (createError != null) throw createError!;
     createdNames.add(name);
     return 'biz-new';
+  }
+}
+
+/// Account settings fake: serves [profile] to load(), records saves and
+/// delete calls, and can throw configured errors.
+class FakeAccountRepository implements AccountRepository {
+  FakeAccountRepository({
+    this.profile = const AccountProfile(
+      displayName: 'Sam Rivera',
+      email: 'sam@cedaroptical.com',
+      phone: '+1 (503) 555-0192',
+    ),
+    this.loadError,
+    this.saveError,
+    this.deleteError,
+  });
+
+  AccountProfile profile;
+  Object? loadError;
+  Object? saveError;
+  Object? deleteError;
+  final saves = <({String displayName, String phone})>[];
+  int deleteCalls = 0;
+
+  @override
+  Future<AccountProfile> load() async {
+    if (loadError != null) throw loadError!;
+    return profile;
+  }
+
+  @override
+  Future<void> save({required String displayName, required String phone}) async {
+    if (saveError != null) throw saveError!;
+    saves.add((displayName: displayName, phone: phone));
+    profile = profile.copyWith(displayName: displayName, phone: phone);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    deleteCalls++;
+    if (deleteError != null) throw deleteError!;
   }
 }
 
@@ -524,6 +568,9 @@ class FakeTeamRepository implements TeamRepository {
   /// When true, acceptInvite throws (invalid / expired invite path).
   bool acceptError;
 
+  /// When set, members() throws (team roster load failure path).
+  Object? membersError;
+
   final createdInvites = <({String businessId, String invitedName})>[];
   final revoked = <String>[];
   final removed = <({String businessId, String userId})>[];
@@ -533,7 +580,10 @@ class FakeTeamRepository implements TeamRepository {
   int _tickets = 0;
 
   @override
-  Future<List<TeamMember>> members(String businessId) async => existingMembers;
+  Future<List<TeamMember>> members(String businessId) async {
+    if (membersError != null) throw membersError!;
+    return existingMembers;
+  }
 
   @override
   Future<Map<String, MemberActivity>> activity(
