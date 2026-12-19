@@ -134,9 +134,7 @@ void main() {
 
   testWidgets('golden: mobile Feed (390x844)', (tester) async {
     await _pumpDemoHome(tester, size: const Size(390, 844));
-    await tester.tap(find.byKey(const Key('shell-nav-shop')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.tap(find.byKey(const Key('shell-nav-feed')));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       final ctx = tester.element(find.byType(MaterialApp));
@@ -149,9 +147,7 @@ void main() {
 
   testWidgets('golden: desktop Feed (1280x1024)', (tester) async {
     await _pumpDemoHome(tester, size: const Size(1280, 1024));
-    await tester.tap(find.byKey(const Key('rail-nav-shop')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.tap(find.byKey(const Key('rail-nav-feed')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/feed_desktop.png'));
   });

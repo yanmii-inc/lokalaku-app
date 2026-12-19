@@ -237,9 +237,7 @@ void main() {
       feed: feed,
     );
 
-    await tester.tap(find.byKey(const Key('shell-nav-shop')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.tap(find.byKey(const Key('shell-nav-feed')));
     await tester.pumpAndSettle();
     expect(find.byType(FeedView), findsOneWidget);
 
@@ -258,9 +256,7 @@ void main() {
     final feed = FakeFeedRepository();
     await _pumpShell(tester, size: const Size(390, 844), profile: null, feed: feed);
 
-    await tester.tap(find.byKey(const Key('shell-nav-shop')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-feed')));
+    await tester.tap(find.byKey(const Key('shell-nav-feed')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('feed-composer-input')), 'Promo');
     await tester.tap(find.byKey(const Key('feed-publish-btn')));

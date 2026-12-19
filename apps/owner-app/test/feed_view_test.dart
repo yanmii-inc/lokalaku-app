@@ -241,20 +241,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('owner opens Feed from Shop & Counter inside the 4-tab shell', (tester) async {
+    testWidgets('owner opens Feed directly from HomeScreen navigation', (tester) async {
       await pumpRole(tester, 'owner');
-      await tester.tap(find.byKey(const Key('shell-nav-shop')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('home-feed')), findsOneWidget);
+      expect(find.byKey(const Key('shell-nav-feed')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('home-feed')));
+      await tester.tap(find.byKey(const Key('shell-nav-feed')));
       await tester.pumpAndSettle();
       expect(find.byType(FeedView), findsOneWidget);
       expect(find.byKey(const Key('shell-bottom-nav')), findsOneWidget);
     });
 
-    testWidgets('staff does not see Feed in Shop & Counter', (tester) async {
+    testWidgets('staff does not see Feed in HomeScreen navigation', (tester) async {
       await pumpRole(tester, 'staff');
+      expect(find.byKey(const Key('shell-nav-feed')), findsNothing);
       await tester.tap(find.byKey(const Key('shell-nav-shop')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('home-feed')), findsNothing);

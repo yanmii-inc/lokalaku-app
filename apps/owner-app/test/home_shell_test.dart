@@ -160,6 +160,7 @@ void main() {
     expect(find.byKey(const Key('shell-nav-chats')), findsOneWidget);
     expect(find.byKey(const Key('shell-nav-calls')), findsOneWidget);
     expect(find.byKey(const Key('shell-nav-customers')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-feed')), findsOneWidget);
     expect(find.byKey(const Key('shell-nav-shop')), findsOneWidget);
 
     expect(find.byType(WaitingLineView), findsOneWidget);
@@ -264,6 +265,7 @@ void main() {
       Key('shell-nav-chats'),
       Key('shell-nav-calls'),
       Key('shell-nav-customers'),
+      Key('shell-nav-feed'),
       Key('shell-nav-shop'),
       Key('counter-availability-toggle'),
     ]) {
@@ -305,19 +307,19 @@ void main() {
     expect(find.byType(ActiveChatView), findsNothing);
     expect(find.byType(WaitingLineView), findsOneWidget);
 
-    // 2. Shop -> Feed -> back to Shop
-    await tester.tap(find.byKey(const Key('shell-nav-shop')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-feed')));
+    // 2. Feed -> back to Chats
+    await tester.tap(find.byKey(const Key('shell-nav-feed')));
     await tester.pumpAndSettle();
     expect(find.byType(FeedView), findsOneWidget);
-    expect(find.byKey(const Key('feed-back-btn')), findsOneWidget);
+    expect(find.byKey(const Key('feed-back-btn')), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(FeedView), findsNothing);
-    expect(find.byKey(const Key('home-feed')), findsOneWidget);
+    expect(find.byType(WaitingLineView), findsOneWidget);
 
     // 3. Shop -> back to Chats
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(WaitingLineView), findsOneWidget);

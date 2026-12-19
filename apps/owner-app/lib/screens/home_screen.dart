@@ -46,7 +46,7 @@ final waitingLineCountProvider = FutureProvider.autoDispose.family<int, String>(
   }
 });
 
-enum _CounterlineTab { chats, calls, customers, shop }
+enum _CounterlineTab { chats, calls, customers, feed, shop }
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, required this.active});
@@ -63,23 +63,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   _CounterlineTab _tab = _CounterlineTab.chats;
   Conversation? _selectedConversation;
-  bool _showingFeed = false;
 
   void _selectTab(_CounterlineTab next) => setState(() {
-    _showingFeed = false;
     _tab = next;
   });
 
   bool _canPopInShell(bool isDesktop) =>
-      _showingFeed ||
       (!isDesktop && _tab == _CounterlineTab.chats && _selectedConversation != null) ||
       _tab != _CounterlineTab.chats;
 
   void _handleInShellBack(bool isDesktop) {
-    if (_showingFeed) {
-      setState(() => _showingFeed = false);
-      return;
-    }
     if (!isDesktop && _tab == _CounterlineTab.chats && _selectedConversation != null) {
       setState(() => _selectedConversation = null);
       return;
@@ -105,10 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         // Active Chat is a leaf detail on mobile: hide the bottom nav so the
         // composer and thread get the full height without stacked bars.
         final isMobileChatDetail =
-            !isDesktop &&
-            !_showingFeed &&
-            _tab == _CounterlineTab.chats &&
-            _selectedConversation != null;
+            !isDesktop && _tab == _CounterlineTab.chats && _selectedConversation != null;
         return PopScope(
           canPop: !_canPopInShell(isDesktop),
           onPopInvokedWithResult: (didPop, _) {
@@ -147,9 +137,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildMobile(CounterlineColorTokens colors, int waitingCount) {
     final l10n = AppLocalizations.of(context)!;
-    if (_showingFeed) {
-      return FeedView(businessId: _businessId, onBack: () => setState(() => _showingFeed = false));
-    }
     return switch (_tab) {
       _CounterlineTab.chats =>
         _selectedConversation != null
@@ -186,11 +173,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _tab = _CounterlineTab.chats;
         }),
       ),
-      _CounterlineTab.shop => _ShopManagementHub(
-        businessId: _businessId,
-        isOwner: _isOwner,
-        onOpenFeed: () => setState(() => _showingFeed = true),
-      ),
+      _CounterlineTab.feed => FeedView(businessId: _businessId),
+      _CounterlineTab.shop => _ShopManagementHub(businessId: _businessId, isOwner: _isOwner),
     };
   }
 
@@ -219,7 +203,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: const Key('shell-nav-chats'),
                 icon: CounterlineIcons.activeChat,
                 label: l10n.navChats,
-                selected: !_showingFeed && _tab == _CounterlineTab.chats,
+                selected: _tab == _CounterlineTab.chats,
                 badgeCount: waitingCount,
                 colors: colors,
                 onTap: () => _selectTab(_CounterlineTab.chats),
@@ -229,7 +213,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: const Key('shell-nav-calls'),
                 icon: CounterlineIcons.phone,
                 label: l10n.callsTitle,
-                selected: !_showingFeed && _tab == _CounterlineTab.calls,
+                selected: _tab == _CounterlineTab.calls,
                 colors: colors,
                 onTap: () => _selectTab(_CounterlineTab.calls),
               ),
@@ -238,10 +222,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: const Key('shell-nav-customers'),
                 icon: CounterlineIcons.customers,
                 label: l10n.navCustomers,
-                selected: !_showingFeed && _tab == _CounterlineTab.customers,
+                selected: _tab == _CounterlineTab.customers,
                 colors: colors,
                 onTap: () => _selectTab(_CounterlineTab.customers),
               ),
+              if (_isOwner) ...[
+                const SizedBox(width: AppSpacing.xs),
+                _MobileNavButton(
+                  key: const Key('shell-nav-feed'),
+                  icon: CounterlineIcons.feed,
+                  label: l10n.feedShopTitle,
+                  selected: _tab == _CounterlineTab.feed,
+                  colors: colors,
+                  onTap: () => _selectTab(_CounterlineTab.feed),
+                ),
+              ],
               const SizedBox(width: AppSpacing.xs),
               _MobileNavButton(
                 key: const Key('shell-nav-shop'),
@@ -270,75 +265,62 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       children: [
         _buildDesktopRail(colors, waitingCount),
         Expanded(
-          child: _showingFeed
-              ? FeedView(
-                  businessId: _businessId,
-                  onBack: () => setState(() => _showingFeed = false),
-                )
-              : switch (_tab) {
-                  _CounterlineTab.chats => Row(
-                    children: [
-                      SizedBox(
-                        width: 340,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              right: BorderSide(
-                                color: colors.outlineVariant.withValues(alpha: 0.6),
-                              ),
-                            ),
-                          ),
-                          child: WaitingLineView(
-                            businessId: _businessId,
-                            compact: true,
-                            activeConversationId: effectiveSelected?.id,
-                            onSelectConversation: (c) => setState(() => _selectedConversation = c),
-                            onAcceptCall: (cb) => _openOnCall(
-                              visitorName: cb.name,
-                              topic: _callbackTopic(cb, l10n),
-                              verified: cb.phone.trim().isNotEmpty,
-                            ),
-                          ),
-                        ),
+          child: switch (_tab) {
+            _CounterlineTab.chats => Row(
+              children: [
+                SizedBox(
+                  width: 340,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        right: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
                       ),
-                      Expanded(
-                        child: ActiveChatView(
-                          businessId: _businessId,
-                          isDesktop: true,
-                          showContextButton: !showContextPane,
-                          conversation: effectiveSelected,
-                          onStartVoiceCall: () => _openOnCall(
-                            visitorName: effectiveSelected?.visitorName ?? l10n.visitorFallbackName,
-                            topic: l10n.callTopicActiveCounter,
-                            verified: effectiveSelected?.visitorContact?.isNotEmpty == true,
-                          ),
-                        ),
+                    ),
+                    child: WaitingLineView(
+                      businessId: _businessId,
+                      compact: true,
+                      activeConversationId: effectiveSelected?.id,
+                      onSelectConversation: (c) => setState(() => _selectedConversation = c),
+                      onAcceptCall: (cb) => _openOnCall(
+                        visitorName: cb.name,
+                        topic: _callbackTopic(cb, l10n),
+                        verified: cb.phone.trim().isNotEmpty,
                       ),
-                      if (showContextPane)
-                        VisitorContextPanel(
-                          businessId: _businessId,
-                          conversation: effectiveSelected,
-                        ),
-                    ],
+                    ),
                   ),
-                  _CounterlineTab.calls => CallsView(
+                ),
+                Expanded(
+                  child: ActiveChatView(
                     businessId: _businessId,
-                    onOpenOnCall: _openCallForEntry,
-                    onOpenChat: _openChatForEntry,
+                    isDesktop: true,
+                    showContextButton: !showContextPane,
+                    conversation: effectiveSelected,
+                    onStartVoiceCall: () => _openOnCall(
+                      visitorName: effectiveSelected?.visitorName ?? l10n.visitorFallbackName,
+                      topic: l10n.callTopicActiveCounter,
+                      verified: effectiveSelected?.visitorContact?.isNotEmpty == true,
+                    ),
                   ),
-                  _CounterlineTab.customers => CustomersDirectory(
-                    businessId: _businessId,
-                    onOpenConversation: (c) => setState(() {
-                      _selectedConversation = c;
-                      _tab = _CounterlineTab.chats;
-                    }),
-                  ),
-                  _CounterlineTab.shop => _ShopManagementHub(
-                    businessId: _businessId,
-                    isOwner: _isOwner,
-                    onOpenFeed: () => setState(() => _showingFeed = true),
-                  ),
-                },
+                ),
+                if (showContextPane)
+                  VisitorContextPanel(businessId: _businessId, conversation: effectiveSelected),
+              ],
+            ),
+            _CounterlineTab.calls => CallsView(
+              businessId: _businessId,
+              onOpenOnCall: _openCallForEntry,
+              onOpenChat: _openChatForEntry,
+            ),
+            _CounterlineTab.customers => CustomersDirectory(
+              businessId: _businessId,
+              onOpenConversation: (c) => setState(() {
+                _selectedConversation = c;
+                _tab = _CounterlineTab.chats;
+              }),
+            ),
+            _CounterlineTab.feed => FeedView(businessId: _businessId),
+            _CounterlineTab.shop => _ShopManagementHub(businessId: _businessId, isOwner: _isOwner),
+          },
         ),
       ],
     );
@@ -389,7 +371,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: const Key('rail-nav-chats'),
                 icon: CounterlineIcons.activeChat,
                 tooltip: l10n.navChats,
-                selected: !_showingFeed && _tab == _CounterlineTab.chats,
+                selected: _tab == _CounterlineTab.chats,
                 badgeCount: waitingCount,
                 colors: colors,
                 onTap: () => _selectTab(_CounterlineTab.chats),
@@ -399,7 +381,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: const Key('rail-nav-calls'),
                 icon: CounterlineIcons.phone,
                 tooltip: l10n.callsTitle,
-                selected: !_showingFeed && _tab == _CounterlineTab.calls,
+                selected: _tab == _CounterlineTab.calls,
                 colors: colors,
                 onTap: () => _selectTab(_CounterlineTab.calls),
               ),
@@ -408,10 +390,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 key: const Key('rail-nav-customers'),
                 icon: CounterlineIcons.customers,
                 tooltip: l10n.navCustomers,
-                selected: !_showingFeed && _tab == _CounterlineTab.customers,
+                selected: _tab == _CounterlineTab.customers,
                 colors: colors,
                 onTap: () => _selectTab(_CounterlineTab.customers),
               ),
+              if (_isOwner) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _RailNavButton(
+                  key: const Key('rail-nav-feed'),
+                  icon: CounterlineIcons.feed,
+                  tooltip: l10n.feedShopTitle,
+                  selected: _tab == _CounterlineTab.feed,
+                  colors: colors,
+                  onTap: () => _selectTab(_CounterlineTab.feed),
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               _RailNavButton(
                 key: const Key('rail-nav-shop'),
@@ -579,15 +572,10 @@ class _RailNavButton extends StatelessWidget {
 }
 
 class _ShopManagementHub extends ConsumerWidget {
-  const _ShopManagementHub({
-    required this.businessId,
-    required this.isOwner,
-    required this.onOpenFeed,
-  });
+  const _ShopManagementHub({required this.businessId, required this.isOwner});
 
   final String businessId;
   final bool isOwner;
-  final VoidCallback onOpenFeed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -654,15 +642,6 @@ class _ShopManagementHub extends ConsumerWidget {
           title: l10n.hubSectionCounter,
           colors: colors,
           rows: [
-            if (isOwner)
-              _ShopRow(
-                key: const Key('home-feed'),
-                icon: CounterlineIcons.feed,
-                title: l10n.feedShopTitle,
-                subtitle: l10n.hubFeedSubtitle,
-                colors: colors,
-                onTap: onOpenFeed,
-              ),
             _ShopRow(
               key: const Key('home-health'),
               icon: CounterlineIcons.bell,
