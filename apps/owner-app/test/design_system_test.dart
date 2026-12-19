@@ -423,4 +423,31 @@ void main() {
     expect(decoration.color, scheme.surfaceContainerLowest);
     expect((decoration.border! as Border).top.color, scheme.outlineVariant.withValues(alpha: 0.85));
   });
+  testWidgets('view header composes title, count, subtitle, trailing and bottom', (tester) async {
+    await _pump(
+      tester,
+      const AppViewHeader(
+        title: 'Calls',
+        count: 7,
+        countKey: Key('view-count'),
+        subtitle: 'Incoming and missed',
+        topBar: Text('Top'),
+        trailing: Text('Action'),
+        bottom: Text('Controls'),
+      ),
+    );
+
+    expect(find.text('Calls'), findsOneWidget);
+    expect(find.byKey(const Key('view-count')), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('Incoming and missed'), findsOneWidget);
+    expect(find.text('Top'), findsOneWidget);
+    expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Controls'), findsOneWidget);
+    final title = tester.widget<Text>(find.text('Calls'));
+    expect(
+      title.style,
+      AppTypography.headlineMd.copyWith(color: AppTheme.light().colorScheme.onSurface),
+    );
+  });
 }

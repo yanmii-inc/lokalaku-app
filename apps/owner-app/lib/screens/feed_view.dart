@@ -8,7 +8,6 @@ import '../data/feed_repository.dart';
 import '../data/profile_repository.dart';
 import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
-import 'on_duty_toggle.dart';
 
 enum FeedFilter { all, text, media }
 
@@ -42,10 +41,9 @@ List<FeedPost> filterFeedPosts(List<FeedPost> posts, FeedFilter filter) {
 }
 
 class FeedView extends ConsumerStatefulWidget {
-  const FeedView({super.key, required this.businessId, this.onBack});
+  const FeedView({super.key, required this.businessId});
 
   final String businessId;
-  final VoidCallback? onBack;
 
   @override
   ConsumerState<FeedView> createState() => _FeedViewState();
@@ -175,153 +173,54 @@ class _FeedViewState extends ConsumerState<FeedView> {
   }
 
   Widget _buildHeader(CounterlineColorTokens colors, AppLocalizations l10n, int postCount) {
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest.withValues(alpha: 0.92),
-        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+    return AppViewHeader(
+      title: l10n.feedTitle,
+      count: postCount,
+      countKey: const Key('feed-count-badge'),
+      subtitle: l10n.feedSubtitle,
+      trailing: FilledButton.icon(
+        key: const Key('feed-new-post-btn'),
+        onPressed: () => _composerFocus.requestFocus(),
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+          minimumSize: const Size(48, 48),
+          textStyle: AppTypography.labelMd,
+        ),
+        icon: CounterlineIcon(CounterlineIcons.plus, size: 14, color: colors.onPrimary),
+        label: Text(l10n.feedNewPost),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-            child: AppSectionHeader(
-              label: l10n.callsCounterAvailability,
-              trailing: OnDutyToggle(
-                businessId: widget.businessId,
-                compact: true,
-                toggleKey: const Key('feed-availability-toggle'),
-              ),
+      bottom: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _FeedFilterPill(
+              key: const Key('feed-filter-all'),
+              label: l10n.feedFilterAll,
+              selected: _filter == FeedFilter.all,
+              colors: colors,
+              onTap: () => setState(() => _filter = FeedFilter.all),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (widget.onBack != null) ...[
-                  Tooltip(
-                    message: l10n.backLabel,
-                    child: Semantics(
-                      button: true,
-                      label: l10n.backLabel,
-                      child: InkWell(
-                        key: const Key('feed-back-btn'),
-                        onTap: widget.onBack,
-                        borderRadius: BorderRadius.circular(AppRadii.full),
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Center(
-                            child: RotatedBox(
-                              quarterTurns: 2,
-                              child: CounterlineIcon(
-                                CounterlineIcons.chevronRight,
-                                size: 20,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              l10n.feedTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Container(
-                            key: const Key('feed-count-badge'),
-                            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(AppRadii.full),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '$postCount',
-                              style: AppTypography.monoMd.copyWith(color: colors.primary),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.feedSubtitle,
-                        style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton.icon(
-                  key: const Key('feed-new-post-btn'),
-                  onPressed: () => _composerFocus.requestFocus(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.xs,
-                    ),
-                    minimumSize: const Size(48, 48),
-                    textStyle: AppTypography.labelMd,
-                  ),
-                  icon: CounterlineIcon(CounterlineIcons.plus, size: 14, color: colors.onPrimary),
-                  label: Text(l10n.feedNewPost),
-                ),
-              ],
+            const SizedBox(width: AppSpacing.xs),
+            _FeedFilterPill(
+              key: const Key('feed-filter-text'),
+              label: l10n.feedFilterText,
+              selected: _filter == FeedFilter.text,
+              colors: colors,
+              onTap: () => setState(() => _filter = FeedFilter.text),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _FeedFilterPill(
-                    key: const Key('feed-filter-all'),
-                    label: l10n.feedFilterAll,
-                    selected: _filter == FeedFilter.all,
-                    colors: colors,
-                    onTap: () => setState(() => _filter = FeedFilter.all),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  _FeedFilterPill(
-                    key: const Key('feed-filter-text'),
-                    label: l10n.feedFilterText,
-                    selected: _filter == FeedFilter.text,
-                    colors: colors,
-                    onTap: () => setState(() => _filter = FeedFilter.text),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  _FeedFilterPill(
-                    key: const Key('feed-filter-media'),
-                    label: l10n.feedFilterMedia,
-                    selected: _filter == FeedFilter.media,
-                    colors: colors,
-                    onTap: () => setState(() => _filter = FeedFilter.media),
-                  ),
-                ],
-              ),
+            const SizedBox(width: AppSpacing.xs),
+            _FeedFilterPill(
+              key: const Key('feed-filter-media'),
+              label: l10n.feedFilterMedia,
+              selected: _filter == FeedFilter.media,
+              colors: colors,
+              onTap: () => setState(() => _filter = FeedFilter.media),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
