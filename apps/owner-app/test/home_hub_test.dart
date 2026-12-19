@@ -120,6 +120,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('shell-nav-shop')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('home-publish')), 200);
+    await tester.ensureVisible(find.byKey(const Key('home-publish')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-publish')));
     await tester.pump(); // start navigation
     await tester.pump(const Duration(milliseconds: 300)); // route animation
