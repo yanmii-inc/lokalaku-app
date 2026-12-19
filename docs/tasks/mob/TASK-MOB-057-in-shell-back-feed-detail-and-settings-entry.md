@@ -35,10 +35,10 @@ Wire Android system Back (including predictive Back) through shell state, presen
 
 ## Acceptance Criteria
 
-- [ ] AC1: `PopScope`/route history handles system Back: active chat detail → Waiting Line, Feed → previous tab, Calls/Customers/Shop → Chats, root → exits; `canPop` reflects in-shell back availability for predictive Back.
-- [ ] AC2: Feed is presented as a detail screen: back control (`feed-back-btn`) in its header on mobile and desktop and from system Back; when Feed is open the Shop destination stays selected in rail/bottom nav.
-- [ ] AC3: Settings rail button has a key, pushes `SettingsScreen`, and no longer behaves as a dead Shop shortcut; mobile/tablet users have a visible settings/account entry (role-appropriate).
-- [ ] AC4: Widget tests cover system Back transitions, Feed back + selected parent, and Settings navigation; goldens refreshed.
+- [x] AC1: `PopScope`/route history handles system Back: active chat detail → Waiting Line, Feed → previous tab, Calls/Customers/Shop → Chats, root → exits; `canPop` reflects in-shell back availability for predictive Back.
+- [x] AC2: Feed is presented as a detail screen: back control (`feed-back-btn`) in its header on mobile and desktop and from system Back; when Feed is open the Shop destination stays selected in rail/bottom nav.
+- [x] AC3: Settings rail button has a key, pushes `SettingsScreen`, and no longer behaves as a dead Shop shortcut; mobile/tablet users have a visible settings/account entry (role-appropriate).
+- [x] AC4: Widget tests cover system Back transitions, Feed back + selected parent, and Settings navigation; goldens refreshed.
 
 ---
 
@@ -59,9 +59,9 @@ Wire Android system Back (including predictive Back) through shell state, presen
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
 - [ ] GitHub issue closed _(if one was created)_

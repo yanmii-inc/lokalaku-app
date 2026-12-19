@@ -35,10 +35,10 @@ Mobile nav items are ~40dp tall, rail buttons 44x44dp, the availability toggle h
 
 ## Acceptance Criteria
 
-- [ ] AC1: All shell, queue, chat, dossier and hub interactive controls expose at least 48x48dp hit regions: mobile nav items, rail buttons, availability row, Decline/Accept, chat back, mobile voice call, filter pills, composer attach/send/mic, quick reply chips and hub rows.
-- [ ] AC2: Nav controls use shared themed Material interaction/semantics (button, selected, label, focus/pressed states, tooltips) and a single selected visual treatment; no bespoke control bypasses theme tokens.
-- [ ] AC3: Widget tests assert `tester.getSize` >= 48 on representative controls at mobile and desktop widths, and semantics labels/selected flags are present.
-- [ ] AC4: `flutter analyze` and tests pass; goldens refreshed for changed sizing.
+- [x] AC1: All shell, queue, chat, dossier and hub interactive controls expose at least 48x48dp hit regions: mobile nav items, rail buttons, availability row, Decline/Accept, chat back, mobile voice call, filter pills, composer attach/send/mic, quick reply chips and hub rows.
+- [x] AC2: Nav controls use shared themed Material interaction/semantics (button, selected, label, focus/pressed states, tooltips) and a single selected visual treatment; no bespoke control bypasses theme tokens.
+- [x] AC3: Widget tests assert `tester.getSize` >= 48 on representative controls at mobile and desktop widths, and semantics labels/selected flags are present.
+- [x] AC4: `flutter analyze` and tests pass; goldens refreshed for changed sizing.
 
 ---
 
@@ -59,9 +59,9 @@ Mobile nav items are ~40dp tall, rail buttons 44x44dp, the availability toggle h
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
 - [ ] GitHub issue closed _(if one was created)_

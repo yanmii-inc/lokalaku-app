@@ -38,10 +38,10 @@ The Counterline shell only has four destinations (Chats, Calls, Customers, Shop)
 
 ## Acceptance Criteria
 
-- [ ] AC1: The Feed opens inside the existing shell from an owner-only `Feed` row (`home-feed`) in Shop & Counter; the mobile bottom nav and desktop rail keep their four existing destinations with no selected Feed tab.
-- [ ] AC2: Mobile layout matches Figma node `13-1049`: counter availability switch, `Feeds` title + count badge, subtitle, `+ Post` action, filter chips `All` / `Text` / `Photo & Video`, composer card with avatar, input, photo/video attachment actions and `Publish`, plus light-timeline posts with verified shop avatar, author name + handle + relative time, body copy, photo preview, video preview with play button and `0:14` badge, engagement counts (comments / reposts / likes), and the flat verified customer post style.
-- [ ] AC3: Interactions work deterministically: filter chips narrow the timeline; `+ Post` focuses the composer; typing and tapping `Publish` adds a post at the top and clears the composer; media buttons toggle a draft photo/video attachment; tapping like toggles the count; the availability switch writes on-duty state and service monitor; loading, empty, no-match and error-with-retry states are present; all copy is localized in Indonesian and English.
-- [ ] AC4: Unit/widget tests cover helpers, filtering, publishing, attachments, like toggle, availability toggle, empty/error paths and row mapping; golden parity tests cover mobile and desktop Feed with deterministic clock (`feedNowProvider`).
+- [x] AC1: The Feed opens inside the existing shell from an owner-only `Feed` row (`home-feed`) in Shop & Counter; the mobile bottom nav and desktop rail keep their four existing destinations with no selected Feed tab.
+- [x] AC2: Mobile layout matches Figma node `13-1049`: counter availability switch, `Feeds` title + count badge, subtitle, `+ Post` action, filter chips `All` / `Text` / `Photo & Video`, composer card with avatar, input, photo/video attachment actions and `Publish`, plus light-timeline posts with verified shop avatar, author name + handle + relative time, body copy, photo preview, video preview with play button and `0:14` badge, engagement counts (comments / reposts / likes), and the flat verified customer post style.
+- [x] AC3: Interactions work deterministically: filter chips narrow the timeline; `+ Post` focuses the composer; typing and tapping `Publish` adds a post at the top and clears the composer; media buttons toggle a draft photo/video attachment; tapping like toggles the count; the availability switch writes on-duty state and service monitor; loading, empty, no-match and error-with-retry states are present; all copy is localized in Indonesian and English.
+- [x] AC4: Unit/widget tests cover helpers, filtering, publishing, attachments, like toggle, availability toggle, empty/error paths and row mapping; golden parity tests cover mobile and desktop Feed with deterministic clock (`feedNowProvider`).
 
 ---
 
@@ -63,9 +63,9 @@ The Counterline shell only has four destinations (Chats, Calls, Customers, Shop)
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
 - [ ] GitHub issue closed _(if one was created)_

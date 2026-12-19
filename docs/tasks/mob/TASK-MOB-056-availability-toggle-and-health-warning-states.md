@@ -35,10 +35,10 @@ Give Counter availability one consistent optimistic toggle with pending, rollbac
 
 ## Acceptance Criteria
 
-- [ ] AC1: One shared availability toggle/controller powers both the Waiting Line header and `OnDutyToggle`; it uses a themed Material `Switch` with Semantics `toggled`, optimistically shows the new state, disables/progresses while saving, and rolls back with a localized SnackBar on failure (including service monitor start/stop).
-- [ ] AC2: Notification-health banner shows for unhealthy, unknown, error and loading states (or at minimum never hides unknown/error); it includes an explicit CTA/chevron, button semantics, and tap opens `NotificationHealthScreen`; error state offers retry/open action.
-- [ ] AC3: Tests cover toggle success, failure rollback + SnackBar, pending disabled state, and health banner visibility for unknown/error/healthy states.
-- [ ] AC4: `flutter analyze` and tests pass; goldens refreshed.
+- [x] AC1: One shared availability toggle/controller powers both the Waiting Line header and `OnDutyToggle`; it uses a themed Material `Switch` with Semantics `toggled`, optimistically shows the new state, disables/progresses while saving, and rolls back with a localized SnackBar on failure (including service monitor start/stop).
+- [x] AC2: Notification-health banner shows for unhealthy, unknown, error and loading states (or at minimum never hides unknown/error); it includes an explicit CTA/chevron, button semantics, and tap opens `NotificationHealthScreen`; error state offers retry/open action.
+- [x] AC3: Tests cover toggle success, failure rollback + SnackBar, pending disabled state, and health banner visibility for unknown/error/healthy states.
+- [x] AC4: `flutter analyze` and tests pass; goldens refreshed.
 
 ---
 
@@ -59,9 +59,9 @@ Give Counter availability one consistent optimistic toggle with pending, rollbac
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
 - [ ] GitHub issue closed _(if one was created)_

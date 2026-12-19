@@ -36,10 +36,10 @@ Rail badges use 9sp and bottom-nav badges 10sp (below `monoSm` 11sp), secondary 
 
 ## Acceptance Criteria
 
-- [ ] AC1: Rail/bottom-nav/count badges use at least 11sp with comfortable padding and pill height (no 9sp/10sp overrides), tabular mono figures retained.
-- [ ] AC2: Queue previews, timestamps, chat subtitles and dossier tile labels meet a readable minimum (>=12sp where body copy, timestamps remain mono and legible) with adequate contrast against their surfaces.
-- [ ] AC3: Section label, badge and count-pill sizing is consistent across queue, chat and dossier; text does not clip or overflow at 1.3x text scale in the sampled shell.
-- [ ] AC4: Widget tests assert badge text sizes >=11 and no overflow; goldens refreshed.
+- [x] AC1: Rail/bottom-nav/count badges use at least 11sp with comfortable padding and pill height (no 9sp/10sp overrides), tabular mono figures retained.
+- [x] AC2: Queue previews, timestamps, chat subtitles and dossier tile labels meet a readable minimum (>=12sp where body copy, timestamps remain mono and legible) with adequate contrast against their surfaces.
+- [x] AC3: Section label, badge and count-pill sizing is consistent across queue, chat and dossier; text does not clip or overflow at 1.3x text scale in the sampled shell.
+- [x] AC4: Widget tests assert badge text sizes >=11 and no overflow; goldens refreshed.
 
 ---
 
@@ -60,9 +60,9 @@ Rail badges use 9sp and bottom-nav badges 10sp (below `monoSm` 11sp), secondary 
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
 - [ ] GitHub issue closed _(if one was created)_

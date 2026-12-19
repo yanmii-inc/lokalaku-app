@@ -35,10 +35,10 @@ Keep visitor context (dossier, shared location, shared media) reachable when the
 
 ## Acceptance Criteria
 
-- [ ] AC1: At 840–1099dp (context pane hidden) and on mobile chat detail, the chat header exposes a visible, accessible visitor-context control (`chat-context-btn`) with localized tooltip/label.
-- [ ] AC2: Tapping the control opens a bottom sheet/drawer containing the full `VisitorContextPanel` content (dossier, shared location, shared media) that adapts to available width and text scale; closing returns to the same conversation state.
-- [ ] AC3: At >=1100dp the static right pane remains and the fallback control is not shown; at 900 and 1024dp the pane is absent while the control works.
-- [ ] AC4: Widget tests cover 900/1024/mobile fallback open/close and desktop pane/no-button behavior; goldens updated for changed headers.
+- [x] AC1: At 840–1099dp (context pane hidden) and on mobile chat detail, the chat header exposes a visible, accessible visitor-context control (`chat-context-btn`) with localized tooltip/label.
+- [x] AC2: Tapping the control opens a bottom sheet/drawer containing the full `VisitorContextPanel` content (dossier, shared location, shared media) that adapts to available width and text scale; closing returns to the same conversation state.
+- [x] AC3: At >=1100dp the static right pane remains and the fallback control is not shown; at 900 and 1024dp the pane is absent while the control works.
+- [x] AC4: Widget tests cover 900/1024/mobile fallback open/close and desktop pane/no-button behavior; goldens updated for changed headers.
 
 ---
 
@@ -59,9 +59,9 @@ Keep visitor context (dossier, shared location, shared media) reachable when the
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
 - [ ] GitHub issue closed _(if one was created)_
