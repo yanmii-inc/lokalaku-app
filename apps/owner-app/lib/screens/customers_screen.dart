@@ -377,132 +377,79 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
     final colors = context.counterlineColors;
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(split ? AppRadii.full : AppRadii.md);
-    return Container(
+    return AppViewHeader(
       key: const Key('customers-header'),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest.withValues(alpha: 0.94),
-        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
-      ),
-      child: Column(
+      title: l10n.customersTitle,
+      count: total,
+      countKey: const Key('customers-count'),
+      subtitle: l10n.customersLocalVisitors,
+      bottom: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    l10n.customersTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                  ),
+          TextField(
+            key: const Key('customers-search'),
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
+            decoration: InputDecoration(
+              hintText: l10n.customersSearchHint,
+              hintStyle: AppTypography.bodyMd.copyWith(color: colors.onSurfaceVariant),
+              prefixIcon: Padding(
+                padding: const EdgeInsetsDirectional.only(start: AppSpacing.md, end: AppSpacing.sm),
+                child: CounterlineIcon(
+                  CounterlineIcons.search,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                  semanticLabel: l10n.customersSearchLabel,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Container(
-                  key: const Key('customers-count'),
-                  constraints: const BoxConstraints(minWidth: 24),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(split ? AppRadii.full : AppRadii.sm),
-                  ),
-                  child: Text(
-                    '$total',
-                    style: AppTypography.monoMd.copyWith(color: colors.primary),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                const Spacer(),
-                Flexible(
-                  child: Text(
-                    l10n.customersLocalVisitors,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-            child: TextField(
-              key: const Key('customers-search'),
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              style: AppTypography.bodyMd.copyWith(color: colors.onSurface),
-              decoration: InputDecoration(
-                hintText: l10n.customersSearchHint,
-                hintStyle: AppTypography.bodyMd.copyWith(color: colors.onSurfaceVariant),
-                prefixIcon: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: AppSpacing.md,
-                    end: AppSpacing.sm,
-                  ),
-                  child: CounterlineIcon(
-                    CounterlineIcons.search,
-                    size: 18,
-                    color: colors.onSurfaceVariant,
-                    semanticLabel: l10n.customersSearchLabel,
-                  ),
-                ),
-                prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-                isDense: true,
-                filled: true,
-                fillColor: colors.surfaceContainerLow,
-                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: radius,
-                  borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: radius,
-                  borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: radius,
-                  borderSide: BorderSide(color: scheme.primary, width: 1.75),
-                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+              isDense: true,
+              filled: true,
+              fillColor: colors.surfaceContainerLow,
+              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: scheme.primary, width: 1.75),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
-            child: Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                _filterPill(
-                  context,
-                  key: const Key('customers-filter-all'),
-                  label: l10n.customersFilterAll(total),
-                  selected: _filter == CustomerFilter.all,
-                  onTap: () => setState(() => _filter = CustomerFilter.all),
-                ),
-                _filterPill(
-                  context,
-                  key: const Key('customers-filter-verified'),
-                  label: l10n.customersFilterVerified(verified),
-                  selected: _filter == CustomerFilter.verified,
-                  onTap: () => setState(() => _filter = CustomerFilter.verified),
-                ),
-                _filterPill(
-                  context,
-                  key: const Key('customers-filter-unverified'),
-                  label: l10n.customersFilterUnverified(unverified),
-                  selected: _filter == CustomerFilter.unverified,
-                  onTap: () => setState(() => _filter = CustomerFilter.unverified),
-                ),
-              ],
-            ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _filterPill(
+                context,
+                key: const Key('customers-filter-all'),
+                label: l10n.customersFilterAll(total),
+                selected: _filter == CustomerFilter.all,
+                onTap: () => setState(() => _filter = CustomerFilter.all),
+              ),
+              _filterPill(
+                context,
+                key: const Key('customers-filter-verified'),
+                label: l10n.customersFilterVerified(verified),
+                selected: _filter == CustomerFilter.verified,
+                onTap: () => setState(() => _filter = CustomerFilter.verified),
+              ),
+              _filterPill(
+                context,
+                key: const Key('customers-filter-unverified'),
+                label: l10n.customersFilterUnverified(unverified),
+                selected: _filter == CustomerFilter.unverified,
+                onTap: () => setState(() => _filter = CustomerFilter.unverified),
+              ),
+            ],
           ),
         ],
       ),

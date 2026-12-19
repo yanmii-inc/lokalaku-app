@@ -94,7 +94,7 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
       color: widget.compact ? colors.surfaceContainerLow : colors.surface,
       child: Column(
         children: [
-          _buildHeader(colors, waitingItems.length),
+          _buildHeader(waitingItems.length),
           Expanded(
             child: convsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -136,69 +136,21 @@ class _WaitingLineViewState extends ConsumerState<WaitingLineView> {
   bool _isVerified(Conversation c) =>
       c.visitorContact != null && c.visitorContact!.trim().isNotEmpty;
 
-  Widget _buildHeader(CounterlineColorTokens colors, int queueCount) {
+  Widget _buildHeader(int queueCount) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest.withValues(alpha: 0.92),
-        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+    return AppViewHeader(
+      topBar: AppSectionHeader(
+        label: l10n.callsCounterAvailability,
+        trailing: OnDutyToggle(
+          businessId: widget.businessId,
+          compact: true,
+          toggleKey: const Key('counter-availability-toggle'),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-            child: AppSectionHeader(
-              label: l10n.callsCounterAvailability,
-              trailing: OnDutyToggle(
-                businessId: widget.businessId,
-                compact: true,
-                toggleKey: const Key('counter-availability-toggle'),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        l10n.navWaitingLine,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Container(
-                      key: const Key('waiting-line-count-badge'),
-                      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(AppRadii.full),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$queueCount',
-                        style: AppTypography.monoMd.copyWith(color: colors.primary),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.waitingLineHint,
-                  style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: l10n.navWaitingLine,
+      count: queueCount,
+      countKey: const Key('waiting-line-count-badge'),
+      subtitle: l10n.waitingLineHint,
     );
   }
 

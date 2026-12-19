@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../auth/auth_providers.dart';
 import '../data/call_log_models.dart';
 import '../data/call_log_repository.dart';
-import '../data/team_repository.dart';
 import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
-import '../services/on_duty_service_monitor.dart';
+import 'on_duty_toggle.dart';
 
 enum _CallFilter { all, missed, incoming, outgoing }
 
@@ -131,7 +129,6 @@ class _CallsViewState extends ConsumerState<CallsView> {
   final _search = TextEditingController();
   _CallFilter _filter = _CallFilter.all;
   String? _selectedId;
-  bool _togglingDuty = false;
 
   @override
   void dispose() {
@@ -145,16 +142,7 @@ class _CallsViewState extends ConsumerState<CallsView> {
     final colors = context.counterlineColors;
     final localeName = Localizations.localeOf(context).toLanguageTag();
     final entriesAsync = ref.watch(callLogProvider(widget.businessId));
-    final membersAsync = ref.watch(teamMembersProvider(widget.businessId));
     final now = ref.watch(callLogNowProvider)();
-
-    String? activeUserId;
-    try {
-      activeUserId = ref.watch(authUidProvider);
-    } catch (_) {
-      activeUserId = null;
-    }
-    final isOnline = _resolveOnline(membersAsync.valueOrNull, activeUserId);
 
     final allEntries = entriesAsync.valueOrNull ?? const <CallLogEntry>[];
     final missedCount = allEntries.where((e) => e.missed).length;
@@ -199,39 +187,10 @@ class _CallsViewState extends ConsumerState<CallsView> {
           allEntries: allEntries,
           filtered: filtered,
           missedCount: missedCount,
-          isOnline: isOnline,
           now: now,
         );
       },
     );
-  }
-
-  bool _resolveOnline(List<dynamic>? members, String? userId) {
-    if (members == null || members.isEmpty) return true;
-    for (final m in members) {
-      if (m.userId == userId) return m.onDuty as bool;
-    }
-    return members.first.onDuty as bool;
-  }
-
-  Future<void> _toggleOnline(bool currentOnline) async {
-    if (_togglingDuty) return;
-    setState(() => _togglingDuty = true);
-    try {
-      final repo = ref.read(teamRepositoryProvider);
-      final next = !currentOnline;
-      await repo.setOnDuty(widget.businessId, next);
-      final monitor = ref.read(onDutyServiceMonitorProvider);
-      if (next) {
-        await monitor.start(title: 'Online');
-      } else {
-        await monitor.stop();
-      }
-      ref.invalidate(myOnDutyProvider(widget.businessId));
-      ref.invalidate(teamMembersProvider(widget.businessId));
-    } finally {
-      if (mounted) setState(() => _togglingDuty = false);
-    }
   }
 
   void _callEntry(AppLocalizations l10n, CallLogEntry entry) {
@@ -273,21 +232,13 @@ class _CallsViewState extends ConsumerState<CallsView> {
     required List<CallLogEntry> allEntries,
     required List<CallLogEntry> filtered,
     required int missedCount,
-    required bool isOnline,
     required DateTime now,
   }) {
     return ColoredBox(
       color: colors.surface,
       child: Column(
         children: [
-          _buildMobileHeader(
-            context,
-            l10n,
-            colors,
-            isOnline: isOnline,
-            totalCount: allEntries.length,
-            missedCount: missedCount,
-          ),
+          _buildMobileHeader(l10n, colors, totalCount: allEntries.length, missedCount: missedCount),
           Expanded(
             child: entriesAsync.when(
               loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
@@ -309,152 +260,46 @@ class _CallsViewState extends ConsumerState<CallsView> {
   }
 
   Widget _buildMobileHeader(
-    BuildContext context,
     AppLocalizations l10n,
     CounterlineColorTokens colors, {
-    required bool isOnline,
     required int totalCount,
     required int missedCount,
   }) {
-    return Container(
+    return AppViewHeader(
       key: const Key('calls-header'),
-      decoration: BoxDecoration(color: colors.surfaceContainerLowest.withValues(alpha: 0.9)),
-      foregroundDecoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+      topBar: AppSectionHeader(
+        label: l10n.callsCounterAvailability,
+        trailing: OnDutyToggle(
+          businessId: widget.businessId,
+          compact: true,
+          toggleKey: const Key('calls-availability-toggle'),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.callsCounterAvailability,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelMd.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Semantics(
-                    toggled: isOnline,
-                    label: l10n.callsCounterAvailability,
-                    child: InkWell(
-                      key: const Key('calls-availability-toggle'),
-                      borderRadius: BorderRadius.circular(AppRadii.full),
-                      onTap: () => _toggleOnline(isOnline),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            isOnline ? l10n.statusOnline : l10n.statusAway,
-                            style: AppTypography.labelMd.copyWith(
-                              color: isOnline ? colors.primary : colors.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          AnimatedContainer(
-                            duration: AppMotion.duration(context, AppMotion.stateChange),
-                            curve: AppMotion.stateCurve,
-                            width: 44,
-                            height: 24,
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: isOnline ? colors.primary : colors.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(AppRadii.full),
-                              border: isOnline ? null : Border.all(color: colors.outlineVariant),
-                            ),
-                            child: AnimatedAlign(
-                              duration: AppMotion.duration(context, AppMotion.stateChange),
-                              curve: AppMotion.stateCurve,
-                              alignment: isOnline ? Alignment.centerRight : Alignment.centerLeft,
-                              child: Container(
-                                width: 20,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: colors.surfaceContainerLowest,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: colors.onSurface.withValues(alpha: 0.12),
-                                      blurRadius: 2,
-                                      offset: const Offset(0, 1),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 26,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          l10n.callsTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Container(
-                        key: const Key('calls-count-badge'),
-                        width: 24,
-                        height: 24,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceVariant,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '$totalCount',
-                          style: AppTypography.monoMd.copyWith(color: colors.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  l10n.callsSubtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _CallSearchField(
-                  controller: _search,
-                  l10n: l10n,
-                  colors: colors,
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                SizedBox(height: 26, child: _buildFilterChips(l10n, colors, missedCount)),
-                const SizedBox(height: 13),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: l10n.callsTitle,
+      count: totalCount,
+      countKey: const Key('calls-count-badge'),
+      subtitle: l10n.callsSubtitle,
+      bottom: _buildSearchAndFilters(l10n, colors, missedCount),
+    );
+  }
+
+  Widget _buildSearchAndFilters(
+    AppLocalizations l10n,
+    CounterlineColorTokens colors,
+    int missedCount,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CallSearchField(
+          controller: _search,
+          l10n: l10n,
+          colors: colors,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: 26, child: _buildFilterChips(l10n, colors, missedCount)),
+      ],
     );
   }
 
@@ -601,7 +446,6 @@ class _CallsViewState extends ConsumerState<CallsView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildDesktopHeader(
-                      context,
                       l10n,
                       colors,
                       totalCount: allEntries.length,
@@ -681,71 +525,18 @@ class _CallsViewState extends ConsumerState<CallsView> {
   }
 
   Widget _buildDesktopHeader(
-    BuildContext context,
     AppLocalizations l10n,
     CounterlineColorTokens colors, {
     required int totalCount,
     required int missedCount,
   }) {
-    return Container(
+    return AppViewHeader(
       key: const Key('calls-header'),
-      decoration: BoxDecoration(color: colors.surfaceContainerLowest.withValues(alpha: 0.9)),
-      foregroundDecoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
-      ),
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 17),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 42,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.callsTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                      ),
-                      Text(
-                        l10n.callsSubtitleDesktop,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Container(
-                  key: const Key('calls-count-badge'),
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: colors.surfaceVariant, shape: BoxShape.circle),
-                  child: Text(
-                    '$totalCount',
-                    style: AppTypography.monoMd.copyWith(color: colors.primary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _CallSearchField(
-            controller: _search,
-            l10n: l10n,
-            colors: colors,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(height: 24, child: _buildFilterChips(l10n, colors, missedCount)),
-        ],
-      ),
+      title: l10n.callsTitle,
+      count: totalCount,
+      countKey: const Key('calls-count-badge'),
+      subtitle: l10n.callsSubtitleDesktop,
+      bottom: _buildSearchAndFilters(l10n, colors, missedCount),
     );
   }
 

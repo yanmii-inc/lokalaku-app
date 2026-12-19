@@ -1,5 +1,5 @@
 // Shared Counter availability / on-duty toggle (TASK-MOB-012, TASK-MOB-056).
-// Powers Waiting Line, Feed, and legacy home surfaces with optimistic updates,
+// Powers Waiting Line, Calls, and legacy home surfaces with optimistic updates,
 // pending disabled state, error SnackBar + rollback, and foreground service sync.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

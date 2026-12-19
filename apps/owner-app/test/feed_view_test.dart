@@ -174,18 +174,14 @@ void main() {
       expect(find.byKey(const Key('feed-draft-attachment')), findsNothing);
     });
 
-    testWidgets('like toggle updates count and availability switch writes on-duty', (tester) async {
-      final res = await _pumpFeed(tester, onDuty: true);
+    testWidgets('like toggle updates count and availability switch is omitted', (tester) async {
+      await _pumpFeed(tester, onDuty: true);
 
+      expect(find.byKey(const Key('feed-availability-toggle')), findsNothing);
       expect(find.text('18'), findsOneWidget);
       await tester.tap(find.byKey(const Key('feed-like-demo-post-1')));
       await tester.pumpAndSettle();
       expect(find.text('19'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('feed-availability-toggle')));
-      await tester.pumpAndSettle();
-      expect(res.team.onDutyWrites, [false]);
-      expect(res.monitor.stops, 1);
     });
 
     testWidgets('empty, no-match, and error-with-retry states render', (tester) async {

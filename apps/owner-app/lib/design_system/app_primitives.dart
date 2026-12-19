@@ -732,3 +732,116 @@ class AppEmptyState extends StatelessWidget {
     );
   }
 }
+
+/// Consistent top header for Counterline workspace views (Waiting Line,
+/// Calls, Customers, Feed). Composes the shared surface, bottom hairline
+/// border, optional top bar (e.g. counter availability), headline + count
+/// badge + subtitle, optional trailing control, and optional bottom controls
+/// (search field, filter chips).
+class AppViewHeader extends StatelessWidget {
+  const AppViewHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.count,
+    this.countKey,
+    this.trailing,
+    this.topBar,
+    this.bottom,
+  });
+
+  final String title;
+  final String? subtitle;
+  final int? count;
+  final Key? countKey;
+  final Widget? trailing;
+  final Widget? topBar;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.counterlineColors;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest.withValues(alpha: 0.92),
+        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (topBar != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
+              ),
+              child: topBar!,
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              topBar != null ? 0 : AppSpacing.sm,
+              AppSpacing.lg,
+              bottom != null ? AppSpacing.sm : AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+                            ),
+                          ),
+                          if (count != null) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Container(
+                              key: countKey,
+                              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceVariant,
+                                borderRadius: BorderRadius.circular(AppRadii.full),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '$count',
+                                style: AppTypography.monoMd.copyWith(color: colors.primary),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
+              ],
+            ),
+          ),
+          if (bottom != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+              child: bottom!,
+            ),
+        ],
+      ),
+    );
+  }
+}
