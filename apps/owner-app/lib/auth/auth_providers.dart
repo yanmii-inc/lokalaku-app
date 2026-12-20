@@ -27,6 +27,20 @@ final authUidProvider = Provider<String>((ref) {
   return user.id;
 });
 
+/// Safe nullable variant for screens that can render before/without an auth
+/// session (shell previews, tests, demo entry).
+final currentUserIdProvider = Provider<String?>((ref) {
+  final demo = ref.watch(demoSessionProvider);
+  if (demo != null) return demo.userId;
+  if (supabaseReady) {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user != null) return user.id;
+  }
+  final auth = ref.watch(authControllerProvider);
+  if (auth is Authenticated) return auth.userId;
+  return null;
+});
+
 final authGatewayProvider = Provider<AuthGateway>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) {

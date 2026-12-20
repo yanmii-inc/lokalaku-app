@@ -31,13 +31,13 @@ class _FakeInsightsRepository implements InsightsRepository {
 
   @override
   Future<WeeklyInsights> load(String businessId) async => const WeeklyInsights(
-        pageViews: 0,
-        chatsOpened: 0,
-        visitorMessages: 0,
-        leadsCaptured: 0,
-        unanswered: 0,
-        avgFirstReplySeconds: 0,
-      );
+    pageViews: 0,
+    chatsOpened: 0,
+    visitorMessages: 0,
+    leadsCaptured: 0,
+    unanswered: 0,
+    avgFirstReplySeconds: 0,
+  );
 }
 
 class _FakePublishRepository implements PublishRepository {
@@ -64,25 +64,25 @@ class _FakeSiteContentRepository implements SiteContentRepository {
 }
 
 Future<void> _pumpHome(WidgetTester tester) async {
-  final container = ProviderContainer(overrides: [
-    ...baseOverrides(
-      gateway: FakeGateway(),
-      loader: (String userId) async => const [
-        BusinessMembership(businessId: 'biz-1', role: 'owner'),
-      ],
-    ),
-    localeProvider.overrideWith(() => _FixedLocaleController()),
-    storageProvider.overrideWith((ref) async => FakeStorage()),
-    configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
-    chatRepositoryProvider.overrideWithValue(FakeChatRepository()),
-    notificationRepositoryProvider
-        .overrideWith((ref) => FakeNotificationRepository()),
-    photoRepositoryProvider.overrideWithValue(FakePhotoRepository()),
-    insightsRepositoryProvider.overrideWithValue(const _FakeInsightsRepository()),
-    publishRepositoryProvider.overrideWithValue(_FakePublishRepository()),
-    siteContentRepositoryProvider
-        .overrideWithValue(_FakeSiteContentRepository()),
-  ]);
+  final container = ProviderContainer(
+    overrides: [
+      ...baseOverrides(
+        gateway: FakeGateway(),
+        loader: (String userId) async => const [
+          BusinessMembership(businessId: 'biz-1', role: 'owner'),
+        ],
+      ),
+      localeProvider.overrideWith(() => _FixedLocaleController()),
+      storageProvider.overrideWith((ref) async => FakeStorage()),
+      configProvider.overrideWith((ref) async => AppConfig.fromJson(const {})),
+      chatRepositoryProvider.overrideWithValue(FakeChatRepository()),
+      notificationRepositoryProvider.overrideWith((ref) => FakeNotificationRepository()),
+      photoRepositoryProvider.overrideWithValue(FakePhotoRepository()),
+      insightsRepositoryProvider.overrideWithValue(const _FakeInsightsRepository()),
+      publishRepositoryProvider.overrideWithValue(_FakePublishRepository()),
+      siteContentRepositoryProvider.overrideWithValue(_FakeSiteContentRepository()),
+    ],
+  );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -103,17 +103,26 @@ void main() {
   testWidgets('home shows the five core-loop entries', (tester) async {
     await _pumpHome(tester);
 
-    expect(find.byKey(const Key('home-inbox')), findsOneWidget);
+    expect(find.byKey(const Key('shell-nav-chats')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-edit-profile')), findsOneWidget);
     expect(find.byKey(const Key('home-generate')), findsOneWidget);
     expect(find.byKey(const Key('home-publish')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('home-insights')), 120);
     expect(find.byKey(const Key('home-insights')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('home-settings')), 120);
     expect(find.byKey(const Key('home-settings')), findsOneWidget);
   });
 
   testWidgets('tapping publish pushes the publish screen', (tester) async {
     await _pumpHome(tester);
 
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('home-publish')), 200);
+    await tester.ensureVisible(find.byKey(const Key('home-publish')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-publish')));
     await tester.pump(); // start navigation
     await tester.pump(const Duration(milliseconds: 300)); // route animation
@@ -125,6 +134,14 @@ void main() {
   testWidgets('tapping insights pushes the insights screen', (tester) async {
     await _pumpHome(tester);
 
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-insights')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home-insights')));
     await tester.pump(); // start navigation
     await tester.pump(const Duration(milliseconds: 300)); // route animation

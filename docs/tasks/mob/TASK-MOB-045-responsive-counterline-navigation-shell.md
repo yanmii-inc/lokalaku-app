@@ -35,10 +35,10 @@ The mockups (`active_chat_light_navbar_mobile`, `waiting_line_light_navbar_mobil
 
 ## Acceptance Criteria
 
-- [x] AC1: On mobile widths (`< 840dp`), the shell renders a persistent light bottom navigation bar with `Active Chat`, `Waiting Line` (with unread/waiting numeric badge), and `Customers`, plus top-bar `Online / Away` toggle and access to owner/staff management screens.
-- [x] AC2: On desktop/tablet widths (`>= 840dp` / `1280px` reference), the shell renders the deep-pine (`#0E4D36`) left navigation rail and multi-pane workspace container (queue/list pane + center stage + optional right context pane).
-- [x] AC3: Role-gating per PRD §5.10 is preserved: owners can reach setup, publish, team, insights, and settings; staff see workspace tabs, notification health check, and self-leave/account controls; demo-mode banner (`TASK-MOB-015`) remains accessible.
-- [x] AC4: Widget tests verify mobile vs desktop breakpoint switching, role-gated navigation visibility (owner vs staff), and badge/status toggle rendering.
+- [ ] AC1: On mobile widths (`< 840dp`), the shell renders a persistent light bottom navigation bar with `Active Chat`, `Waiting Line` (with unread/waiting numeric badge), and `Customers`, plus top-bar `Online / Away` toggle and access to owner/staff management screens.
+- [ ] AC2: On desktop/tablet widths (`>= 840dp` / `1280px` reference), the shell renders the deep-pine (`#0E4D36`) left navigation rail and multi-pane workspace container (queue/list pane + center stage + optional right context pane).
+- [ ] AC3: Role-gating per PRD §5.10 is preserved: owners can reach setup, publish, team, insights, and settings; staff see workspace tabs, notification health check, and self-leave/account controls; demo-mode banner (`TASK-MOB-015`) remains accessible.
+- [ ] AC4: Widget tests verify mobile vs desktop breakpoint switching, role-gated navigation visibility (owner vs staff), and badge/status toggle rendering.
 
 ---
 
@@ -59,9 +59,9 @@ The mockups (`active_chat_light_navbar_mobile`, `waiting_line_light_navbar_mobil
 
 ## Definition of Done
 
-- [x] Code written and self-reviewed
-- [x] Tests added or updated — happy path + at least one error path
-- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [x] Lint/format command passes
-- [x] `TASK-INDEX.md` status updated to `done`
-- [x] GitHub issue closed _(if one was created)_
+- [ ] Code written and self-reviewed
+- [ ] Tests added or updated — happy path + at least one error path
+- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [ ] Lint/format command passes
+- [ ] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_

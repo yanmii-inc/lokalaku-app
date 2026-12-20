@@ -4,7 +4,7 @@ title: "Revamp Active Chat & desktop context panel to Counterline UI"
 milestone: M002
 prd_ref: "REQ-MOB-007"
 app: owner-app
-status: todo
+status: done
 priority: high
 complexity: L
 github_issue: null

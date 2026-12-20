@@ -5,11 +5,15 @@
 //   signed in  -> InviteAcceptScreen: confirm membership -> accept_invite RPC
 //                 -> memberships reload -> the gate lands on the staff home
 //                 (inbox + notification health), skipping owner setup.
+//
+// TASK-MOB-049: Counterline surfaces, Fraunces headings, pine primary actions
+// and custom icons; all existing keys and flows stay unchanged.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
 import '../data/team_repository.dart';
+import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 import '../services/invite_link_source.dart';
 import 'login_screen.dart';
@@ -22,32 +26,57 @@ class InviteJoinScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = context.counterlineColors;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.inviteJoinTitle)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(Icons.group_add_outlined,
-                  size: 56, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: 16),
-              Text(
-                l10n.inviteJoinBody,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const Key('invite-join-signin'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: AppSurface(
+                key: const Key('invite-join-card'),
+                radius: AppRadii.xxl,
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: CounterlineIcon(
+                          CounterlineIcons.team,
+                          size: 30,
+                          color: colors.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      l10n.inviteJoinBody,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodyLg.copyWith(color: colors.onSurface),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    AppPrimaryButton(
+                      key: const Key('invite-join-signin'),
+                      label: l10n.inviteJoinSignIn,
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute(builder: (_) => const LoginScreen())),
+                    ),
+                  ],
                 ),
-                child: Text(l10n.inviteJoinSignIn),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -81,9 +110,7 @@ class _InviteAcceptScreenState extends ConsumerState<InviteAcceptScreen> {
       // Refresh memberships so the gate routes to the staff home (inbox +
       // notification health) instead of owner setup, then release the
       // invite gate back to the normal home flow.
-      await ref
-          .read(membershipControllerProvider.notifier)
-          .load(widget.userId);
+      await ref.read(membershipControllerProvider.notifier).load(widget.userId);
       if (!mounted) return;
       ref.read(pendingInviteTokenProvider.notifier).state = null;
     } catch (_) {
@@ -102,59 +129,84 @@ class _InviteAcceptScreenState extends ConsumerState<InviteAcceptScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = context.counterlineColors;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.inviteJoinTitle)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(Icons.how_to_reg_outlined,
-                  size: 56, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: 16),
-              Text(
-                l10n.inviteAcceptTitle,
-                key: const Key('invite-accept-title'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: AppSurface(
+                key: const Key('invite-accept-card'),
+                radius: AppRadii.xxl,
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: CounterlineIcon(
+                          CounterlineIcons.verified,
+                          size: 30,
+                          color: colors.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      l10n.inviteAcceptTitle,
+                      key: const Key('invite-accept-title'),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      l10n.inviteAcceptBody,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodyMd.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                    if (_failed) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      AppSurface(
+                        tone: AppSurfaceTone.danger,
+                        radius: AppRadii.md,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Text(
+                          l10n.inviteAcceptFailed,
+                          key: const Key('invite-accept-error'),
+                          textAlign: TextAlign.center,
+                          style: AppTypography.bodyMd.copyWith(color: colors.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.xl),
+                    if (!_failed)
+                      AppPrimaryButton(
+                        key: const Key('invite-accept-confirm'),
+                        label: l10n.inviteAcceptButton,
+                        loading: _busy,
+                        onPressed: _busy ? null : _confirm,
+                      ),
+                    if (_failed)
+                      AppPrimaryButton(
+                        key: const Key('invite-accept-dismiss'),
+                        label: l10n.inviteDismiss,
+                        onPressed: _dismiss,
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.inviteAcceptBody,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              if (_failed) ...[
-                const SizedBox(height: 16),
-                Text(
-                  l10n.inviteAcceptFailed,
-                  key: const Key('invite-accept-error'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 24),
-              if (!_failed)
-                FilledButton(
-                  key: const Key('invite-accept-confirm'),
-                  onPressed: _busy ? null : _confirm,
-                  child: _busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.inviteAcceptButton),
-                ),
-              if (_failed)
-                FilledButton(
-                  key: const Key('invite-accept-dismiss'),
-                  onPressed: _dismiss,
-                  child: Text(l10n.inviteDismiss),
-                ),
-            ],
+            ),
           ),
         ),
       ),

@@ -4,7 +4,7 @@ title: "Revamp Waiting Line & callback triage UI to Counterline"
 milestone: M002
 prd_ref: "REQ-MOB-013"
 app: owner-app
-status: todo
+status: done
 priority: high
 complexity: M
 github_issue: null

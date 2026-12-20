@@ -35,6 +35,9 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/feed/
+    - assets/shop/
   fonts:
     - family: Fraunces
       fonts:

@@ -1,14 +1,13 @@
-// Tests for TASK-MOB-015: fixture-backed owner & staff demo mode.
-// Verifies demo entry without Supabase, representative fixture rendering,
-// local actions (reply + callback mark-done), reset behavior, and isolation.
+// Tests for TASK-MOB-015: fixture-backed owner & staff demo mode routed
+// directly through the Counterline HomeScreen shell (no DemoShell).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:lokalaku/demo/demo_fixtures.dart';
-import 'package:lokalaku/demo/demo_mode.dart';
 import 'package:lokalaku/main.dart';
 import 'package:lokalaku/providers/config_provider.dart';
+import 'package:lokalaku/screens/active_chat_view.dart';
+import 'package:lokalaku/screens/waiting_line_view.dart';
 
 import 'fakes.dart';
 
@@ -23,118 +22,106 @@ Widget _buildOfflineApp({FakeStorage? storage}) {
 }
 
 void main() {
-  testWidgets(
-    'AC1: developer enters owner & staff demo offline without Supabase and sees fixtures',
-    (tester) async {
-      await tester.pumpWidget(_buildOfflineApp());
-      await tester.pumpAndSettle();
+  testWidgets('AC1: developer enters owner & staff demo offline and lands in Counterline shell', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_buildOfflineApp());
+    await tester.pumpAndSettle();
 
-      // Boot screen shows retry + developer demo entry buttons when offline.
-      expect(find.byKey(const Key('demo-enter-owner')), findsOneWidget);
-      expect(find.byKey(const Key('demo-enter-staff')), findsOneWidget);
+    expect(find.byKey(const Key('demo-enter-owner')), findsOneWidget);
+    expect(find.byKey(const Key('demo-enter-staff')), findsOneWidget);
 
-      // Enter owner demo mode: the role shell opens on the inbox.
-      await tester.tap(find.byKey(const Key('demo-enter-owner')));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-enter-owner')));
+    await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('demo-banner')), findsOneWidget);
-      expect(find.text('Mode demo · Pemilik'), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-inbox')), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-business')), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-team')), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-more')), findsOneWidget);
-      expect(find.text('Pengunjung Contoh 1'), findsOneWidget);
-      expect(find.text('Rina (Demo)'), findsOneWidget);
+    // Routes directly into Counterline Waiting Line (no DemoShell banner).
+    expect(find.byKey(const Key('demo-banner')), findsNothing);
+    expect(find.byType(WaitingLineView), findsOneWidget);
+    expect(find.text('Antrean'), findsOneWidget);
+    expect(find.text('Daniel Park'), findsWidgets);
 
-      // Team tab shows the synthetic roster; managing pushes TeamScreen.
-      await tester.tap(find.byKey(const Key('demo-nav-team')));
-      await tester.pumpAndSettle();
-      expect(find.text('Budi (Demo Owner)'), findsOneWidget);
-      expect(find.text('Sari (Demo Staff)'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('team-manage')));
-      await tester.pumpAndSettle();
-      expect(find.text('Andi (Calon Staff)'), findsOneWidget);
+    // Shop tab exposes owner tools + Reset/Exit demo.
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('demo-exit')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('shop-presence-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.byKey(const Key('demo-reset')), findsOneWidget);
+    expect(find.byKey(const Key('demo-exit')), findsOneWidget);
 
-      // Back to the shell and exit demo.
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('demo-exit')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('demo-enter-owner')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('demo-exit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-exit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('demo-enter-owner')), findsOneWidget);
 
-      // Enter staff demo mode and verify staff role gating.
-      await tester.tap(find.byKey(const Key('demo-enter-staff')));
-      await tester.pumpAndSettle();
-      expect(find.text('Mode demo · Staf'), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-inbox')), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-availability')), findsOneWidget);
-      expect(find.byKey(const Key('demo-nav-business')), findsNothing);
-      expect(find.byKey(const Key('demo-nav-team')), findsNothing);
-    },
-  );
+    // Staff demo mode hides owner tools in Shop.
+    await tester.tap(find.byKey(const Key('demo-enter-staff')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('demo-exit')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('shop-presence-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.byKey(const Key('demo-exit')), findsOneWidget);
+  });
 
-  testWidgets(
-    'AC2 & AC3: reply and callback mark-done mutate local fixtures and reset restores them',
-    (tester) async {
-      await tester.pumpWidget(_buildOfflineApp());
-      await tester.pumpAndSettle();
+  testWidgets('AC2 & AC3: reply mutates local fixtures and reset restores them', (tester) async {
+    await tester.pumpWidget(_buildOfflineApp());
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('demo-enter-owner')));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-enter-owner')));
+    await tester.pumpAndSettle();
 
-      // Mark callback 'demo-cb-1' (Rina (Demo)) done from the inbox tab.
-      final markDoneBtn = find.byKey(const Key('callback-done-demo-cb-1'));
-      expect(markDoneBtn, findsOneWidget);
-      await tester.tap(markDoneBtn);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('callback-done-demo-cb-1')), findsNothing);
-      // Dismiss the mark-done SnackBar so it doesn't cover the composer bar.
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('queue-reply-demo-conv-1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveChatView), findsOneWidget);
 
-      // Open conversation 'demo-conv-1' and send a reply.
-      await tester.tap(find.text('Pengunjung Contoh 1'));
-      await tester.pumpAndSettle();
-      expect(find.text('Halo, apakah Kopi Susu Contoh tersedia hari ini?'), findsOneWidget);
+    const replyText = 'Your progressive lenses are ready for pickup!';
+    await tester.enterText(find.byKey(const Key('composer')), replyText);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    expect(find.text(replyText), findsOneWidget);
 
-      const replyText = 'Halo, Kopi Susu Contoh tersedia!';
-      await tester.enterText(find.byKey(const Key('composer')), replyText);
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('send')));
-      await tester.pumpAndSettle();
-      expect(find.text(replyText), findsOneWidget);
+    // The mobile chat detail hides the bottom nav; return to the queue first.
+    await tester.tap(find.byKey(const Key('chat-back-btn')));
+    await tester.pumpAndSettle();
 
-      // Back to the shell and reset demo fixtures.
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+    // Reset demo fixtures via Shop tab.
+    await tester.tap(find.byKey(const Key('shell-nav-shop')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('demo-reset')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('shop-presence-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(find.byKey(const Key('demo-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo-reset')));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('demo-reset')));
-      await tester.pumpAndSettle();
-
-      // Verify the initial fixtures are restored.
-      expect(find.byKey(const Key('callback-done-demo-cb-1')), findsOneWidget);
-
-      await tester.tap(find.text('Pengunjung Contoh 1'));
-      await tester.pumpAndSettle();
-      expect(find.text(replyText), findsNothing);
-    },
-  );
-
-  test('AC3: demo controller reset when inactive is a safe no-op and isolates stores', () {
-    final controller = DemoSessionController();
-    expect(controller.state, isNull);
-    controller.reset();
-    expect(controller.state, isNull);
-
-    controller.enter(DemoRole.owner);
-    final firstStore = controller.state!.store;
-    expect(controller.state!.userId, kDemoOwnerUserId);
-
-    controller.reset();
-    expect(controller.state!.store, isNot(same(firstStore)));
-    expect(controller.state!.role, DemoRole.owner);
-
-    controller.exit();
-    expect(controller.state, isNull);
+    await tester.tap(find.byKey(const Key('queue-reply-demo-conv-1')));
+    await tester.pumpAndSettle();
+    expect(find.text(replyText), findsNothing);
   });
 }

@@ -17,48 +17,35 @@ class OpeningHour {
 
   Map<String, dynamic> toJson() => {'day': day, 'open': open, 'close': close};
 
-  factory OpeningHour.fromJson(Map<String, dynamic> j) => OpeningHour(
-        day: j['day'] as int,
-        open: j['open'] as String,
-        close: j['close'] as String,
-      );
+  factory OpeningHour.fromJson(Map<String, dynamic> j) =>
+      OpeningHour(day: j['day'] as int, open: j['open'] as String, close: j['close'] as String);
 
   @override
   bool operator ==(Object other) =>
-      other is OpeningHour &&
-      other.day == day &&
-      other.open == open &&
-      other.close == close;
+      other is OpeningHour && other.day == day && other.open == open && other.close == close;
 
   @override
   int get hashCode => Object.hash(day, open, close);
 }
 
 class ServiceItem {
-  const ServiceItem({
-    required this.name,
-    this.price = '',
-    this.note = '',
-    this.sort = 0,
-  });
+  const ServiceItem({required this.name, this.price = '', this.note = '', this.sort = 0});
 
   final String name;
   final String price; // free text ('Rp 15.000' / 'mulai 50rb')
   final String note;
   final int sort;
 
-  ServiceItem withSort(int sort) =>
-      ServiceItem(name: name, price: price, note: note, sort: sort);
+  ServiceItem withSort(int sort) => ServiceItem(name: name, price: price, note: note, sort: sort);
 
-  Map<String, dynamic> toJson() =>
-      {'name': name, 'price': price, 'note': note, 'sort': sort};
+  Map<String, dynamic> toJson() => {'name': name, 'price': price, 'note': note, 'sort': sort};
 
   factory ServiceItem.fromJson(Map<String, dynamic> j) => ServiceItem(
-        name: j['name'] as String,
-        price: (j['price'] ?? '') as String,
-        note: (j['note'] ?? '') as String,
-        sort: (j['sort'] ?? 0) as int,
-      );
+    name: j['name'] as String,
+    price: (j['price'] ?? '') as String,
+    note: (j['note'] ?? '') as String,
+    sort: (j['sort'] ?? 0) as int,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -89,20 +76,20 @@ class ContactOptions {
   final String telNumber;
 
   Map<String, dynamic> toJson() => {
-        'web_chat': webChat,
-        'voice_call': voiceCall,
-        'request_callback': requestCallback,
-        'whatsapp_number': whatsappNumber,
-        'tel_number': telNumber,
-      };
+    'web_chat': webChat,
+    'voice_call': voiceCall,
+    'request_callback': requestCallback,
+    'whatsapp_number': whatsappNumber,
+    'tel_number': telNumber,
+  };
 
   factory ContactOptions.fromJson(Map<String, dynamic> j) => ContactOptions(
-        webChat: (j['web_chat'] ?? true) as bool,
-        voiceCall: (j['voice_call'] ?? true) as bool,
-        requestCallback: (j['request_callback'] ?? true) as bool,
-        whatsappNumber: (j['whatsapp_number'] ?? '') as String,
-        telNumber: (j['tel_number'] ?? '') as String,
-      );
+    webChat: (j['web_chat'] ?? true) as bool,
+    voiceCall: (j['voice_call'] ?? true) as bool,
+    requestCallback: (j['request_callback'] ?? true) as bool,
+    whatsappNumber: (j['whatsapp_number'] ?? '') as String,
+    telNumber: (j['tel_number'] ?? '') as String,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -114,8 +101,7 @@ class ContactOptions {
       other.telNumber == telNumber;
 
   @override
-  int get hashCode => Object.hash(
-      webChat, voiceCall, requestCallback, whatsappNumber, telNumber);
+  int get hashCode => Object.hash(webChat, voiceCall, requestCallback, whatsappNumber, telNumber);
 }
 
 class BusinessProfile {
@@ -137,6 +123,10 @@ class BusinessProfile {
     this.contactPhone = '',
     this.whatsappEnabled = false,
     this.telEnabled = false,
+    this.email = '',
+    this.instagram = '',
+    this.xThreads = '',
+    this.websiteUrl = '',
   });
 
   final String name;
@@ -161,6 +151,59 @@ class BusinessProfile {
   final String contactPhone;
   final bool whatsappEnabled;
   final bool telEnabled;
+
+  // Storefront presence fields (§6.2 extras without columns): stored under
+  // settings_json.profile so the public site and shop hub share one source.
+  final String email;
+  final String instagram;
+  final String xThreads;
+  final String websiteUrl;
+
+  BusinessProfile copyWith({
+    String? name,
+    String? category,
+    String? description,
+    String? address,
+    double? lat,
+    double? lng,
+    String? timezone,
+    List<OpeningHour>? hours,
+    String? holidayNote,
+    List<ServiceItem>? services,
+    ContactOptions? contact,
+    String? autoreplyText,
+    int? expectedReplyMinutes,
+    String? whatsapp,
+    String? contactPhone,
+    bool? whatsappEnabled,
+    bool? telEnabled,
+    String? email,
+    String? instagram,
+    String? xThreads,
+    String? websiteUrl,
+  }) => BusinessProfile(
+    name: name ?? this.name,
+    category: category ?? this.category,
+    description: description ?? this.description,
+    address: address ?? this.address,
+    lat: lat ?? this.lat,
+    lng: lng ?? this.lng,
+    timezone: timezone ?? this.timezone,
+    hours: hours ?? this.hours,
+    holidayNote: holidayNote ?? this.holidayNote,
+    services: services ?? this.services,
+    contact: contact ?? this.contact,
+    autoreplyText: autoreplyText ?? this.autoreplyText,
+    expectedReplyMinutes: expectedReplyMinutes ?? this.expectedReplyMinutes,
+    whatsapp: whatsapp ?? this.whatsapp,
+    contactPhone: contactPhone ?? this.contactPhone,
+    whatsappEnabled: whatsappEnabled ?? this.whatsappEnabled,
+    telEnabled: telEnabled ?? this.telEnabled,
+    email: email ?? this.email,
+    instagram: instagram ?? this.instagram,
+    xThreads: xThreads ?? this.xThreads,
+    websiteUrl: websiteUrl ?? this.websiteUrl,
+  );
 
   /// Mirrors businesses_profile_complete() in migration 44.
   bool get isComplete =>
@@ -204,6 +247,10 @@ class BusinessProfile {
       contactPhone: (row['contact_phone'] ?? '') as String,
       whatsappEnabled: (chat['whatsapp_enabled'] ?? false) as bool,
       telEnabled: (chat['tel_enabled'] ?? false) as bool,
+      email: (profile['email'] ?? '') as String,
+      instagram: (profile['instagram'] ?? '') as String,
+      xThreads: (profile['x_threads'] ?? '') as String,
+      websiteUrl: (profile['website_url'] ?? '') as String,
     );
   }
 
@@ -211,8 +258,7 @@ class BusinessProfile {
   /// settings_json so keys owned by other features (e.g. `push`, the chat
   /// keys the widget reads) survive.
   Map<String, dynamic> toDbPatch(Map<String, dynamic> currentSettings) {
-    final currentChat =
-        Map<String, dynamic>.from((currentSettings['chat'] ?? const {}) as Map);
+    final currentChat = Map<String, dynamic>.from((currentSettings['chat'] ?? const {}) as Map);
     return {
       'name': name.trim(),
       'category': category.trim().isEmpty ? null : category.trim(),
@@ -234,12 +280,12 @@ class BusinessProfile {
           'contact': contact.toJson(),
           'autoreply_text': autoreplyText,
           'expected_reply_minutes': expectedReplyMinutes,
+          'email': email.trim(),
+          'instagram': instagram.trim(),
+          'x_threads': xThreads.trim(),
+          'website_url': websiteUrl.trim(),
         },
-        'chat': {
-          ...currentChat,
-          'whatsapp_enabled': whatsappEnabled,
-          'tel_enabled': telEnabled,
-        },
+        'chat': {...currentChat, 'whatsapp_enabled': whatsappEnabled, 'tel_enabled': telEnabled},
       },
     };
   }
@@ -263,10 +309,32 @@ class BusinessProfile {
       other.whatsapp == whatsapp &&
       other.contactPhone == contactPhone &&
       other.whatsappEnabled == whatsappEnabled &&
-      other.telEnabled == telEnabled;
+      other.telEnabled == telEnabled &&
+      other.email == email &&
+      other.instagram == instagram &&
+      other.xThreads == xThreads &&
+      other.websiteUrl == websiteUrl;
 
   @override
-  int get hashCode => Object.hash(name, category, description, address, lat,
-      lng, timezone, holidayNote, contact, autoreplyText, expectedReplyMinutes,
-      whatsapp, contactPhone, whatsappEnabled, telEnabled);
+  int get hashCode => Object.hash(
+    name,
+    category,
+    description,
+    address,
+    lat,
+    lng,
+    timezone,
+    holidayNote,
+    contact,
+    autoreplyText,
+    expectedReplyMinutes,
+    whatsapp,
+    contactPhone,
+    whatsappEnabled,
+    telEnabled,
+    email,
+    instagram,
+    xThreads,
+    websiteUrl,
+  );
 }

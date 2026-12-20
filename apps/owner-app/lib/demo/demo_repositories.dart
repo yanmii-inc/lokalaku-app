@@ -10,9 +10,14 @@ import '../auth/auth_gateway.dart';
 import '../auth/auth_providers.dart';
 import '../auth/membership_loader.dart';
 import '../config.dart';
+import '../data/account_repository.dart';
+import '../data/call_log_models.dart';
+import '../data/call_log_repository.dart';
 import '../data/callback_repository.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
+import '../data/feed_models.dart';
+import '../data/feed_repository.dart';
 import '../data/insights_repository.dart';
 import '../data/notification_models.dart';
 import '../data/notification_repository.dart';
@@ -52,10 +57,14 @@ List<Override> buildDemoOverrides({required DemoSession session, required VoidCa
       ],
     ),
     profileRepositoryProvider.overrideWithValue(DemoProfileRepository(store)),
+    accountRepositoryProvider.overrideWithValue(
+      DemoAccountRepository(store, userId: uid, role: session.role.name),
+    ),
     teamRepositoryProvider.overrideWithValue(DemoTeamRepository(store, currentUserId: uid)),
     chatRepositoryProvider.overrideWithValue(DemoChatRepository(store)),
     callbackRepositoryProvider.overrideWithValue(DemoCallbackRepository(store)),
     photoRepositoryProvider.overrideWithValue(DemoPhotoRepository(store)),
+    feedRepositoryProvider.overrideWithValue(DemoFeedRepository(store)),
     supabaseUrlProvider.overrideWithValue('https://demo.invalid'),
     siteContentRepositoryProvider.overrideWithValue(DemoSiteContentRepository(store)),
     publishRepositoryProvider.overrideWithValue(DemoPublishRepository(store)),
@@ -143,6 +152,71 @@ class DemoProfileRepository implements ProfileRepository {
 
   @override
   Future<String> createBusiness(String name) async => kDemoBusinessId;
+}
+
+class DemoAccountRepository implements AccountRepository {
+  DemoAccountRepository(this._store, {required this.userId, required this.role});
+
+  final DemoFixtureStore _store;
+  final String userId;
+  final String role;
+  String? _displayName;
+  String _phone = '+1 (503) 555-0192';
+
+  TeamMember? get _member {
+    for (final m in _store.members) {
+      if (m.userId == userId) return m;
+    }
+    return null;
+  }
+
+  String get _email {
+    final member = _member;
+    final raw = (member?.displayName ?? role).split('(').first.trim();
+    final handle = raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+    return '${handle.isEmpty ? role : handle}@cedaroptical.com';
+  }
+
+  @override
+  Future<AccountProfile> load() async {
+    return AccountProfile(
+      displayName: _displayName ?? _member?.displayName ?? '',
+      email: _email,
+      phone: _phone,
+    );
+  }
+
+  @override
+  Future<void> save({required String displayName, required String phone}) async {
+    _displayName = displayName.trim();
+    _phone = phone.trim();
+    if (_displayName!.isNotEmpty) {
+      _store.members = [
+        for (final m in _store.members)
+          if (m.userId == userId)
+            TeamMember(
+              userId: m.userId,
+              displayName: _displayName!,
+              role: m.role,
+              onDuty: m.onDuty,
+              joinedAt: m.joinedAt,
+              activity: m.activity,
+              notificationHealth: m.notificationHealth,
+            )
+          else
+            m,
+      ];
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final owners = _store.members.where((m) => m.role == 'owner').length;
+    if (role == 'owner' && owners <= 1) {
+      throw const LastOwnerMustDeleteBusinessException();
+    }
+    _store.members = _store.members.where((m) => m.userId != userId).toList(growable: false);
+  }
 }
 
 class DemoTeamRepository implements TeamRepository {
@@ -384,6 +458,51 @@ class DemoChatRepository implements ChatRepository {
 
   @override
   Future<void> reportSpam({required String businessId, required String note}) async {}
+}
+
+class DemoCallLogRepository implements CallLogRepository {
+  DemoCallLogRepository(this._store);
+
+  final DemoFixtureStore _store;
+
+  @override
+  Future<List<CallLogEntry>> calls(String businessId) async => List.unmodifiable(_store.callLog);
+}
+
+class DemoFeedRepository implements FeedRepository {
+  DemoFeedRepository(this._store);
+
+  final DemoFixtureStore _store;
+
+  @override
+  Future<List<FeedPost>> posts(String businessId) async => List.unmodifiable(_store.feedPosts);
+
+  @override
+  Future<FeedPost> publish(String businessId, FeedPostDraft draft) async {
+    final post = FeedPost(
+      id: 'demo-post-${_store.feedPosts.length + 1}',
+      authorName: draft.authorName,
+      authorHandle: draft.authorHandle,
+      verified: true,
+      createdAt: draft.createdAt,
+      body: draft.body,
+      mediaKind: draft.mediaKind,
+      mediaAsset: draft.mediaAsset ?? _defaultAssetFor(draft.mediaKind),
+      videoDuration: draft.mediaKind == FeedMediaKind.video
+          ? (draft.videoDuration == Duration.zero
+                ? const Duration(seconds: 14)
+                : draft.videoDuration)
+          : Duration.zero,
+    );
+    _store.feedPosts = [post, ..._store.feedPosts];
+    return post;
+  }
+
+  String? _defaultAssetFor(FeedMediaKind kind) => switch (kind) {
+    FeedMediaKind.photo => 'assets/feed/feed_photo.png',
+    FeedMediaKind.video => 'assets/feed/feed_video.png',
+    FeedMediaKind.none => null,
+  };
 }
 
 class DemoCallbackRepository implements CallbackRepository {

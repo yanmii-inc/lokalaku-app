@@ -4,7 +4,7 @@ title: "Restyle owner setup, publish, team, insights & settings to Counterline"
 milestone: M002
 prd_ref: "REQ-MOB-003"
 app: owner-app
-status: todo
+status: done
 priority: medium
 complexity: M
 github_issue: null

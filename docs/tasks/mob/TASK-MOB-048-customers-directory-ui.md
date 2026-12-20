@@ -4,7 +4,7 @@ title: "Implement Counterline Customers directory (mobile grid + desktop split)"
 milestone: M002
 prd_ref: "REQ-MOB-007"
 app: owner-app
-status: todo
+status: done
 priority: medium
 complexity: M
 github_issue: null

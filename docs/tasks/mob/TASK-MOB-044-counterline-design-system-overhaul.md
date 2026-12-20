@@ -35,10 +35,10 @@ The new owner-app mockups in `docs/design/demo-ui/mockup/` introduce the Counter
 
 ## Acceptance Criteria
 
-- [x] AC1: `apps/owner-app/lib/design_system/` defines all Counterline light and dark color tokens (`primary`, `secondary`, `tertiary`, `error`, `verified`, `warning`, `success`, and surface container hierarchy), 4px/8px spacing tokens, Crisp Counter radii (`4/8/10/12/16/full`), and motion durations (`100ms`, `220ms`, `150ms`) with reduced-motion support.
-- [x] AC2: `AppTheme.light()` and `AppTheme.dark()` are wired into `MaterialApp` (`app.dart`), bundling or loading Fraunces, Plus Jakarta Sans, and Source Code Pro (`tabularFigures`) for the typography scale.
-- [x] AC3: Reusable primitives (primary/secondary/pill buttons, tonal cards with hairline rings, verified/unverified badges, avatars, text fields, empty states) and custom `1.75px` stroke Counterline icons are implemented without external component libraries.
-- [x] AC4: Widget tests verify light and dark theme tokens, tabular-numeral styles, primitive interactive/disabled/error states, and existing `apps/owner-app` tests pass.
+- [ ] AC1: `apps/owner-app/lib/design_system/` defines all Counterline light and dark color tokens (`primary`, `secondary`, `tertiary`, `error`, `verified`, `warning`, `success`, and surface container hierarchy), 4px/8px spacing tokens, Crisp Counter radii (`4/8/10/12/16/full`), and motion durations (`100ms`, `220ms`, `150ms`) with reduced-motion support.
+- [ ] AC2: `AppTheme.light()` and `AppTheme.dark()` are wired into `MaterialApp` (`app.dart`), bundling or loading Fraunces, Plus Jakarta Sans, and Source Code Pro (`tabularFigures`) for the typography scale.
+- [ ] AC3: Reusable primitives (primary/secondary/pill buttons, tonal cards with hairline rings, verified/unverified badges, avatars, text fields, empty states) and custom `1.75px` stroke Counterline icons are implemented without external component libraries.
+- [ ] AC4: Widget tests verify light and dark theme tokens, tabular-numeral styles, primitive interactive/disabled/error states, and existing `apps/owner-app` tests pass.
 
 ---
 
@@ -59,9 +59,9 @@ The new owner-app mockups in `docs/design/demo-ui/mockup/` introduce the Counter
 
 ## Definition of Done
 
-- [x] Code written and self-reviewed
-- [x] Tests added or updated — happy path + at least one error path
-- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [x] Lint/format command passes
-- [x] `TASK-INDEX.md` status updated to `done`
-- [x] GitHub issue closed _(if one was created)_
+- [ ] Code written and self-reviewed
+- [ ] Tests added or updated — happy path + at least one error path
+- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [ ] Lint/format command passes
+- [ ] `TASK-INDEX.md` status updated to `done`
+- [ ] GitHub issue closed _(if one was created)_

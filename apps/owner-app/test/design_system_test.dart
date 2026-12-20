@@ -254,6 +254,33 @@ void main() {
     expect(field.enabled, isFalse);
   });
 
+  testWidgets('search field keeps one Counterline height and decoration', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      AppSearchField(
+        fieldKey: const Key('search-field'),
+        controller: controller,
+        hintText: 'Cari nama atau topik...',
+        semanticLabel: 'Cari pelanggan',
+      ),
+    );
+
+    expect(find.byKey(const Key('search-field')), findsOneWidget);
+    expect(tester.getSize(find.byType(AppSearchField)).height, AppSearchField.height);
+    expect(AppSearchField.height, greaterThanOrEqualTo(48));
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    final decoration = field.decoration!;
+    final scheme = AppTheme.light().colorScheme;
+    expect(decoration.filled, isTrue);
+    expect(decoration.fillColor, scheme.surfaceContainerLow);
+    final border = decoration.enabledBorder! as OutlineInputBorder;
+    expect(border.borderRadius, BorderRadius.circular(AppRadii.md));
+    expect((decoration.focusedBorder! as OutlineInputBorder).borderSide.color, scheme.primary);
+  });
+
   testWidgets('status badge renders label, icon, and attention tone', (tester) async {
     await _pump(
       tester,
@@ -296,7 +323,7 @@ void main() {
     expect(cardDecoration.color, scheme.surfaceContainerLowest);
     expect(
       (cardDecoration.border! as Border).top.color,
-      scheme.outlineVariant.withValues(alpha: 0.65),
+      scheme.outlineVariant.withValues(alpha: 0.85),
     );
 
     final attentionContainer = tester.widget<Container>(
@@ -330,7 +357,20 @@ void main() {
         )
         .toList();
     expect((containers[0].decoration! as BoxDecoration).color, CounterlineColors.verified);
-    expect((containers[1].decoration! as BoxDecoration).color, scheme.secondaryContainer);
+    final unverified = containers[1].decoration! as BoxDecoration;
+    expect(unverified.color, scheme.surfaceContainerLowest);
+    expect((unverified.border! as Border).top.color, scheme.outlineVariant);
+  });
+
+  testWidgets('section header uses one muted label style with trailing slot', (tester) async {
+    await _pump(tester, const AppSectionHeader(label: 'Shared Location', trailing: Text('0.3 mi')));
+
+    final label = tester.widget<Text>(find.text('Shared Location'));
+    expect(
+      label.style,
+      AppTypography.sectionLabel.copyWith(color: AppTheme.light().colorScheme.onSurfaceVariant),
+    );
+    expect(find.text('0.3 mi'), findsOneWidget);
   });
 
   testWidgets('avatar renders initials and optional verified overlay', (tester) async {
@@ -408,6 +448,70 @@ void main() {
     );
     final decoration = container.decoration! as BoxDecoration;
     expect(decoration.color, scheme.surfaceContainerLowest);
-    expect((decoration.border! as Border).top.color, scheme.outlineVariant.withValues(alpha: 0.65));
+    expect((decoration.border! as Border).top.color, scheme.outlineVariant.withValues(alpha: 0.85));
+  });
+  testWidgets('view header composes title, count, subtitle, trailing and bottom', (tester) async {
+    await _pump(
+      tester,
+      const AppViewHeader(
+        title: 'Calls',
+        count: 7,
+        countKey: Key('view-count'),
+        subtitle: 'Incoming and missed',
+        topBar: Text('Top'),
+        trailing: Text('Action'),
+        bottom: Text('Controls'),
+      ),
+    );
+
+    expect(find.text('Calls'), findsOneWidget);
+    expect(find.byKey(const Key('view-count')), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('Incoming and missed'), findsOneWidget);
+    expect(find.text('Top'), findsOneWidget);
+    expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Controls'), findsOneWidget);
+    final title = tester.widget<Text>(find.text('Calls'));
+    expect(
+      title.style,
+      AppTypography.headlineMd.copyWith(color: AppTheme.light().colorScheme.onSurface),
+    );
+  });
+
+  testWidgets('master-detail layout applies consistent list pane widths and divider', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1280, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> pumpAtWidth(double width, {Widget? trailing}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              height: 600,
+              child: AppMasterDetailLayout(
+                listPane: const SizedBox(key: Key('list-pane')),
+                detailPane: const SizedBox(key: Key('detail-pane')),
+                trailingPane: trailing,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpAtWidth(900);
+    expect(tester.getSize(find.byKey(const Key('list-pane'))).width, 350.0);
+    expect(find.byType(VerticalDivider), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('detail-pane'))).width, 900 - 350 - 1);
+
+    await pumpAtWidth(1200, trailing: const SizedBox(key: Key('trailing-pane'), width: 280));
+    expect(tester.getSize(find.byKey(const Key('list-pane'))).width, 380.0);
+    expect(tester.getSize(find.byKey(const Key('detail-pane'))).width, 1200 - 380 - 1 - 280);
   });
 }

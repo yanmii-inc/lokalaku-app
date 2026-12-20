@@ -382,6 +382,16 @@ abstract final class AppTypography {
     height: 14 / 11,
     letterSpacing: 0.25,
   );
+
+  /// Unified pane and card section heading. Use through `AppSectionHeader`
+  /// so every section label shares one weight, tracking and muted ink.
+  static const sectionLabel = TextStyle(
+    fontFamily: bodyFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 16 / 12,
+    letterSpacing: 0.7,
+  );
   static const monoMd = TextStyle(
     fontFamily: monoFamily,
     fontSize: 13,
