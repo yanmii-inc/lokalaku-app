@@ -309,45 +309,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _buildDesktopRail(colors, waitingCount),
         Expanded(
           child: switch (_tab) {
-            _CounterlineTab.chats => Row(
-              children: [
-                SizedBox(
-                  width: 340,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        right: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-                      ),
-                    ),
-                    child: WaitingLineView(
-                      businessId: _businessId,
-                      compact: true,
-                      activeConversationId: effectiveSelected?.id,
-                      onSelectConversation: (c) => setState(() => _selectedConversation = c),
-                      onAcceptCall: (cb) => _openOnCall(
-                        visitorName: cb.name,
-                        topic: _callbackTopic(cb, l10n),
-                        verified: cb.phone.trim().isNotEmpty,
-                      ),
-                    ),
-                  ),
+            _CounterlineTab.chats => AppMasterDetailLayout(
+              listPane: WaitingLineView(
+                businessId: _businessId,
+                compact: true,
+                activeConversationId: effectiveSelected?.id,
+                onSelectConversation: (c) => setState(() => _selectedConversation = c),
+                onAcceptCall: (cb) => _openOnCall(
+                  visitorName: cb.name,
+                  topic: _callbackTopic(cb, l10n),
+                  verified: cb.phone.trim().isNotEmpty,
                 ),
-                Expanded(
-                  child: ActiveChatView(
-                    businessId: _businessId,
-                    isDesktop: true,
-                    showContextButton: !showContextPane,
-                    conversation: effectiveSelected,
-                    onStartVoiceCall: () => _openOnCall(
-                      visitorName: effectiveSelected?.visitorName ?? l10n.visitorFallbackName,
-                      topic: l10n.callTopicActiveCounter,
-                      verified: effectiveSelected?.visitorContact?.isNotEmpty == true,
-                    ),
-                  ),
+              ),
+              detailPane: ActiveChatView(
+                businessId: _businessId,
+                isDesktop: true,
+                showContextButton: !showContextPane,
+                conversation: effectiveSelected,
+                onStartVoiceCall: () => _openOnCall(
+                  visitorName: effectiveSelected?.visitorName ?? l10n.visitorFallbackName,
+                  topic: l10n.callTopicActiveCounter,
+                  verified: effectiveSelected?.visitorContact?.isNotEmpty == true,
                 ),
-                if (showContextPane)
-                  VisitorContextPanel(businessId: _businessId, conversation: effectiveSelected),
-              ],
+              ),
+              trailingPane: showContextPane
+                  ? VisitorContextPanel(businessId: _businessId, conversation: effectiveSelected)
+                  : null,
             ),
             _CounterlineTab.calls => CallsView(
               businessId: _businessId,

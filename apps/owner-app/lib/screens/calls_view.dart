@@ -124,8 +124,6 @@ class CallsView extends ConsumerStatefulWidget {
 }
 
 class _CallsViewState extends ConsumerState<CallsView> {
-  static const double _splitBreakpoint = 720;
-
   final _search = TextEditingController();
   _CallFilter _filter = _CallFilter.all;
   String? _selectedId;
@@ -161,11 +159,8 @@ class _CallsViewState extends ConsumerState<CallsView> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final split = constraints.maxWidth >= _splitBreakpoint;
+        final split = constraints.maxWidth >= AppMasterDetailLayout.splitBreakpoint;
         if (split) {
-          final logWidth = constraints.maxWidth >= 1100
-              ? 420.0
-              : (constraints.maxWidth * 0.44).clamp(320.0, 400.0);
           return _buildDesktop(
             context,
             l10n,
@@ -174,7 +169,6 @@ class _CallsViewState extends ConsumerState<CallsView> {
             entriesAsync: entriesAsync,
             allEntries: allEntries,
             filtered: filtered,
-            logWidth: logWidth,
             now: now,
           );
         }
@@ -417,7 +411,6 @@ class _CallsViewState extends ConsumerState<CallsView> {
     required AsyncValue<List<CallLogEntry>> entriesAsync,
     required List<CallLogEntry> allEntries,
     required List<CallLogEntry> filtered,
-    required double logWidth,
     required DateTime now,
   }) {
     CallLogEntry? selected;
@@ -427,100 +420,77 @@ class _CallsViewState extends ConsumerState<CallsView> {
     }
     final missedCount = allEntries.where((e) => e.missed).length;
 
-    return ColoredBox(
-      color: colors.background,
-      child: Row(
+    return AppMasterDetailLayout(
+      listPane: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: logWidth,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
-                border: Border(
-                  right: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(right: 1),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildDesktopHeader(
-                      l10n,
-                      colors,
-                      totalCount: allEntries.length,
-                      missedCount: missedCount,
-                    ),
-                    Expanded(
-                      child: entriesAsync.when(
-                        loading: () =>
-                            Center(child: CircularProgressIndicator(color: colors.primary)),
-                        error: (_, _) => _buildErrorState(l10n, colors),
-                        data: (_) {
-                          if (allEntries.isEmpty) {
-                            return _centeredEmpty(
-                              AppEmptyState(
-                                counterlineIcon: CounterlineIcons.phone,
-                                title: l10n.callsEmptyTitle,
-                                message: l10n.callsEmptyBody,
-                              ),
-                            );
-                          }
-                          if (filtered.isEmpty) {
-                            return _centeredEmpty(
-                              AppEmptyState(
-                                counterlineIcon: CounterlineIcons.search,
-                                title: l10n.callsNoMatchTitle,
-                                message: l10n.callsNoMatchBody,
-                              ),
-                            );
-                          }
-                          return ListView.builder(
-                            padding: EdgeInsets.zero,
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final entry = filtered[index];
-                              final isSelected = selected?.id == entry.id;
-                              return _DesktopCallRow(
-                                key: Key('call-row-${entry.id}'),
-                                entry: entry,
-                                selected: isSelected,
-                                showTopBorder: index > 0,
-                                l10n: l10n,
-                                colors: colors,
-                                localeName: localeName,
-                                now: now,
-                                onTap: () => setState(() => _selectedId = entry.id),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          _buildDesktopHeader(
+            l10n,
+            colors,
+            totalCount: allEntries.length,
+            missedCount: missedCount,
           ),
           Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [colors.surface, colors.surface, colors.surfaceContainerLow],
-                  stops: const [0.0, 0.5, 1.0],
-                ),
-              ),
-              child: entriesAsync.when(
-                loading: () => const SizedBox.shrink(),
-                error: (_, _) => const SizedBox.shrink(),
-                data: (_) => _buildDetailPane(context, l10n, colors, localeName, selected, now),
-              ),
+            child: entriesAsync.when(
+              loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
+              error: (_, _) => _buildErrorState(l10n, colors),
+              data: (_) {
+                if (allEntries.isEmpty) {
+                  return _centeredEmpty(
+                    AppEmptyState(
+                      counterlineIcon: CounterlineIcons.phone,
+                      title: l10n.callsEmptyTitle,
+                      message: l10n.callsEmptyBody,
+                    ),
+                  );
+                }
+                if (filtered.isEmpty) {
+                  return _centeredEmpty(
+                    AppEmptyState(
+                      counterlineIcon: CounterlineIcons.search,
+                      title: l10n.callsNoMatchTitle,
+                      message: l10n.callsNoMatchBody,
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  padding: EdgeInsets.zero,
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final entry = filtered[index];
+                    final isSelected = selected?.id == entry.id;
+                    return _DesktopCallRow(
+                      key: Key('call-row-${entry.id}'),
+                      entry: entry,
+                      selected: isSelected,
+                      showTopBorder: index > 0,
+                      l10n: l10n,
+                      colors: colors,
+                      localeName: localeName,
+                      now: now,
+                      onTap: () => setState(() => _selectedId = entry.id),
+                    );
+                  },
+                );
+              },
             ),
           ),
         ],
+      ),
+      detailPane: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [colors.surface, colors.surface, colors.surfaceContainerLow],
+            stops: const [0.0, 0.5, 1.0],
+          ),
+        ),
+        child: entriesAsync.when(
+          loading: () => const SizedBox.shrink(),
+          error: (_, _) => const SizedBox.shrink(),
+          data: (_) => _buildDetailPane(context, l10n, colors, localeName, selected, now),
+        ),
       ),
     );
   }
@@ -561,13 +531,19 @@ class _CallsViewState extends ConsumerState<CallsView> {
     return SingleChildScrollView(
       key: const Key('calls-detail-pane'),
       padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSummaryCard(context, l10n, colors, localeName, entry, now),
-          const SizedBox(height: AppSpacing.xl),
-          _buildDetailCards(context, l10n, colors, localeName, entry, now),
-        ],
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildSummaryCard(context, l10n, colors, localeName, entry, now),
+              const SizedBox(height: AppSpacing.xl),
+              _buildDetailCards(context, l10n, colors, localeName, entry, now),
+            ],
+          ),
+        ),
       ),
     );
   }

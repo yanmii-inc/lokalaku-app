@@ -320,4 +320,16 @@ void main() {
     expect(find.byKey(const Key('customers-retry')), findsOneWidget);
     expect(find.text('Something went wrong'), findsOneWidget);
   });
+
+  testWidgets('wide desktop constrains customer detail card to maxWidth 880', (tester) async {
+    await _pumpDirectory(
+      tester,
+      chat: FakeChatRepository(existing: _conversations(DateTime.utc(2026, 12, 17, 10))),
+      callbacks: FakeCallbackRepository(existing: _callbacks(DateTime.utc(2026, 12, 17, 10))),
+      size: const Size(1600, 900),
+    );
+
+    final profileBox = tester.getSize(find.byKey(const Key('customer-profile-card')));
+    expect(profileBox.width, lessThanOrEqualTo(880));
+  });
 }

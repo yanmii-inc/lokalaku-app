@@ -381,4 +381,16 @@ void main() {
     expect(find.byKey(const Key('home-health-error')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('desktop WaitingLineView has >= 380dp width at 1280dp', (tester) async {
+    await _pumpShell(
+      tester,
+      role: 'owner',
+      size: const Size(1280, 1024),
+      conversations: [_conv('c1')],
+    );
+    final queueSize = tester.getSize(find.byType(WaitingLineView));
+    expect(queueSize.width, greaterThanOrEqualTo(379));
+    expect(tester.takeException(), isNull);
+  });
 }

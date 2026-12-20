@@ -244,8 +244,6 @@ class CustomersDirectory extends ConsumerStatefulWidget {
 }
 
 class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
-  static const double _splitBreakpoint = 720;
-
   final _search = TextEditingController();
   CustomerFilter _filter = CustomerFilter.all;
   String? _selectedId;
@@ -280,7 +278,7 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final split = constraints.maxWidth >= _splitBreakpoint;
+        final split = constraints.maxWidth >= AppMasterDetailLayout.splitBreakpoint;
         if (split) {
           CustomerRecord? selected;
           if (visible.isNotEmpty) {
@@ -289,49 +287,30 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
               orElse: () => visible.first,
             );
           }
-          return ColoredBox(
-            color: colors.background,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          return AppMasterDetailLayout(
+            listPane: Column(
               children: [
-                SizedBox(
-                  width: constraints.maxWidth >= 1000 ? 380 : 300,
-                  child: ColoredBox(
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    child: Column(
-                      children: [
-                        _header(
-                          context,
-                          l10n,
-                          total: records.length,
-                          verified: verifiedCount,
-                          unverified: unverifiedCount,
-                        ),
-                        Expanded(
-                          child: _listArea(
-                            context,
-                            l10n,
-                            loading: loading,
-                            hasError: hasError,
-                            visible: visible,
-                            selectedId: selected?.visitorId,
-                            split: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6),
+                _header(
+                  context,
+                  l10n,
+                  total: records.length,
+                  verified: verifiedCount,
+                  unverified: unverifiedCount,
                 ),
                 Expanded(
-                  child: _detailPane(context, l10n, selected, loading: loading, hasError: hasError),
+                  child: _listArea(
+                    context,
+                    l10n,
+                    loading: loading,
+                    hasError: hasError,
+                    visible: visible,
+                    selectedId: selected?.visitorId,
+                    split: true,
+                  ),
                 ),
               ],
             ),
+            detailPane: _detailPane(context, l10n, selected, loading: loading, hasError: hasError),
           );
         }
 
@@ -721,172 +700,190 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
     final firstSeen = r.firstSeenAt;
     final topicText = r.topic.isNotEmpty ? r.topic : l10n.customersNoTopic;
 
-    return ListView(
+    return SingleChildScrollView(
       key: const Key('customer-detail'),
-      padding: EdgeInsets.zero,
-      children: [
-        AppSurface(
-          key: const Key('customer-profile-card'),
-          padding: EdgeInsets.zero,
-          radius: AppRadii.xxl,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 880),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                height: 72,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                alignment: Alignment.centerRight,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [colors.primary, colors.primaryContainer]),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.xxl)),
-                ),
-                child: firstSeen == null
-                    ? null
-                    : Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.xs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.primaryContainer,
-                          borderRadius: BorderRadius.circular(AppRadii.full),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                        ),
-                        child: Text(
-                          l10n.customersFirstSeen(_formatWhen(localeName, firstSeen)),
-                          style: AppTypography.monoSm.copyWith(color: colors.onPrimary),
+              AppSurface(
+                key: const Key('customer-profile-card'),
+                padding: EdgeInsets.zero,
+                radius: AppRadii.xxl,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 72,
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      alignment: Alignment.centerRight,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [colors.primary, colors.primaryContainer]),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(AppRadii.xxl),
                         ),
                       ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.xl,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final info = Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _CustomerAvatar(
-                              name: name,
-                              verified: r.verified,
-                              size: 72,
-                              semanticLabel: r.verified
-                                  ? l10n.visitorVerified
-                                  : l10n.visitorUnverified,
+                      child: firstSeen == null
+                          ? null
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.xs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primaryContainer,
+                                borderRadius: BorderRadius.circular(AppRadii.full),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                              ),
+                              child: Text(
+                                l10n.customersFirstSeen(_formatWhen(localeName, firstSeen)),
+                                style: AppTypography.monoSm.copyWith(color: colors.onPrimary),
+                              ),
                             ),
-                            const SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: Column(
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        AppSpacing.md,
+                        AppSpacing.xl,
+                        AppSpacing.xl,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final info = Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Wrap(
-                                    crossAxisAlignment: WrapCrossAlignment.center,
-                                    spacing: AppSpacing.sm,
-                                    runSpacing: AppSpacing.xs,
-                                    children: [
-                                      Text(
-                                        name,
-                                        style: AppTypography.headlineLg.copyWith(
-                                          color: colors.onSurface,
-                                        ),
-                                      ),
-                                      AppVerificationBadge(
-                                        key: const Key('customer-detail-badge'),
-                                        verified: r.verified,
-                                        label: verifiedLabel,
-                                        compact: true,
-                                      ),
-                                    ],
+                                  _CustomerAvatar(
+                                    name: name,
+                                    verified: r.verified,
+                                    size: 72,
+                                    semanticLabel: r.verified
+                                        ? l10n.visitorVerified
+                                        : l10n.visitorUnverified,
                                   ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    r.contact.isNotEmpty ? r.contact : l10n.customersNoContact,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.bodyMd.copyWith(
-                                      color: colors.onSurfaceVariant,
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Wrap(
+                                          crossAxisAlignment: WrapCrossAlignment.center,
+                                          spacing: AppSpacing.sm,
+                                          runSpacing: AppSpacing.xs,
+                                          children: [
+                                            Text(
+                                              name,
+                                              style: AppTypography.headlineLg.copyWith(
+                                                color: colors.onSurface,
+                                              ),
+                                            ),
+                                            AppVerificationBadge(
+                                              key: const Key('customer-detail-badge'),
+                                              verified: r.verified,
+                                              label: verifiedLabel,
+                                              compact: true,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: AppSpacing.xs),
+                                        Text(
+                                          r.contact.isNotEmpty
+                                              ? r.contact
+                                              : l10n.customersNoContact,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.bodyMd.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
+                              );
+                              final openChat = FilledButton.icon(
+                                key: const Key('customer-open-chat'),
+                                onPressed: latestConv == null
+                                    ? null
+                                    : () => _openConversation(context, latestConv),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: scheme.primary,
+                                  foregroundColor: scheme.onPrimary,
+                                  minimumSize: const Size(48, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.lg,
+                                    vertical: AppSpacing.sm,
+                                  ),
+                                  shape: const StadiumBorder(),
+                                  textStyle: AppTypography.labelMd,
+                                ),
+                                icon: CounterlineIcon(
+                                  CounterlineIcons.activeChat,
+                                  size: 16,
+                                  color: latestConv == null
+                                      ? scheme.onSurfaceVariant
+                                      : scheme.onPrimary,
+                                ),
+                                label: Text(l10n.customersOpenChat),
+                              );
+                              if (constraints.maxWidth < 520) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    info,
+                                    const SizedBox(height: AppSpacing.md),
+                                    openChat,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: info),
+                                  const SizedBox(width: AppSpacing.md),
+                                  openChat,
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          Container(
+                            padding: const EdgeInsets.only(top: AppSpacing.md),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(
+                                  color: colors.outlineVariant.withValues(alpha: 0.5),
+                                ),
                               ),
                             ),
-                          ],
-                        );
-                        final openChat = FilledButton.icon(
-                          key: const Key('customer-open-chat'),
-                          onPressed: latestConv == null
-                              ? null
-                              : () => _openConversation(context, latestConv),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: scheme.primary,
-                            foregroundColor: scheme.onPrimary,
-                            minimumSize: const Size(48, 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg,
-                              vertical: AppSpacing.sm,
-                            ),
-                            shape: const StadiumBorder(),
-                            textStyle: AppTypography.labelMd,
-                          ),
-                          icon: CounterlineIcon(
-                            CounterlineIcons.activeChat,
-                            size: 16,
-                            color: latestConv == null ? scheme.onSurfaceVariant : scheme.onPrimary,
-                          ),
-                          label: Text(l10n.customersOpenChat),
-                        );
-                        if (constraints.maxWidth < 520) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              info,
-                              const SizedBox(height: AppSpacing.md),
-                              openChat,
-                            ],
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: info),
-                            const SizedBox(width: AppSpacing.md),
-                            openChat,
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Container(
-                      padding: const EdgeInsets.only(top: AppSpacing.md),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _metric(
-                              context,
-                              l10n.customersVisitsLabel,
-                              _visitLabel(l10n, r),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: _metric(context, l10n.customersPrimaryTopic, topicText)),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: _metric(
-                              context,
-                              l10n.sharedLocationTitle,
-                              l10n.customersNotShared,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _metric(
+                                    context,
+                                    l10n.customersVisitsLabel,
+                                    _visitLabel(l10n, r),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: _metric(context, l10n.customersPrimaryTopic, topicText),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: _metric(
+                                    context,
+                                    l10n.sharedLocationTitle,
+                                    l10n.customersNotShared,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -895,35 +892,35 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.xl),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final interactions = _interactionsCard(context, l10n, r, localeName);
+                  final media = _mediaNotesCard(context, l10n, r.topic);
+                  if (constraints.maxWidth >= 620) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: interactions),
+                        const SizedBox(width: AppSpacing.xl),
+                        Expanded(child: media),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      interactions,
+                      const SizedBox(height: AppSpacing.lg),
+                      media,
+                    ],
+                  );
+                },
+              ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final interactions = _interactionsCard(context, l10n, r, localeName);
-            final media = _mediaNotesCard(context, l10n, r.topic);
-            if (constraints.maxWidth >= 620) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: interactions),
-                  const SizedBox(width: AppSpacing.xl),
-                  Expanded(child: media),
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                interactions,
-                const SizedBox(height: AppSpacing.lg),
-                media,
-              ],
-            );
-          },
-        ),
-      ],
+      ),
     );
   }
 

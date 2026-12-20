@@ -829,6 +829,7 @@ class AppViewHeader extends StatelessWidget {
     this.trailing,
     this.topBar,
     this.bottom,
+    this.showBottomBorder = true,
   });
 
   final String title;
@@ -838,6 +839,7 @@ class AppViewHeader extends StatelessWidget {
   final Widget? trailing;
   final Widget? topBar;
   final Widget? bottom;
+  final bool showBottomBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -845,7 +847,9 @@ class AppViewHeader extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surfaceContainerLowest.withValues(alpha: 0.92),
-        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+        border: showBottomBorder
+            ? Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)))
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -923,6 +927,62 @@ class AppViewHeader extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Consistent master-detail split layout for Counterline desktop views
+/// (Waiting Line + Active Chat, Calls, Customers).
+///
+/// Gives every screen's left list pane the same width, tonal surface
+/// (`surfaceContainerLow`), and 1px hairline right divider (`outlineVariant`),
+/// while expanding [detailPane] (and optional [trailingPane]) to fill the
+/// remaining width.
+class AppMasterDetailLayout extends StatelessWidget {
+  const AppMasterDetailLayout({
+    super.key,
+    required this.listPane,
+    required this.detailPane,
+    this.trailingPane,
+  });
+
+  /// Breakpoint at which screens switch from single-column mobile layout to
+  /// split master-detail layout.
+  static const double splitBreakpoint = 720.0;
+
+  /// Canonical width of the left list pane for a given available width.
+  static double listWidthFor(double availableWidth) => availableWidth >= 1000 ? 380.0 : 350.0;
+
+  final Widget listPane;
+  final Widget detailPane;
+  final Widget? trailingPane;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.counterlineColors;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final listWidth = listWidthFor(constraints.maxWidth);
+        return ColoredBox(
+          color: colors.background,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: listWidth,
+                child: ColoredBox(color: colors.surfaceContainerLow, child: listPane),
+              ),
+              VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: colors.outlineVariant.withValues(alpha: 0.6),
+              ),
+              Expanded(child: detailPane),
+              if (trailingPane != null) trailingPane!,
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -333,4 +333,15 @@ void main() {
     expect(find.text('Select a call to see details.'), findsOneWidget);
     expect(find.text('Call summary, history, and counter notes show up here.'), findsOneWidget);
   });
+
+  testWidgets('wide desktop constrains detail cards to maxWidth 880', (tester) async {
+    await _pumpCalls(tester, size: const Size(1600, 1024));
+
+    final summaryBox = tester.getSize(
+      find
+          .descendant(of: find.byKey(const Key('calls-detail-pane')), matching: find.byType(Column))
+          .first,
+    );
+    expect(summaryBox.width, lessThanOrEqualTo(880));
+  });
 }

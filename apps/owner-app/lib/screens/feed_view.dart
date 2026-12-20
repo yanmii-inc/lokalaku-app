@@ -76,51 +76,66 @@ class _FeedViewState extends ConsumerState<FeedView> {
     final allPosts = postsAsync.valueOrNull ?? const <FeedPost>[];
     final filtered = filterFeedPosts(allPosts, _filter);
 
+    final postChildren = <Widget>[
+      for (int i = 0; i < filtered.length; i++) ...[
+        _buildPostRow(colors, filtered[i], now),
+        if (i < filtered.length - 1)
+          Divider(height: 1, thickness: 1, color: colors.outlineVariant.withValues(alpha: 0.5)),
+      ],
+    ];
+
     return Container(
       color: colors.surface,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            children: [
-              _buildHeader(colors, l10n, allPosts.length),
-              Expanded(
-                child: postsAsync.when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (_, __) => _buildErrorState(colors, l10n),
-                  data: (_) => RefreshIndicator(
-                    onRefresh: () async {
-                      ref.invalidate(feedPostsProvider(widget.businessId));
-                    },
-                    child: ListView(
-                      padding: EdgeInsets.zero,
-                      children: [
-                        _buildComposerCard(colors, l10n),
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: colors.outlineVariant.withValues(alpha: 0.6),
-                        ),
-                        if (allPosts.isEmpty)
-                          _buildEmptyState(colors, l10n)
-                        else if (filtered.isEmpty)
-                          _buildNoMatchState(colors, l10n)
-                        else
-                          for (int i = 0; i < filtered.length; i++) ...[
-                            _buildPostRow(colors, filtered[i], now),
-                            if (i < filtered.length - 1)
-                              Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: colors.outlineVariant.withValues(alpha: 0.5),
-                              ),
-                          ],
-                      ],
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(feedPostsProvider(widget.businessId));
+            },
+            child: CustomScrollView(
+              key: const Key('feed-scroll-view'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: _buildTitleHeader(colors, l10n, allPosts.length)),
+                PinnedHeaderSliver(child: _buildFilterBar(colors, l10n)),
+                ...postsAsync.when(
+                  loading: () => const [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
                     ),
-                  ),
+                  ],
+                  error: (_, __) => [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _buildErrorState(colors, l10n),
+                    ),
+                  ],
+                  data: (_) => [
+                    SliverFloatingHeader(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildComposerCard(colors, l10n),
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: colors.outlineVariant.withValues(alpha: 0.6),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (allPosts.isEmpty)
+                      SliverToBoxAdapter(child: _buildEmptyState(colors, l10n))
+                    else if (filtered.isEmpty)
+                      SliverToBoxAdapter(child: _buildNoMatchState(colors, l10n))
+                    else
+                      SliverList(delegate: SliverChildListDelegate(postChildren)),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -172,27 +187,25 @@ class _FeedViewState extends ConsumerState<FeedView> {
     }
   }
 
-  Widget _buildHeader(CounterlineColorTokens colors, AppLocalizations l10n, int postCount) {
+  Widget _buildTitleHeader(CounterlineColorTokens colors, AppLocalizations l10n, int postCount) {
     return AppViewHeader(
       title: l10n.feedTitle,
       count: postCount,
       countKey: const Key('feed-count-badge'),
       subtitle: l10n.feedSubtitle,
-      trailing: FilledButton.icon(
-        key: const Key('feed-new-post-btn'),
-        onPressed: () => _composerFocus.requestFocus(),
-        style: FilledButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
-          shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-          minimumSize: const Size(48, 48),
-          textStyle: AppTypography.labelMd,
-        ),
-        icon: CounterlineIcon(CounterlineIcons.plus, size: 14, color: colors.onPrimary),
-        label: Text(l10n.feedNewPost),
+      showBottomBorder: false,
+    );
+  }
+
+  Widget _buildFilterBar(CounterlineColorTokens colors, AppLocalizations l10n) {
+    return Container(
+      key: const Key('feed-filter-bar'),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        border: Border(bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
       ),
-      bottom: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [

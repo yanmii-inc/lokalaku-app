@@ -133,33 +133,42 @@ class ShopPresenceView extends StatelessWidget {
         AppSpacing.xl,
         AppSpacing.section,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 58,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                brand,
-                const SizedBox(height: AppSpacing.lg),
-                address,
-                if (tools != null) ...[const SizedBox(height: AppSpacing.lg), tools!],
-              ],
-            ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 58,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    brand,
+                    const SizedBox(height: AppSpacing.lg),
+                    address,
+                    if (tools != null) ...[const SizedBox(height: AppSpacing.lg), tools!],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xl),
+              Expanded(
+                flex: 42,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    contact,
+                    if (staffSummary != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      staffSummary!,
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.xl),
-          Expanded(
-            flex: 42,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                contact,
-                if (staffSummary != null) ...[const SizedBox(height: AppSpacing.lg), staffSummary!],
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

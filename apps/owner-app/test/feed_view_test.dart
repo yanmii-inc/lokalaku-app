@@ -123,14 +123,19 @@ void main() {
       expect(find.text('Feeds'), findsOneWidget);
       expect(find.byKey(const Key('feed-count-badge')), findsOneWidget);
       expect(find.text('4'), findsWidgets);
-      expect(find.byKey(const Key('feed-new-post-btn')), findsOneWidget);
+      expect(find.byKey(const Key('feed-new-post-btn')), findsNothing);
       expect(find.byKey(const Key('feed-composer-input')), findsOneWidget);
       expect(find.byKey(const Key('feed-post-demo-post-1')), findsOneWidget);
       expect(find.byKey(const Key('feed-post-demo-post-2')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const Key('feed-flat-avatar-demo-post-4')),
         200,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('feed-scroll-view')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       expect(find.byKey(const Key('feed-flat-avatar-demo-post-4')), findsOneWidget);
     });
@@ -151,13 +156,8 @@ void main() {
       expect(find.byKey(const Key('feed-post-demo-post-3')), findsOneWidget);
     });
 
-    testWidgets('+ Post focuses composer, attach toggles draft, Publish prepends post', (
-      tester,
-    ) async {
+    testWidgets('attach toggles draft and Publish prepends post', (tester) async {
       await _pumpFeed(tester);
-
-      await tester.tap(find.byKey(const Key('feed-new-post-btn')));
-      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('feed-attach-photo')));
       await tester.pumpAndSettle();
@@ -172,6 +172,36 @@ void main() {
 
       expect(find.text('New tortoiseshell frames ready!'), findsOneWidget);
       expect(find.byKey(const Key('feed-draft-attachment')), findsNothing);
+    });
+
+    testWidgets('header collapses, filter tabs pin, composer hides down and returns on scroll up', (
+      tester,
+    ) async {
+      await _pumpFeed(tester);
+      final scroll = find.byKey(const Key('feed-scroll-view'));
+      final filterBar = find.byKey(const Key('feed-filter-bar'));
+      final composer = find.byKey(const Key('feed-composer-card'));
+      final title = find.text('Feeds');
+
+      final filterTopBefore = tester.getTopLeft(filterBar).dy;
+      expect(filterTopBefore, greaterThan(0));
+      expect(tester.getTopLeft(composer).dy, greaterThan(filterTopBefore));
+
+      await tester.drag(scroll, const Offset(0, -400));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(filterBar).dy, moreOrLessEquals(0, epsilon: 0.5));
+      final filterBottom = tester.getBottomLeft(filterBar).dy;
+      expect(title, findsNothing);
+      expect(composer, findsNothing);
+
+      await tester.drag(scroll, const Offset(0, 80));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(filterBar).dy, moreOrLessEquals(0, epsilon: 0.5));
+      expect(composer, findsOneWidget);
+      expect(tester.getTopLeft(composer).dy, moreOrLessEquals(filterBottom, epsilon: 0.5));
+      expect(tester.getRect(composer).bottom, greaterThan(filterBottom));
     });
 
     testWidgets('like toggle updates count and availability switch is omitted', (tester) async {

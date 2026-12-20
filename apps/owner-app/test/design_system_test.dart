@@ -477,4 +477,41 @@ void main() {
       AppTypography.headlineMd.copyWith(color: AppTheme.light().colorScheme.onSurface),
     );
   });
+
+  testWidgets('master-detail layout applies consistent list pane widths and divider', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1280, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> pumpAtWidth(double width, {Widget? trailing}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              height: 600,
+              child: AppMasterDetailLayout(
+                listPane: const SizedBox(key: Key('list-pane')),
+                detailPane: const SizedBox(key: Key('detail-pane')),
+                trailingPane: trailing,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpAtWidth(900);
+    expect(tester.getSize(find.byKey(const Key('list-pane'))).width, 350.0);
+    expect(find.byType(VerticalDivider), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('detail-pane'))).width, 900 - 350 - 1);
+
+    await pumpAtWidth(1200, trailing: const SizedBox(key: Key('trailing-pane'), width: 280));
+    expect(tester.getSize(find.byKey(const Key('list-pane'))).width, 380.0);
+    expect(tester.getSize(find.byKey(const Key('detail-pane'))).width, 1200 - 380 - 1 - 280);
+  });
 }
