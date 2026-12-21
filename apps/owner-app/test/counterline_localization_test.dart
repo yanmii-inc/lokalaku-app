@@ -206,7 +206,7 @@ void main() {
     // Mobile bottom navigation is Indonesian as well.
     await tester.tap(find.byKey(const Key('rail-nav-shop')));
     await tester.pumpAndSettle();
-    expect(find.text('Kehadiran Toko & Situs'), findsOneWidget);
+    expect(find.text('Kehadiran Mitra & Situs'), findsOneWidget);
   });
 
   testWidgets('en locale keeps shell/chat/dossier copy in English', (tester) async {
@@ -271,7 +271,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('language-option-en')));
     await tester.pumpAndSettle();
-    expect(find.text('Shop Tools'), findsOneWidget);
+    expect(find.text('Partner Tools'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('language-menu-btn')));

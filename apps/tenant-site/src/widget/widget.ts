@@ -129,7 +129,6 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
   // ===== Realtime (visitor channel `site:{business_id}`, §1) =====
   const rt = new RealtimeClient({
     wsUrl: cfg.ws_url,
-    anonKey: cfg.anon_key,
     topic: `site:${cfg.business_id}`,
     joinPayload: { visitor_id: visitorId, session_id: sessionId },
     socketCtor,

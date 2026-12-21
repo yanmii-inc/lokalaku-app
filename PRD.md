@@ -4,7 +4,7 @@
 
 | Domain | REQ range | Covers PRD sections |
 |---|---|---|
-| BACK (Supabase backend) | REQ-BACK-001…021 | §4, §5.1, §5.6–5.11, §5.13, §6.3, §6.9, Appendix A |
+| BACK (owned Rust backend backend) | REQ-BACK-001…021 | §4, §5.1, §5.6–5.11, §5.13, §6.3, §6.9, Appendix A |
 | MOB (Flutter app) | REQ-MOB-001…030 | §5.1, §5.7–5.11, §5.13, Appendix A |
 | WEB (Astro site + widget) | REQ-WEB-001…005 | §5.2–5.3, §5.7–5.9 |
 | WRK (VPS worker) | REQ-WRK-001…002 | §5.1, §5.2 |
@@ -162,14 +162,14 @@ Consumer
 
 ### 4.1 Chosen Stack (Aligned with ADR-001 – ADR-006)
 
-> Note: `ADR-001` superseded the original single-VPS Node/Fastify monolith proposal with hosted **Supabase** + a thin **VPS Worker**.
+> Note: `ADR-001` superseded the original single-VPS Node/Fastify monolith proposal with the owned Rust API and PostgreSQL services plus a thin **VPS Worker**.
 
 | Layer | Choice | Notes & ADR |
 |---|---|---|
 | **Owner/Staff App** | **Flutter** (Dart, Android 8.0+ / API 26+ first), Riverpod | Shared inbox, on-duty toggle, notifications, site builder, WebRTC calls (M003). |
-| **Tenant Websites** | **Astro** (static output) + vanilla-JS widget island | One shared template, data-driven per business. Widget speaks Supabase Realtime Phoenix protocol directly within ≤30 KB gz budget ([ADR-002](docs/decisions/ADR-002-widget-island.md)). |
-| **Backend Platform** | **Supabase** (`ap-southeast-1` Singapore) | Postgres + PostgREST + RLS, Auth (email magic link, [ADR-003](docs/decisions/ADR-003-auth-magic-link.md)), Realtime, Storage, Edge Functions (Deno/TS), `pg_cron`/`pg_net` ([ADR-001](docs/decisions/ADR-001-supabase-backend.md)). |
-| **Chat Transport** | Sync acks + cursor history poll + Realtime presence | `visitor-message` sync ack + `visitor-history` 3s poll while open; team inbox via `postgres_changes` ([ADR-006](docs/decisions/ADR-006-chat-realtime-mechanism.md)). |
+| **Tenant Websites** | **Astro** (static output) + vanilla-JS widget island | One shared template, data-driven per business. Widget speaks owned Rust WebSocket contract directly within ≤30 KB gz budget ([ADR-002](docs/decisions/ADR-002-widget-island.md)). |
+| **Backend Platform** | **Owned Rust backend** | PostgreSQL + versioned HTTP API, hashed magic-link sessions, owned realtime WebSockets, and worker queues ([ADR-001](docs/decisions/ADR-001-owned-backend.md)). |
+| **Chat Transport** | Sync acks + cursor history + owned realtime presence | Visitor writes and owner updates use versioned Rust endpoints; cursor history recovers missed events ([ADR-006](docs/decisions/ADR-006-chat-realtime-mechanism.md)). |
 | **Site Build & Image Worker** | **VPS Worker** (Node.js/TypeScript, `sharp`) | Polls build jobs, runs Astro static builds, processes responsive WebP images, deploys atomically via symlink swap. |
 | **Web Server / TLS** | **Caddy** on VPS | Serves `/srv/sites/{slug}/current`, automatic wildcard/on-demand HTTPS. |
 | **Voice Calls *(M003)*** | **WebRTC** (audio-only, Opus) + self-hosted **coturn** | Signaling over Realtime; time-limited HMAC TURN credentials. |
@@ -178,7 +178,7 @@ Consumer
 
 ### 4.2 Allowed Exceptions to "Self-Host Everything"
 
-- **Supabase** (hosted `ap-southeast-1` per [ADR-001](docs/decisions/ADR-001-supabase-backend.md)).
+- **owned Rust backend** (hosted `ap-southeast-1` per [ADR-001](docs/decisions/ADR-001-owned-backend.md)).
 - **FCM** (and APNs if iOS is added later): required for reliable background wake-up delivery.
 - **LLM API** for AI text generation (§5.1): MUST sit behind a provider-agnostic interface with per-owner rate limits.
 - App store accounts, DNS, and domain registrar.
@@ -205,7 +205,7 @@ Any additional managed service requires a written ADR in `docs/decisions/`.
 
 ### 5.1 Tenant and Business Management (`REQ-BACK-*`, `REQ-MOB-*`, `REQ-WRK-*`)
 
-- **Onboarding & Auth:** Sign-up/login via Supabase Auth email magic link ([ADR-003](docs/decisions/ADR-003-auth-magic-link.md)). A user account can belong to one or more businesses via `business_members` (MVP UI supports one active business; data model supports many). Staff join via invite and skip business setup. First-run flow MUST allow an owner to reach a published site in **under 5 minutes** unaided.
+- **Onboarding & Auth:** Sign-up/login via owned Rust backend Auth email magic link ([ADR-003](docs/decisions/ADR-003-auth-magic-link.md)). A user account can belong to one or more businesses via `business_members` (MVP UI supports one active business; data model supports many). Staff join via invite and skip business setup. First-run flow MUST allow an owner to reach a published site in **under 5 minutes** unaided.
 - **Structured Business Profile:** Editable at any time:
   - Business name, category (fixed list + "other"), short description.
   - Address and map pin (`lat`/`lng` set by owner on a map, no paid geocoding required).
@@ -279,7 +279,7 @@ Any additional managed service requires a written ADR in `docs/decisions/`.
 - **Browser-to-Store Audio Calls:** WebRTC audio-only (Opus, echo cancellation, noise suppression, auto gain).
 - **Visitor UI:** Call button shown only when `availability_on` is true. Displays one-line explanation before `getUserMedia({audio: true})` prompt (*"Ini akan menelepon toko lewat mikrofon HP Anda. Gratis dan nomor Anda tidak dibagikan."*). Shows calling/ringing/connected, mute, hang up, timer.
 - **Owner/Staff Multi-Ring:** Incoming call triggers high-priority FCM push + full-screen incoming-call UI over lock screen on **all on-duty devices**. First `call.accept` wins atomically; server sends `call.claimed` to cancel ringing on other devices (`"Dijawab oleh {nama}"`).
-- **TURN & Signaling:** Self-hosted `coturn` with short-lived (~10 min) HMAC credentials issued per call; signaling over Supabase Realtime.
+- **TURN & Signaling:** Self-hosted `coturn` with short-lived (~10 min) HMAC credentials issued per call; signaling over owned Rust backend Realtime.
 - **Fallbacks:** If unanswered after 25s, declined by all ringing members, all members busy, or mic denied, automatically offer **Request callback** and chat.
 - **Gate:** MUST remain behind a server-side feature flag (OFF by default) until the §6.2 real-device test matrix passes.
 
@@ -339,8 +339,8 @@ Any additional managed service requires a written ADR in `docs/decisions/`.
 
 - **Tenant Isolation:** Every business-owned query scoped by `business_id` and enforced via PostgreSQL RLS; mandatory `pgTAP` isolation and role-enforcement tests in every schema task.
 - **Transport & Auth:** HTTPS/WSS everywhere (HSTS via Caddy); short-lived JWTs with secure storage in Flutter.
-- **Privacy & Compliance:** No call recording, no camera access for visitors (stated in site trust text). Minimal personal data collection; Bahasa Indonesia privacy policy and terms; default 12-month chat retention; owner account/business deletion. Operator MUST verify Indonesia **UU PDP** (including cross-border transfer to `ap-southeast-1` per [ADR-001](docs/decisions/ADR-001-supabase-backend.md)) and **PSE** registration obligations before public launch.
-- **Secrets:** Never committed to the repo; stored in environment variables / Supabase Vault.
+- **Privacy & Compliance:** No call recording, no camera access for visitors (stated in site trust text). Minimal personal data collection; Bahasa Indonesia privacy policy and terms; default 12-month chat retention; owner account/business deletion. Operator MUST verify Indonesia **UU PDP** (including cross-border transfer to `ap-southeast-1` per [ADR-001](docs/decisions/ADR-001-owned-backend.md)) and **PSE** registration obligations before public launch.
+- **Secrets:** Never committed to the repo; stored in environment variables / owned Rust backend Vault.
 
 ### 6.4 SEO
 
@@ -357,7 +357,7 @@ Any additional managed service requires a written ADR in `docs/decisions/`.
 
 ### 6.7 Availability
 
-- Single-VPS + hosted Supabase MVP targeting **99%+** availability with uptime monitoring and documented deploy/recovery runbooks. Failed site builds or disconnected optional integrations (e.g., GBP) MUST NOT degrade core site serving or messaging.
+- Single-VPS + hosted owned Rust backend MVP targeting **99%+** availability with uptime monitoring and documented deploy/recovery runbooks. Failed site builds or disconnected optional integrations (e.g., GBP) MUST NOT degrade core site serving or messaging.
 
 ### 6.8 Notification Reliability
 
@@ -373,7 +373,7 @@ Any additional managed service requires a written ADR in `docs/decisions/`.
 
 ### 7.1 Existing Implementation (Verified in Repository)
 
-- **M001 (Core Loop):** 13/13 tasks implemented across `supabase/`, `mobile/`, `site-template/`, `backend/worker/`, and `admin/` (core schema + RLS + `pgTAP`, photo upload/WebP processing, grounded AI generation + review, Astro template + chat widget, owner app inbox/profile/publish/health check, event pipeline, admin dashboard).
+- **M001 (Core Loop):** 13/13 tasks implemented across `backend/`, `mobile/`, `site-template/`, `backend/worker/`, and `admin/` (core schema + RLS + `pgTAP`, photo upload/WebP processing, grounded AI generation + review, Astro template + chat widget, owner app inbox/profile/publish/health check, event pipeline, admin dashboard).
 - **M002 (Team, Callbacks & Hardening):** 8/8 tasks implemented (staff invites + immediate removal, alert fan-out/dismissal/soft claim/on-duty, callbacks + WhatsApp/`tel:`, abuse hardening with PoW/blocklists/quotas, team & callback UI).
 - **M000 (Foundations):** 4 tasks done (`TASK-INFRA-001`, `002`, `005`, `TASK-WRK-001`), 2 in progress (`TASK-INFRA-004` CI, `TASK-INFRA-006` backups).
 
@@ -381,7 +381,7 @@ Any additional managed service requires a written ADR in `docs/decisions/`.
 
 1. **Direct Entry (Tenant Website):** Astro static site + chat/callback widget + optional WhatsApp/`tel:` links.
 2. **Owner/Staff App (Flutter, Android first):** Onboarding, profile/photos, AI-assisted content + mandatory review, publish/unpublish, copy-link guide, team management, on-duty toggle, shared inbox, callback inbox, OEM notification health check, weekly insights/digest.
-3. **Backend & Infra:** Supabase (Postgres/RLS, Auth, Realtime, Storage, Edge Functions, `pg_cron`), VPS worker + Caddy, FCM, admin dashboard.
+3. **Backend & Infra:** owned Rust backend (PostgreSQL, sessions, realtime, HTTP API, and queues), VPS worker + Caddy, FCM, admin dashboard.
 4. **Live Voice Calls (M003):** In MVP scope *behind a feature flag* gated by the §6.2 real-device matrix.
 5. **Google Business Profile Integration (M004):** In MVP scope *as a parallel track behind an approval-gated flag*; copy-link remains the permanent fallback.
 
@@ -418,11 +418,11 @@ Suggested starting thresholds (`TASK-OPS-001`):
 ## 8. Open Decisions & Assumptions
 
 ### Resolved via ADRs
-- **Backend platform:** Hosted Supabase (`ap-southeast-1`) + VPS worker ([ADR-001](docs/decisions/ADR-001-supabase-backend.md)).
+- **Backend platform:** Self-hosted owned Rust backend + VPS worker ([ADR-001](docs/decisions/ADR-001-owned-backend.md)).
 - **Widget island:** Vanilla JS with minimal Realtime client ([ADR-002](docs/decisions/ADR-002-widget-island.md)).
-- **Owner auth:** Supabase Auth email magic link ([ADR-003](docs/decisions/ADR-003-auth-magic-link.md)).
+- **Owner auth:** owned Rust backend Auth email magic link ([ADR-003](docs/decisions/ADR-003-auth-magic-link.md)).
 - **GBP review notifications:** `pg_cron` polling every 15–30 min ([ADR-004](docs/decisions/ADR-004-gbp-polling.md)).
-- **Dev workflow:** Remote-first Supabase dev without local Docker ([ADR-005](docs/decisions/ADR-005-remote-first-dev.md)).
+- **Dev workflow:** Local Rust backend development with PostgreSQL fixtures ([ADR-005](docs/decisions/ADR-005-remote-first-dev.md)).
 - **Chat realtime:** Sync acks + 3s cursor poll + presence; team via `postgres_changes` ([ADR-006](docs/decisions/ADR-006-chat-realtime-mechanism.md)).
 
 ### Open Decisions for the Requester

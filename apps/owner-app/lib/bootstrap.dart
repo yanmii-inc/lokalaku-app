@@ -1,22 +1,13 @@
-// Bootstrap helpers (TASK-MOB-001): keeps Supabase init out of main so tests
-// can exercise config handling without initializing the SDK.
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'config.dart';
 
-bool _initialized = false;
+bool _apiReady = false;
 
-/// Whether Supabase is live (routes depend on it).
-bool get supabaseReady => _initialized;
+/// Whether the owned API is configured (routes depend on it).
+bool get apiReady => _apiReady;
 
-/// Initializes Supabase from the fetched config. Returns false when config is
-/// missing (offline first run) — the app then shows the retry screen.
-Future<bool> ensureSupabaseInitialized(AppConfig? config) async {
-  if (_initialized) return true;
-  final url = config?.supabaseUrl;
-  final key = config?.supabasePublishableKey;
-  if (url == null || key == null) return false;
-  await Supabase.initialize(url: url, publishableKey: key);
-  _initialized = true;
-  return true;
+/// Validates the owned API endpoint from config. There is no SDK bootstrap;
+/// repositories create their HTTP seams from the same endpoint.
+Future<bool> ensureApiReady(AppConfig? config) async {
+  _apiReady = config?.ownedApiBaseUrl?.isNotEmpty == true;
+  return _apiReady;
 }

@@ -1,10 +1,9 @@
-// Magic-link auth (TASK-MOB-002): the gateway isolates supabase_flutter so
-// the controller/screens/tests never touch the SDK. Sessions persist and
-// refresh inside supabase_flutter; the gateway only starts the flow and
-// exposes the state-change stream.
+// Magic-link auth (TASK-MOB-002): the gateway isolates the owned auth API so
+// the controller/screens/tests never depend on a transport SDK.
 import 'dart:async';
+import 'dart:convert';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
 
 /// Events the controller reacts to.
 sealed class AuthEvent {}
@@ -17,14 +16,12 @@ class AuthSignedIn extends AuthEvent {
 class AuthSignedOut extends AuthEvent {}
 
 abstract class AuthGateway {
-  /// Restores any persisted session at startup (kill + relaunch). A no-op
-  /// for gateways that auto-restore during Supabase.initialize.
+  /// Restores any persisted session at startup.
   Future<void> restoreSession();
 
   bool get hasSession;
 
-  /// Sends the magic link; [redirectTo] is the https app link that reopens
-  /// the app (must be in Supabase's redirect allow-list).
+  /// Sends the magic link; [redirectTo] is the app link that reopens the app.
   Future<void> sendMagicLink(String email, {required String redirectTo});
 
   Future<void> signOut();
@@ -32,38 +29,64 @@ abstract class AuthGateway {
   Stream<AuthEvent> get authStateChanges;
 }
 
-class SupabaseAuthGateway implements AuthGateway {
-  SupabaseAuthGateway(this._client);
+/// Backend-owned auth gateway. The API contract is `POST /auth/magic-link`
+/// for production and returns a session payload for local smoke runs.
+class RustAuthGateway implements AuthGateway {
+  RustAuthGateway({required String baseUrl, required this.onToken, http.Client? client})
+    : _baseUrl = baseUrl.replaceFirst(RegExp(r'/$'), ''),
+      _client = client ?? http.Client();
 
-  final SupabaseClient _client;
+  final String _baseUrl;
+  final void Function(String token, String userId) onToken;
+  final http.Client _client;
+  final _events = StreamController<AuthEvent>.broadcast();
+  static const _localDevAuth = bool.fromEnvironment('LOKALAKU_DEV_AUTH', defaultValue: false);
+  String? _token;
+  String? _userId;
 
   @override
   Future<void> restoreSession() async {}
 
   @override
-  bool get hasSession => _client.auth.currentSession != null;
+  bool get hasSession => _token != null;
 
   @override
-  Future<void> sendMagicLink(String email, {required String redirectTo}) =>
-      _client.auth.signInWithOtp(
-        email: email,
-        shouldCreateUser: true,
-        emailRedirectTo: redirectTo,
+  Future<void> sendMagicLink(String email, {required String redirectTo}) async {
+    const path = _localDevAuth ? 'auth/dev-login' : 'auth/magic-link';
+    final response = await _client.post(
+      Uri.parse('$_baseUrl/$path'),
+      headers: const {'accept': 'application/json', 'content-type': 'application/json'},
+      body: jsonEncode({'email': email, 'redirect_to': redirectTo}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError('Rust local login failed: ${response.statusCode} ${response.body}');
+    }
+    final payload = Map<String, dynamic>.from(jsonDecode(response.body) as Map);
+    _token = payload['token'] as String?;
+    _userId = (payload['user'] as Map?)?['id'] as String?;
+    if (_token != null && _userId != null) {
+      onToken(_token!, _userId!);
+      _events.add(AuthSignedIn(_userId!));
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    final token = _token;
+    _token = null;
+    final userId = _userId;
+    _userId = null;
+    _events.add(AuthSignedOut());
+    if (userId != null && token != null) {
+      // The client intentionally does not block sign-out on a best-effort
+      // remote revoke; the local session is cleared first.
+      await _client.post(
+        Uri.parse('$_baseUrl/auth/logout'),
+        headers: {'authorization': 'Bearer $token'},
       );
+    }
+  }
 
   @override
-  Future<void> signOut() => _client.auth.signOut();
-
-  @override
-  Stream<AuthEvent> get authStateChanges =>
-      _client.auth.onAuthStateChange.map((event) {
-        switch (event.event) {
-          case AuthChangeEvent.signedIn:
-            return AuthSignedIn(event.session!.user.id);
-          case AuthChangeEvent.signedOut:
-            return AuthSignedOut();
-          default:
-            return null;
-        }
-      }).where((e) => e != null).cast<AuthEvent>();
+  Stream<AuthEvent> get authStateChanges => _events.stream;
 }

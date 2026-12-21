@@ -50,7 +50,7 @@ The Counterline shell only has four destinations (Chats, Calls, Customers, Shop)
 - Follow patterns in: `apps/owner-app/lib/screens/calls_view.dart`, `waiting_line_view.dart`, `lib/data/call_log_models.dart`, `lib/data/call_log_repository.dart`, `lib/demo/demo_fixtures.dart`, `lib/demo/demo_repositories.dart`.
 - Do NOT: add a fifth mobile/desktop navigation item, new edge functions, or change callbacks/voice-call contracts.
 - Related files: `apps/owner-app/lib/screens/feed_view.dart`, `lib/data/feed_models.dart`, `lib/data/feed_repository.dart`, `lib/design_system/counterline_icons.dart`, `lib/screens/home_screen.dart`, `lib/demo/demo_fixtures.dart`, `lib/demo/demo_repositories.dart`, `lib/l10n/app_id.arb`, `lib/l10n/app_en.arb`, `assets/feed/`, `pubspec.yaml`, `apps/owner-app/test/feed_view_test.dart`, `test/counterline_golden_test.dart`, `test/fakes.dart`, `test/goldens/`.
-- Production persistence for feed posts is out of scope; `SupabaseFeedRepository` maps a `feed_posts` row shape for when the backend table lands, while demo mode serves the Figma fixtures locally.
+- Production persistence for feed posts is out of scope; `owned Rust backendFeedRepository` maps a `feed_posts` row shape for when the backend table lands, while demo mode serves the Figma fixtures locally.
 - Run after completing: `cd apps/owner-app && flutter gen-l10n && flutter analyze && flutter test`.
 
 ---

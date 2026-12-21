@@ -57,7 +57,7 @@ This repository contains the **open-source client applications and public archit
 The following capabilities require Lokalaku hosted services and are **not** open source:
 
 - Tenant provisioning and lifecycle management
-- Database schema, row-level security (RLS), and Supabase Edge Functions
+- Database schema, row-level security (RLS), and owned Rust backend API services
 - Realtime messaging orchestration and shared team inbox routing
 - Voice signaling and call session coordination
 - Push notification dispatch and escalation
@@ -157,7 +157,7 @@ Read more in [`docs/architecture/overview.md`](docs/architecture/overview.md).
 <details>
 <summary><strong>Architecture Decision Records (ADRs)</strong></summary>
 
-- [`ADR-001`](docs/adr/ADR-001-supabase-backend.md) — Supabase backend
+- [`ADR-001`](docs/adr/ADR-001-owned-backend.md) — owned Rust backend
 - [`ADR-002`](docs/adr/ADR-002-widget-island.md) — Vanilla-JS widget island
 - [`ADR-003`](docs/adr/ADR-003-auth-magic-link.md) — Magic-link authentication
 - [`ADR-004`](docs/adr/ADR-004-gbp-polling.md) — Google Business Profile polling

@@ -1,6 +1,6 @@
 /**
- * Minimal Supabase Realtime client — hand-rolled Phoenix protocol subset
- * (ADR-002): join, broadcast receive, presence, heartbeat, reconnect with
+ * Minimal owned realtime client — hand-rolled Phoenix protocol subset:
+ * join, broadcast receive, presence, heartbeat, reconnect with
  * exponential backoff + jitter. No channels framework (contract §2, §8).
  */
 
@@ -8,7 +8,6 @@ import type { DomainEvent } from './types.ts';
 
 export interface RealtimeOptions {
   wsUrl: string;
-  anonKey: string;
   topic: string;
   joinPayload: Record<string, unknown>;
   socketCtor: typeof WebSocket;
@@ -46,7 +45,7 @@ export class RealtimeClient {
 
   connect(): void {
     this.closedByCaller = false;
-    const url = `${this.opts.wsUrl}?vsn=1.0.0&apikey=${encodeURIComponent(this.opts.anonKey)}`;
+    const url = `${this.opts.wsUrl}?vsn=1.0.0`;
     const ws = new this.opts.socketCtor(url);
     this.ws = ws;
 
@@ -113,7 +112,7 @@ export class RealtimeClient {
     }
 
     if (msg.event === 'broadcast') {
-      // Supabase nests domain events: {event:"broadcast", payload:{event, payload}} (contract §2)
+      // The owned backend nests domain events: {event:"broadcast", payload:{event, payload}}.
       const inner = msg.payload as { event?: string; payload?: Record<string, unknown> };
       if (inner && typeof inner.event === 'string') {
         this.opts.onDomainEvent({

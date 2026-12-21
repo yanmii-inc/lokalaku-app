@@ -82,6 +82,13 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Keep legacy values outside the fixed §6.2 list (e.g. "Coffee shop")
+  /// selectable so DropdownButton always has exactly one matching item.
+  List<String> get _categoryOptions => [
+    ...kBusinessCategories,
+    if (_category.isNotEmpty && !kBusinessCategories.contains(_category)) _category,
+  ];
+
   Future<void> _load() async {
     try {
       final profile = await ref.read(profileRepositoryProvider).load(widget.businessId);
@@ -436,7 +443,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                   initialValue: _category.isEmpty ? null : _category,
                   hint: Text(l10n.category),
                   items: [
-                    for (final c in kBusinessCategories) DropdownMenuItem(value: c, child: Text(c)),
+                    for (final c in _categoryOptions) DropdownMenuItem(value: c, child: Text(c)),
                   ],
                   onChanged: (v) => setState(() => _category = v ?? ''),
                 ),

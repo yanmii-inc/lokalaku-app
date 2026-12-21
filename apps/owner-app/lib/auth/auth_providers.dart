@@ -1,9 +1,7 @@
-// Providers wiring auth + memberships to Supabase (TASK-MOB-002). Every
+// Providers wiring auth + memberships to the owned API (TASK-MOB-002). Every
 // dependency sits behind an interface so tests override these providers.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../bootstrap.dart';
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
 import '../providers/config_provider.dart';
@@ -11,20 +9,16 @@ import 'auth_controller.dart';
 import 'auth_gateway.dart';
 import 'membership_loader.dart';
 
-/// https origin the magic link redirects back into (the Android app link;
-/// must be allow-listed in Supabase Auth and served with assetlinks.json).
+/// https origin the magic link redirects back into (the Android app link).
 const String kDefaultAppLinkOrigin = 'https://app.lokalaku.id';
 
-/// Current user id for RLS-pinned writes (messages.sender_user_id must
-/// equal auth.uid() per the BACK-002 insert policy).
+/// Current user id for caller-pinned writes.
 final authUidProvider = Provider<String>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return demo.userId;
-  final user = Supabase.instance.client.auth.currentUser;
-  if (user == null) {
-    throw StateError('authUidProvider read while signed out');
-  }
-  return user.id;
+  final ownedUser = ref.watch(rustUserIdProvider);
+  if (ownedUser != null) return ownedUser;
+  throw StateError('authUidProvider read while signed out');
 });
 
 /// Safe nullable variant for screens that can render before/without an auth
@@ -32,14 +26,14 @@ final authUidProvider = Provider<String>((ref) {
 final currentUserIdProvider = Provider<String?>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return demo.userId;
-  if (supabaseReady) {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user != null) return user.id;
-  }
   final auth = ref.watch(authControllerProvider);
   if (auth is Authenticated) return auth.userId;
+  final ownedUser = ref.watch(rustUserIdProvider);
+  if (ownedUser != null) return ownedUser;
   return null;
 });
+
+final rustUserIdProvider = StateProvider<String?>((ref) => null);
 
 final authGatewayProvider = Provider<AuthGateway>((ref) {
   final demo = ref.watch(demoSessionProvider);
@@ -49,8 +43,17 @@ final authGatewayProvider = Provider<AuthGateway>((ref) {
       onSignOut: () => ref.read(demoSessionProvider.notifier).exit(),
     );
   }
-  if (!supabaseReady) return const NoopAuthGateway();
-  return SupabaseAuthGateway(Supabase.instance.client);
+  final ownedApi = ref.watch(configProvider).valueOrNull?.ownedApiBaseUrl;
+  if (ownedApi != null && ownedApi.isNotEmpty) {
+    return RustAuthGateway(
+      baseUrl: ownedApi,
+      onToken: (token, userId) {
+        ref.read(rustSessionTokenProvider.notifier).state = token;
+        ref.read(rustUserIdProvider.notifier).state = userId;
+      },
+    );
+  }
+  return const NoopAuthGateway();
 });
 
 final membershipLoaderProvider = Provider<MembershipLoader>((ref) {
@@ -60,21 +63,22 @@ final membershipLoaderProvider = Provider<MembershipLoader>((ref) {
       BusinessMembership(businessId: 'demo-biz-1', role: demo.role.name),
     ];
   }
-  if (!supabaseReady) return (String userId) async => const [];
-  final client = Supabase.instance.client;
-  return (String userId) async {
-    final rows = await client
-        .from('business_members')
-        .select('business_id, role')
-        .eq('user_id', userId)
-        .eq('status', 'active');
-    return rows
-        .map<BusinessMembership>(
-          (r) =>
-              BusinessMembership(businessId: r['business_id'] as String, role: r['role'] as String),
-        )
-        .toList();
-  };
+  final ownedApi = ref.watch(configProvider).valueOrNull?.ownedApiBaseUrl;
+  if (ownedApi != null && ownedApi.isNotEmpty) {
+    final api = ref.watch(rustApiClientProvider);
+    if (api == null) return (String userId) async => const [];
+    return (String userId) async {
+      final profile = await api.get('/auth/me');
+      return [
+        for (final membership in (profile['memberships'] as List<dynamic>? ?? const []))
+          BusinessMembership(
+            businessId: membership['business_id'] as String,
+            role: membership['role'] as String,
+          ),
+      ];
+    };
+  }
+  return (String userId) async => const [];
 });
 
 final authControllerProvider = StateNotifierProvider<AuthController, AuthUi>((ref) {

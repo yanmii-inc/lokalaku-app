@@ -130,8 +130,8 @@ void main() {
 
       expect(find.byType(ActiveChatView), findsOneWidget);
       expect(find.byType(VisitorContextPanel), findsOneWidget);
-      expect(find.text('Business name not set'), findsWidgets);
-      expect(find.text('No business address saved yet'), findsOneWidget);
+      expect(find.text('Partner name not set'), findsWidgets);
+      expect(find.text('No partner address saved yet'), findsOneWidget);
       expect(find.text('Contact on file'), findsWidgets);
       expect(find.text('No contact on file'), findsNothing);
       expect(find.textContaining('0.3 mi'), findsNothing);
@@ -262,7 +262,7 @@ void main() {
     await tester.tap(find.byKey(const Key('feed-publish-btn')));
     await tester.pumpAndSettle();
 
-    expect(feed.published.single.authorName, 'Business name not set');
+    expect(feed.published.single.authorName, 'Partner name not set');
     expect(feed.published.single.authorHandle, 'business');
     expect(find.textContaining('Cedar St. Optical'), findsNothing);
   });

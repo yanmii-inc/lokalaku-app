@@ -1,13 +1,12 @@
 // Chat domain models for the owner inbox (TASK-MOB-007). Rows map
-// defensively like profile_models: PostgREST embeddings arrive as
+// defensively like profile_models: API embeddings arrive as
 // Map<dynamic, dynamic> and tests pass literal maps.
 import 'package:flutter/foundation.dart';
 
 Map<String, dynamic> _strMap(Object? v) =>
     v == null ? const {} : Map<String, dynamic>.from(v as Map);
 
-DateTime? _ts(Object? v) =>
-    v == null ? null : DateTime.parse(v as String).toUtc();
+DateTime? _ts(Object? v) => v == null ? null : DateTime.parse(v as String).toUtc();
 
 /// senders match the `message_sender` enum: visitor | team | system.
 /// System rows are the auto-replies — the thread renders them distinct.
@@ -26,17 +25,17 @@ class ChatMessage {
   });
 
   factory ChatMessage.fromDbRow(Map<String, dynamic> row) => ChatMessage(
-        id: row['id'] as String,
-        conversationId: row['conversation_id'] as String,
-        sender: row['sender'] as String,
-        body: row['body'] as String,
-        senderUserId: row['sender_user_id'] as String?,
-        senderNameSnapshot: row['sender_name_snapshot'] as String?,
-        clientMsgId: row['client_msg_id'] as String?,
-        createdAt: _ts(row['created_at']),
-        deliveredAt: _ts(row['delivered_at']),
-        readAt: _ts(row['read_at']),
-      );
+    id: row['id'] as String,
+    conversationId: row['conversation_id'] as String,
+    sender: row['sender'] as String,
+    body: row['body'] as String,
+    senderUserId: row['sender_user_id'] as String?,
+    senderNameSnapshot: row['sender_name_snapshot'] as String?,
+    clientMsgId: row['client_msg_id'] as String?,
+    createdAt: _ts(row['created_at']),
+    deliveredAt: _ts(row['delivered_at']),
+    readAt: _ts(row['read_at']),
+  );
 
   final String id;
   final String conversationId;
@@ -72,9 +71,18 @@ class ChatMessage {
       other.readAt == readAt;
 
   @override
-  int get hashCode => Object.hash(id, conversationId, sender, body,
-      senderUserId, senderNameSnapshot, clientMsgId, createdAt, deliveredAt,
-      readAt);
+  int get hashCode => Object.hash(
+    id,
+    conversationId,
+    sender,
+    body,
+    senderUserId,
+    senderNameSnapshot,
+    clientMsgId,
+    createdAt,
+    deliveredAt,
+    readAt,
+  );
 }
 
 /// One conversation tile + its embedded visitor (name/contact/block state).
@@ -145,27 +153,33 @@ class Conversation {
       other.createdAt == createdAt;
 
   @override
-  int get hashCode => Object.hash(id, businessId, visitorId, status,
-      visitorName, visitorContact, visitorBlocked, unreadOwner, unanswered,
-      handledByUserId, lastMessageAt, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    businessId,
+    visitorId,
+    status,
+    visitorName,
+    visitorContact,
+    visitorBlocked,
+    unreadOwner,
+    unanswered,
+    handledByUserId,
+    lastMessageAt,
+    createdAt,
+  );
 }
 
 /// Owner-defined quick-reply template (§6.6 quick_replies table).
 @immutable
 class QuickReply {
-  const QuickReply({
-    required this.id,
-    required this.label,
-    required this.body,
-    required this.sort,
-  });
+  const QuickReply({required this.id, required this.label, required this.body, required this.sort});
 
   factory QuickReply.fromDbRow(Map<String, dynamic> row) => QuickReply(
-        id: row['id'] as String,
-        label: row['label'] as String,
-        body: row['body'] as String,
-        sort: (row['sort'] as int?) ?? 0,
-      );
+    id: row['id'] as String,
+    label: row['label'] as String,
+    body: row['body'] as String,
+    sort: (row['sort'] as int?) ?? 0,
+  );
 
   final String id;
   final String label;

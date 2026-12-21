@@ -56,7 +56,7 @@ pnpm build          # Build widget bundle + production static site
 |:---|:---|
 | `widget.api_base` | Functions base URL |
 | `widget.ws_url` | Realtime WebSocket URL |
-| `widget.anon_key` | Anonymous, rate-limited public key |
+| `widget.site_key` | Public tenant key used by the owned Rust API |
 | `widget.site_key` | Tenant site identifier |
 | `widget.business_id` | Tenant business identifier |
 

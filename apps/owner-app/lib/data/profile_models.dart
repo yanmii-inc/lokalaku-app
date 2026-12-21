@@ -214,9 +214,9 @@ class BusinessProfile {
       lng != null &&
       hours.isNotEmpty;
 
-  /// Parse from a PostgREST `businesses` row.
+  /// Parse from an owned API `businesses` row.
   factory BusinessProfile.fromDbRow(Map<String, dynamic> row) {
-    // PostgREST gives jsonb as Map<String, dynamic>; nulls and the `const {}`
+    // The API gives JSON objects as Map<String, dynamic>; nulls and the `const {}`
     // literals must not hit a cast (Map<dynamic,dynamic> is not one).
     Map<String, dynamic> strMap(Object? v) =>
         v == null ? const {} : Map<String, dynamic>.from(v as Map);

@@ -75,7 +75,7 @@
 | [TASK-WEB-016](./web/TASK-WEB-016-demo-ui-design-review.md) | Design and review tenant-site demo UI | — | 🟠 | S | ✅ |
 | [TASK-MOB-042](./mob/TASK-MOB-042-demo-ui-slicing.md) | Implement owner-app demo UI slices | — | 🟠 | L | ✅ |
 | [TASK-WEB-017](./web/TASK-WEB-017-demo-ui-slicing.md) | Implement tenant-site demo UI slices | — | 🟠 | M | ✅ |
-| [TASK-WEB-019](./web/TASK-WEB-019-tenant-site-data-binding.md) | Bind redesigned tenant site to BusinessData, live status, and widget island | REQ-WEB-001 | 🔴 | M | 📋 |
+| [TASK-WEB-019](./web/TASK-WEB-019-tenant-site-data-binding.md) | Bind redesigned tenant site to BusinessData, live status, and widget island | REQ-WEB-001 | 🔴 | M | 🔄 |
 | [TASK-MOB-044](./mob/TASK-MOB-044-counterline-design-system-overhaul.md) | Overhaul owner-app design system to Counterline (Botanical Atelier) | — | 🟠 | M | ✅ |
 | [TASK-MOB-045](./mob/TASK-MOB-045-responsive-counterline-navigation-shell.md) | Build responsive Counterline navigation shell (mobile bar + desktop rail) | REQ-MOB-001 | 🟠 | M | ✅ |
 | [TASK-MOB-046](./mob/TASK-MOB-046-revamp-active-chat-ui.md) | Revamp Active Chat & desktop context panel to Counterline UI | REQ-MOB-007 | 🔴 | L | ✅ |
@@ -92,6 +92,9 @@
 | [TASK-MOB-058](./mob/TASK-MOB-058-restructure-shop-hub-ia-identity-copy.md) | Restructure Shop hub with grouped IA, business identity and copy cleanup | REQ-MOB-001 | 🟠 | M | ✅ |
 | [TASK-MOB-059](./mob/TASK-MOB-059-visitor-context-midwidth-fallback.md) | Add visitor context fallback for mid-width and mobile | REQ-MOB-001 | 🟠 | M | ✅ |
 | [TASK-MOB-060](./mob/TASK-MOB-060-typography-and-badge-polish.md) | Counterline typography and badge polish | REQ-MOB-001 | 🟠 | M | ✅ |
+| [TASK-MOB-061](./mob/TASK-MOB-061-photo-processing-realtime-updates.md) | Replace photo processing polling with business realtime updates | REQ-MOB-004 | 🟠 | M | 📋 |
+| [TASK-MOB-062](./mob/TASK-MOB-062-brand-logo-and-hero-management.md) | Separate logo and hero update flows from the photo gallery | REQ-MOB-004 | 🔴 | M | ✅ |
+| [TASK-WEB-020](./web/TASK-WEB-020-tenant-site-logo-and-hero-binding.md) | Render business logo separately from hero and gallery on tenant site | REQ-WEB-001 | 🔴 | S | ✅ |
 
 ## M003 — Live Voice Calls (Behind Feature Flag + Device Gate)
 

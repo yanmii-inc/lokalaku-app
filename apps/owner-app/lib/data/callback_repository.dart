@@ -1,18 +1,14 @@
 // Callback inbox + contact settings data layer (TASK-MOB-013, PRD §6.7/§6.2).
-// The callbacks table landed with the core schema and was wired into the
-// alert machinery by migration 53: RLS lets business members read their own
-// rows and update exactly (status, handled_at, handled_by_user_id). Realtime
-// is NOT published for callbacks (migration 45 lists only messages +
-// conversations), so handled-state sync rides on FCM callback_* pushes (see
-// callbackPushBusProvider) plus pull-to-refresh / app-resume refetches.
+// Business members read and complete callbacks through the owned API. Callback
+// refresh rides on push notifications plus pull-to-refresh/app-resume refetches.
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
 import '../services/push_router.dart';
+import '../services/rust_api_client.dart';
 
 // ===== Phone helpers (shared by the editor validation + wa.me links) =====
 
@@ -137,9 +133,9 @@ class ContactSettings {
     return ContactSettings(
       whatsapp: (row['whatsapp'] ?? '') as String,
       contactPhone: (row['contact_phone'] ?? '') as String,
-      whatsappEnabled: (chat['whatsapp_enabled'] ?? false) as bool,
-      telEnabled: (chat['tel_enabled'] ?? false) as bool,
-      whatsappPrefill: (chat['whatsapp_prefill'] ?? '') as String,
+      whatsappEnabled: (chat['whatsapp_enabled'] ?? row['whatsapp_enabled'] ?? false) as bool,
+      telEnabled: (chat['tel_enabled'] ?? row['tel_enabled'] ?? false) as bool,
+      whatsappPrefill: (chat['whatsapp_prefill'] ?? row['whatsapp_prefill'] ?? '') as String,
     );
   }
 
@@ -180,71 +176,70 @@ abstract class CallbackRepository {
   Future<void> saveContactSettings(String businessId, ContactSettings settings);
 }
 
-class SupabaseCallbackRepository implements CallbackRepository {
-  SupabaseCallbackRepository(this._client);
+class RustCallbackRepository implements CallbackRepository {
+  RustCallbackRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<List<Callback>> callbacks(String businessId) async {
-    final rows = await _client
-        .from('callbacks')
-        .select()
-        .eq('business_id', businessId)
-        .order('created_at', ascending: false)
-        .limit(100);
-    return [for (final r in rows) Callback.fromDbRow(Map<String, dynamic>.from(r as Map))];
+    final response = await _api.get('/businesses/$businessId/callbacks');
+    final rows = response['callbacks'] as List<dynamic>? ?? const [];
+    return [for (final row in rows) Callback.fromDbRow(Map<String, dynamic>.from(row as Map))];
   }
 
   @override
   Future<void> markDone({required String callbackId, required String userId}) async {
-    await _client
-        .from('callbacks')
-        .update({
-          'status': 'handled',
-          'handled_at': DateTime.now().toUtc().toIso8601String(),
-          'handled_by_user_id': userId,
-        })
-        .eq('id', callbackId);
+    await _api.post('/callbacks/$callbackId/complete', body: {'user_id': userId});
   }
 
   @override
   Future<ContactSettings> loadContactSettings(String businessId) async {
-    final row = await _client
-        .from('businesses')
-        .select('whatsapp, contact_phone, settings_json')
-        .eq('id', businessId)
-        .single();
-    return ContactSettings.fromDbRow(Map<String, dynamic>.from(row as Map));
+    final response = await _api.get('/businesses/$businessId/contact-settings');
+    return ContactSettings.fromDbRow(response);
   }
 
   @override
   Future<void> saveContactSettings(String businessId, ContactSettings settings) async {
-    final row = await _client
-        .from('businesses')
-        .select('settings_json')
-        .eq('id', businessId)
-        .single();
-    final settingsJson = Map<String, dynamic>.from((row['settings_json'] ?? const {}) as Map);
-    final chat = Map<String, dynamic>.from((settingsJson['chat'] ?? const {}) as Map);
-    chat['whatsapp_enabled'] = settings.whatsappEnabled;
-    chat['tel_enabled'] = settings.telEnabled;
-    await _client
-        .from('businesses')
-        .update({
-          'whatsapp': settings.whatsapp,
-          'contact_phone': settings.contactPhone,
-          'settings_json': {...settingsJson, 'chat': chat},
-        })
-        .eq('id', businessId);
+    await _api.patch(
+      '/businesses/$businessId/contact-settings',
+      body: {
+        'whatsapp': settings.whatsapp,
+        'contact_phone': settings.contactPhone,
+        'whatsapp_enabled': settings.whatsappEnabled,
+        'tel_enabled': settings.telEnabled,
+        'whatsapp_prefill': settings.whatsappPrefill,
+      },
+    );
   }
 }
 
 final callbackRepositoryProvider = Provider<CallbackRepository>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return DemoCallbackRepository(demo.store);
-  return SupabaseCallbackRepository(Supabase.instance.client);
+  final api = ref.watch(rustApiClientProvider);
+  return api == null ? const UnavailableCallbackRepository() : RustCallbackRepository(api);
 });
+
+class UnavailableCallbackRepository implements CallbackRepository {
+  const UnavailableCallbackRepository();
+
+  @override
+  Future<List<Callback>> callbacks(String businessId) =>
+      throw StateError('Callback API is unavailable');
+
+  @override
+  Future<void> markDone({required String callbackId, required String userId}) =>
+      throw StateError('Callback API is unavailable');
+
+  @override
+  Future<ContactSettings> loadContactSettings(String businessId) =>
+      throw StateError('Callback API is unavailable');
+
+  @override
+  Future<void> saveContactSettings(String businessId, ContactSettings settings) =>
+      throw StateError('Callback API is unavailable');
+}
 
 // ===== Providers =====
 

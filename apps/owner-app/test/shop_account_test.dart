@@ -167,7 +167,7 @@ void main() {
     await tester.tap(find.byKey(const Key('shop-delete-confirm')));
     await tester.pumpAndSettle();
     expect(
-      find.text('You are the last owner of this business. Delete the business first in Settings.'),
+      find.text('You are the last owner of this partner. Delete the partner first in Settings.'),
       findsOneWidget,
     );
     expect(h.gateway.signOuts, 0);
@@ -219,7 +219,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('shop-back-to-presence')));
     await tester.pumpAndSettle();
-    expect(find.text('Shop & Website Presence'), findsOneWidget);
+    expect(find.text('Partner & Website Presence'), findsOneWidget);
     expect(find.byKey(const Key('shop-brand-card')), findsOneWidget);
   });
 

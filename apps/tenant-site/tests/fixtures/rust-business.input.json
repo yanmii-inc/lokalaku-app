@@ -1,0 +1,48 @@
+{
+  "slug": "smoke-tenant",
+  "name": "Updated Local Tenant",
+  "category": "Local food",
+  "description": "Edited before the first publish",
+  "about": "Rust-backed tenant data used by the local cutover smoke test.",
+  "address": "Jl. Rust 42",
+  "lat": -6.21,
+  "lng": 106.81,
+  "timezone": "Asia/Jakarta",
+  "hours": [{"day": 1, "open": "08:00", "close": "18:00"}],
+  "services": [],
+  "photos": [{
+    "src": "/images/hero.jpg",
+    "srcset": "/images/hero.jpg 1200w",
+    "webp": "/images/hero.jpg",
+    "alt": "Updated Local Tenant storefront",
+    "width": 1200,
+    "height": 800,
+    "is_hero": true
+  }],
+  "logo": {
+    "src": "/images/logo.jpg",
+    "alt": "Updated Local Tenant logo"
+  },
+  "quick_answers": [],
+  "contact": {
+    "web_chat": true,
+    "voice_call": true,
+    "request_callback": true,
+    "tel_number": "+628123456789"
+  },
+  "seo": {
+    "title": "Updated Local Tenant",
+    "meta_description": "Rust-backed local tenant smoke fixture"
+  },
+  "site_url": "http://127.0.0.1:8080/sites/smoke-tenant/",
+  "expected_reply_minutes": 10,
+  "availability_on": true,
+  "updates": [{
+    "id": "00000000-0000-0000-0000-000000000001",
+    "author_name": "Local owner",
+    "author_handle": "smoke-tenant",
+    "body": "Published from the Rust owner flow",
+    "media_kind": "none",
+    "created_at": "2026-12-20T00:00:00Z"
+  }]
+}

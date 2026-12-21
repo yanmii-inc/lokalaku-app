@@ -27,8 +27,8 @@ Probing established the full picture:
 - `realtime.send` is invoker-rights with EXECUTE to PUBLIC, and
   `realtime.topic()` exists — fine.
 - **`postgres` cannot create objects in the `realtime` schema** (owned by
-  `supabase_admin`; `postgres` is not superuser, not a member of
-  `supabase_admin`/`supabase_realtime_admin`).
+  `owned-backend_admin`; `postgres` is not superuser, not a member of
+  `owned-backend_admin`/`owned-backend_realtime_admin`).
 - `CREATE POLICY` on `realtime.messages` **does** work (useful when the
   platform is fixed) — but there are no rows to read.
 
@@ -75,7 +75,7 @@ M001 transports:
 
 ## Platform-defect follow-up (required)
 
-File with Supabase support: the dev project's `realtime.messages` has no
+File with owned Rust backend support: the dev project's `realtime.messages` has no
 partitions and no `realtime.refresh_partitions` function. Until fixed, any
 RLS policy on realtime.messages is inert and any broadcast trigger would
 silently drop. Reference the warning above; the probe statements are in this

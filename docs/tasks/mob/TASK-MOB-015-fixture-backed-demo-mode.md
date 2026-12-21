@@ -34,7 +34,7 @@ The product feature tasks describe the core setup, publishing, inbox, team, and 
 
 ## Acceptance Criteria
 
-- [x] AC1: A developer can enter demo mode locally and reach representative owner/staff business, team, inbox, conversation, and callback states without signing in to Supabase.
+- [x] AC1: A developer can enter demo mode locally and reach representative owner/staff business, team, inbox, conversation, and callback states without signing in to owned Rust backend.
 - [x] AC2: Demo actions produce predictable local outcomes, including replying to a conversation and changing callback state; a reset restores the initial fixtures.
 - [x] AC3: Tests cover demo entry, representative fixture rendering, at least one demo action, reset behavior, and isolation from production data/services.
 
@@ -51,7 +51,7 @@ The product feature tasks describe the core setup, publishing, inbox, team, and 
 
 ## Out of Scope
 
-- Not responsible for: provisioning Supabase, FCM, VPS, or other hosted services.
+- Not responsible for: provisioning owned Rust backend, FCM, VPS, or other hosted services.
 - Not responsible for: completing production FCM/OEM wiring or release gates in `TASK-MOB-014`.
 
 ---

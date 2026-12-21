@@ -8,12 +8,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
 
 import '../auth/auth_providers.dart';
+import '../providers/config_provider.dart';
+import '../services/rust_api_client.dart';
 import 'notification_models.dart';
 
 /// Platform capabilities probe + settings deep-link launcher.
@@ -67,39 +67,28 @@ abstract class NotificationRepository {
   Future<void> logAppEvent(String businessId, String type, [Map<String, Object?> props = const {}]);
 }
 
-class SupabaseNotificationRepository implements NotificationRepository {
-  SupabaseNotificationRepository(this._client);
+class RustNotificationRepository implements NotificationRepository {
+  RustNotificationRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<DateTime?> lastPushOkAt(String userId) async {
-    final rows = await _client
-        .from('devices')
-        .select('last_push_ok_at')
-        .eq('user_id', userId)
-        .order('last_push_ok_at', ascending: false, nullsFirst: false)
-        .limit(1);
-    if (rows.isEmpty) return null;
-    final v = (rows.first as Map)['last_push_ok_at'];
+    final response = await _api.get('/account/notifications');
+    final v = response['last_push_ok_at'];
     return v == null ? null : DateTime.parse(v as String).toUtc();
   }
 
   @override
   Future<bool> hasRegisteredToken(String userId) async {
-    final rows = await _client.from('devices').select('id').eq('user_id', userId).limit(1);
-    return rows.isNotEmpty;
+    final response = await _api.get('/account/notifications');
+    return response['has_registered_token'] == true;
   }
 
   @override
   Future<bool> knowsToken(String userId, String token) async {
-    final rows = await _client
-        .from('devices')
-        .select('id')
-        .eq('user_id', userId)
-        .eq('fcm_token', token)
-        .limit(1);
-    return rows.isNotEmpty;
+    final response = await _api.get('/account/notifications/token', query: {'token': token});
+    return response['known'] == true;
   }
 
   /// AC5: register/refresh the FCM token (devices.fcm_token is unique).
@@ -111,14 +100,16 @@ class SupabaseNotificationRepository implements NotificationRepository {
     required String model,
     required String osVersion,
   }) async {
-    await _client.from('devices').upsert({
-      'user_id': userId,
-      'fcm_token': token,
-      'platform': platform,
-      'model': model,
-      'os_version': osVersion,
-      'last_seen_at': DateTime.now().toUtc().toIso8601String(),
-    }, onConflict: 'fcm_token');
+    await _api.post(
+      '/account/notifications/devices',
+      body: {
+        'fcm_token': token,
+        'platform': platform,
+        'model': model,
+        'os_version': osVersion,
+        'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+      },
+    );
   }
 
   /// AC3: §6.8 test push. Returns true when FCM accepted at least one of
@@ -126,12 +117,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
   /// push-dispatch also stamps devices.last_push_ok_at on ok).
   @override
   Future<bool> sendTestPush(String userId) async {
-    final res = await _client.functions.invoke(
-      'push-dispatch',
-      body: {'action': 'test_push', 'user_id': userId},
-    );
-    final data = res.data as Map?;
-    if (data == null) return false;
+    final data = await _api.post('/account/notifications/test-push', body: {'user_id': userId});
     final results = data['results'];
     if (results is Map) {
       return results.values.any((r) => r == 'ok');
@@ -147,10 +133,7 @@ class SupabaseNotificationRepository implements NotificationRepository {
     String type, [
     Map<String, Object?> props = const {},
   ]) async {
-    await _client.rpc(
-      'log_app_event',
-      params: {'p_business_id': businessId, 'p_type': type, 'p_props': props},
-    );
+    await _api.post('/businesses/$businessId/app-events', body: {'type': type, 'props': props});
   }
 }
 
@@ -165,8 +148,37 @@ final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
   if (ref.watch(demoSessionProvider) != null) {
     return DemoNotificationRepository();
   }
-  return SupabaseNotificationRepository(Supabase.instance.client);
+  final api = ref.watch(rustApiClientProvider);
+  return api == null ? const UnavailableNotificationRepository() : RustNotificationRepository(api);
 });
+
+class UnavailableNotificationRepository implements NotificationRepository {
+  const UnavailableNotificationRepository();
+
+  StateError get _error => StateError('Notification API is unavailable');
+  @override
+  Future<DateTime?> lastPushOkAt(String userId) => Future.error(_error);
+  @override
+  Future<bool> hasRegisteredToken(String userId) => Future.error(_error);
+  @override
+  Future<bool> knowsToken(String userId, String token) => Future.error(_error);
+  @override
+  Future<void> upsertDevice({
+    required String userId,
+    required String token,
+    required String platform,
+    required String model,
+    required String osVersion,
+  }) => Future.error(_error);
+  @override
+  Future<bool> sendTestPush(String userId) => Future.error(_error);
+  @override
+  Future<void> logAppEvent(
+    String businessId,
+    String type, [
+    Map<String, Object?> props = const {},
+  ]) => Future.error(_error);
+}
 
 /// AC5 bootstrap: on app start, register the current token and log
 /// token_refreshed only when it actually changed (the devices table is the

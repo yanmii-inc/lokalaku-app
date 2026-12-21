@@ -2,7 +2,8 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { sampleBusiness, type BusinessData } from '../src/data/business.ts';
+import { resolveBusinessLogo, sampleBusiness, type BusinessData } from '../src/data/business.ts';
+import { demoBusiness } from '../src/data/demo.ts';
 import { buildJsonLd, hasValidCoords } from '../src/lib/structured-data.ts';
 
 let dist: string;
@@ -55,14 +56,35 @@ describe('structure & prototype layout', () => {
 
   it('renders hero storefront banner with dimensions and lazy loading below the fold', () => {
     const html = indexHtml();
-    expect(html).toContain('/images/hero-storefront.jpg');
-    expect(html).toMatch(/<img[^>]+width="1344"[^>]+height="756"/);
+    expect(html).toContain(sampleBusiness.photos[0].src);
+    expect(html).toMatch(/<img[^>]+width="1200"[^>]+height="800"/);
     expect(html).toContain('loading="lazy"');
+  });
+
+  it('renders the dedicated business logo even when it differs from the hero', () => {
+    const html = indexHtml();
+    expect(sampleBusiness.logo?.src).toBe('/images/logo.jpg');
+    expect(sampleBusiness.photos[0].src).toBe('/images/hero.jpg');
+    expect(sampleBusiness.logo?.src).not.toBe(sampleBusiness.photos[0].src);
+    expect(html).toContain(`src="${sampleBusiness.logo!.src}"`);
+    expect(html).toContain('alt="Logo Warung Budi"');
+    expect(demoBusiness.logo?.src).toBe('/images/logo.jpg');
+  });
+
+  it('falls back to the bundled logo when a business has no dedicated logo', () => {
+    expect(resolveBusinessLogo({ name: 'Warung Baru', logo: null })).toEqual({
+      src: '/images/logo.jpg',
+      alt: 'Warung Baru logo',
+    });
+    expect(resolveBusinessLogo({ name: 'Warung Baru', logo: { src: '/assets/logo.webp' } })).toEqual({
+      src: '/assets/logo.webp',
+      alt: 'Warung Baru logo',
+    });
   });
 
   it('shows open status pill and report link in footer (§11)', () => {
     const html = indexHtml();
-    expect(html).toContain('Open now');
+    expect(html).toMatch(/Open now|Closed/);
     expect(html).toContain('/report');
   });
 });

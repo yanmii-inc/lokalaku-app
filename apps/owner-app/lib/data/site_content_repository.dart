@@ -2,10 +2,10 @@
 // generate-content runs as the caller (RLS applies); enqueue_site_build is a
 // security-definer RPC that stamps sites + queues the worker job (TASK-MOB-006).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
+import '../services/rust_api_client.dart';
 import 'site_content_models.dart';
 
 abstract class SiteContentRepository {
@@ -19,55 +19,58 @@ abstract class SiteContentRepository {
   Future<int> saveAndEnqueueBuild(String businessId, SiteContent content);
 }
 
-class SupabaseSiteContentRepository implements SiteContentRepository {
-  SupabaseSiteContentRepository(this._client);
+class RustSiteContentRepository implements SiteContentRepository {
+  RustSiteContentRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<SiteContent> generate(String businessId, {bool force = false}) async {
-    try {
-      final res = await _client.functions.invoke(
-        'generate-content',
-        headers: {'Content-Type': 'application/json'},
-        body: {'business_id': businessId, 'force': force},
-      );
-      final raw = res.data;
-      final data = Map<String, dynamic>.from(raw is Map ? raw : <String, dynamic>{});
-      return SiteContent.fromJson(Map<String, dynamic>.from(data['content'] as Map));
-    } on FunctionException catch (e) {
-      final status = e.status;
-      throw SiteGenException(status == 429 ? 'daily_cap_reached' : 'provider_error', status);
-    } catch (_) {
-      throw SiteGenException('network', 0);
-    }
+    final response = await _api.post(
+      '/generate-content',
+      body: {'business_id': businessId, 'force': force},
+    );
+    return SiteContent.fromJson(Map<String, dynamic>.from(response['content'] as Map));
   }
 
   @override
   Future<SiteContent?> load(String businessId) async {
-    final rows = await _client
-        .from('sites')
-        .select('content_json')
-        .eq('business_id', businessId)
-        .limit(1);
-    if (rows.isEmpty) return null;
-    return SiteContent.fromJson(
-      Map<String, dynamic>.from(((rows.first as Map)['content_json'] ?? const {}) as Map),
-    );
+    final response = await _api.get('/site', query: {'business_id': businessId});
+    final content = response['content'];
+    if (content is! Map) return null;
+    return SiteContent.fromJson(Map<String, dynamic>.from(content));
   }
 
   @override
   Future<int> saveAndEnqueueBuild(String businessId, SiteContent content) async {
-    final res = await _client.rpc(
-      'enqueue_site_build',
-      params: {'p_business_id': businessId, 'p_content': content.toJson()},
+    final response = await _api.post(
+      '/site/publish',
+      body: {'business_id': businessId, 'content': content.toJson()},
     );
-    return (res as num).toInt();
+    return (response['job_id'] as num?)?.toInt() ?? 0;
   }
 }
 
 final siteContentRepositoryProvider = Provider<SiteContentRepository>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return DemoSiteContentRepository(demo.store);
-  return SupabaseSiteContentRepository(Supabase.instance.client);
+  final rust = ref.watch(rustApiClientProvider);
+  if (rust != null) return RustSiteContentRepository(rust);
+  return const UnavailableSiteContentRepository();
 });
+
+class UnavailableSiteContentRepository implements SiteContentRepository {
+  const UnavailableSiteContentRepository();
+
+  @override
+  Future<SiteContent> generate(String businessId, {bool force = false}) =>
+      throw StateError('Site content API is unavailable');
+
+  @override
+  Future<SiteContent?> load(String businessId) =>
+      throw StateError('Site content API is unavailable');
+
+  @override
+  Future<int> saveAndEnqueueBuild(String businessId, SiteContent content) =>
+      throw StateError('Site content API is unavailable');
+}

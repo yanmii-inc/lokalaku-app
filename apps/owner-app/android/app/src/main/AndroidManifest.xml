@@ -42,7 +42,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- Magic-link return (TASK-MOB-002 AC1): https app link. Host must
-                 be allow-listed in Supabase Auth and serve assetlinks.json. -->
+                 be allow-listed by the auth service and serve assetlinks.json. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

@@ -2,10 +2,10 @@
 // the insights_week RPC (migration 48), the member-gated wrapper over the
 // TASK-BACK-008 read models.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
+import '../services/rust_api_client.dart';
 
 abstract class InsightsRepository {
   Future<WeeklyInsights> load(String businessId);
@@ -45,23 +45,32 @@ class WeeklyInsights {
       unanswered == 0;
 }
 
-class SupabaseInsightsRepository implements InsightsRepository {
-  SupabaseInsightsRepository(this._client);
+class RustInsightsRepository implements InsightsRepository {
+  RustInsightsRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<WeeklyInsights> load(String businessId) async {
-    final res = await _client.rpc('insights_week', params: {'p_business_id': businessId});
-    return WeeklyInsights.fromJson(Map<String, dynamic>.from(res as Map));
+    final response = await _api.get('/businesses/$businessId/insights/weekly');
+    final value = response['insights'];
+    return WeeklyInsights.fromJson(value is Map ? Map<String, dynamic>.from(value) : response);
   }
 }
 
 final insightsRepositoryProvider = Provider<InsightsRepository>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return DemoInsightsRepository(demo.store);
-  return SupabaseInsightsRepository(Supabase.instance.client);
+  final api = ref.watch(rustApiClientProvider);
+  return api == null ? const UnavailableInsightsRepository() : RustInsightsRepository(api);
 });
+
+class UnavailableInsightsRepository implements InsightsRepository {
+  const UnavailableInsightsRepository();
+
+  @override
+  Future<WeeklyInsights> load(String businessId) => throw StateError('Insights API is unavailable');
+}
 
 /// Weekly digest provider (autoDispose family).
 final weeklyInsightsProvider = FutureProvider.autoDispose.family<WeeklyInsights, String>((

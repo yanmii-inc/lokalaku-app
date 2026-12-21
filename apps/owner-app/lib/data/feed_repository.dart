@@ -2,10 +2,10 @@
 // Production maps the `feed_posts` table shape; demo mode serves and mutates
 // the Cedar St. Optical fixtures locally.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
+import '../services/rust_api_client.dart';
 import 'feed_models.dart';
 
 abstract class FeedRepository {
@@ -14,45 +14,53 @@ abstract class FeedRepository {
   Future<FeedPost> publish(String businessId, FeedPostDraft draft);
 }
 
-class SupabaseFeedRepository implements FeedRepository {
-  SupabaseFeedRepository(this._client);
+class RustFeedRepository implements FeedRepository {
+  RustFeedRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<List<FeedPost>> posts(String businessId) async {
-    final rows = await _client
-        .from('feed_posts')
-        .select('*')
-        .eq('business_id', businessId)
-        .order('created_at', ascending: false)
-        .limit(50);
-    return [for (final r in rows) FeedPost.fromDbRow(Map<String, dynamic>.from(r as Map))];
+    final response = await _api.get('/feed', query: {'business_id': businessId});
+    final rows = response['posts'] as List<dynamic>? ?? const [];
+    return rows.map((row) => FeedPost.fromDbRow(Map<String, dynamic>.from(row as Map))).toList();
   }
 
   @override
   Future<FeedPost> publish(String businessId, FeedPostDraft draft) async {
-    final inserted = await _client
-        .from('feed_posts')
-        .insert({
-          'business_id': businessId,
-          'author_name': draft.authorName,
-          'author_handle': draft.authorHandle,
-          'body': draft.body,
-          'media_kind': draft.mediaKind.name,
-          'video_duration_seconds': draft.videoDuration.inSeconds,
-        })
-        .select()
-        .single();
-    return FeedPost.fromDbRow(Map<String, dynamic>.from(inserted as Map));
+    final response = await _api.post(
+      '/feed',
+      body: {
+        'business_id': businessId,
+        'author_name': draft.authorName,
+        'author_handle': draft.authorHandle,
+        'body': draft.body,
+        'media_kind': draft.mediaKind.name,
+        'media_url': draft.mediaAsset,
+      },
+    );
+    return FeedPost.fromDbRow(Map<String, dynamic>.from(response['post'] as Map));
   }
 }
 
 final feedRepositoryProvider = Provider<FeedRepository>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return DemoFeedRepository(demo.store);
-  return SupabaseFeedRepository(Supabase.instance.client);
+  final rust = ref.watch(rustApiClientProvider);
+  if (rust != null) return RustFeedRepository(rust);
+  return const UnavailableFeedRepository();
 });
+
+class UnavailableFeedRepository implements FeedRepository {
+  const UnavailableFeedRepository();
+
+  @override
+  Future<List<FeedPost>> posts(String businessId) => throw StateError('Feed API is unavailable');
+
+  @override
+  Future<FeedPost> publish(String businessId, FeedPostDraft draft) =>
+      throw StateError('Feed API is unavailable');
+}
 
 final feedPostsProvider = FutureProvider.autoDispose.family<List<FeedPost>, String>((
   ref,

@@ -194,7 +194,7 @@ void main() {
 
   testWidgets('demo preview follows the PRD section order', (tester) async {
     const profile = BusinessProfile(
-      name: 'Toko Kopi Contoh (Demo)',
+      name: 'Kedai Kopi Contoh (Demo)',
       category: 'Kopi & Camilan',
       description: 'Profil bisnis sintetis.',
       address: 'Jl. Contoh Raya No. 123',
@@ -204,10 +204,10 @@ void main() {
       services: [ServiceItem(name: 'Kopi Susu Contoh', price: 'Rp 18.000')],
     );
     const content = SiteContent(
-      headline: 'Toko Kopi Contoh (Demo)',
+      headline: 'Kedai Kopi Contoh (Demo)',
       about: 'Kedai kopi fiktif.',
       services: [SiteServiceItem(name: 'Kopi Susu Contoh', description: 'Rp 18.000')],
-      seoTitle: 'Toko Kopi Contoh',
+      seoTitle: 'Kedai Kopi Contoh',
       metaDescription: 'Situs demo.',
       quickAnswers: ['Buka setiap hari kerja 08.00–21.00.'],
     );

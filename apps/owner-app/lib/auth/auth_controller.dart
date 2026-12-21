@@ -1,7 +1,7 @@
 // Login state machine (TASK-MOB-002 AC5): idle → sending → linkSent →
 // authenticated (via the gateway's signed-in event, which fires when the
 // deep link completes sign-in) or error. The machine is what widget tests
-// exercise; supabase details stay behind the gateway.
+// exercise; transport details stay behind the gateway.
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,12 +36,10 @@ class AuthError extends AuthUi {
 }
 
 class AuthController extends StateNotifier<AuthUi> {
-  AuthController({
-    required AuthGateway gateway,
-    required String redirectOrigin,
-  })  : _gateway = gateway,
-        _redirectOrigin = redirectOrigin,
-        super(const AuthIdle()) {
+  AuthController({required AuthGateway gateway, required String redirectOrigin})
+    : _gateway = gateway,
+      _redirectOrigin = redirectOrigin,
+      super(const AuthIdle()) {
     _subscription = gateway.authStateChanges.listen(_onEvent);
   }
 
@@ -57,10 +55,7 @@ class AuthController extends StateNotifier<AuthUi> {
   Future<void> sendMagicLink(String email) async {
     state = const AuthSending();
     try {
-      await _gateway.sendMagicLink(
-        email,
-        redirectTo: '$_redirectOrigin/auth/callback',
-      );
+      await _gateway.sendMagicLink(email, redirectTo: '$_redirectOrigin/auth/callback');
       state = AuthLinkSent(email);
     } catch (e) {
       state = AuthError(e.toString());

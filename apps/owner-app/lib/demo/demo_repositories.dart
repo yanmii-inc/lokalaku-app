@@ -1,5 +1,5 @@
 // In-memory demo repositories and Riverpod overrides (TASK-MOB-015).
-// Guarantees zero Supabase or production network calls while in demo mode.
+// Guarantees zero production network calls while in demo mode.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -65,7 +65,6 @@ List<Override> buildDemoOverrides({required DemoSession session, required VoidCa
     callbackRepositoryProvider.overrideWithValue(DemoCallbackRepository(store)),
     photoRepositoryProvider.overrideWithValue(DemoPhotoRepository(store)),
     feedRepositoryProvider.overrideWithValue(DemoFeedRepository(store)),
-    supabaseUrlProvider.overrideWithValue('https://demo.invalid'),
     siteContentRepositoryProvider.overrideWithValue(DemoSiteContentRepository(store)),
     publishRepositoryProvider.overrideWithValue(DemoPublishRepository(store)),
     insightsRepositoryProvider.overrideWithValue(DemoInsightsRepository(store)),
@@ -548,12 +547,16 @@ class DemoPhotoRepository implements PhotoRepository {
   Future<List<Photo>> list(String businessId) async => List.unmodifiable(_store.photos);
 
   @override
-  Future<PhotoUploadTicket> beginUpload({required String businessId, String? altText}) async =>
-      PhotoUploadTicket(
-        photoId: 'demo-photo-${_store.photos.length + 1}',
-        storageKey: '$businessId/demo/original',
-        token: 'demo-token',
-      );
+  Future<PhotoUploadTicket> beginUpload({
+    required String businessId,
+    String? altText,
+    bool isLogo = false,
+  }) async => PhotoUploadTicket(
+    photoId: 'demo-photo-${_store.photos.length + 1}',
+    storageKey: '$businessId/demo/original',
+    token: 'demo-token',
+    isLogo: isLogo,
+  );
 
   @override
   Future<void> putOriginal(PhotoUploadTicket ticket, Uint8List bytes) async {}

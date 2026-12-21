@@ -5,6 +5,7 @@
 //
 // TASK-MOB-049: Counterline tonal cards, hairline rings, typography tokens
 // and pill add actions. Behaviour, keys and photo states are unchanged.
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -18,9 +19,10 @@ import '../l10n/app_localizations.dart';
 enum _SlotState { compressing, uploading, failed }
 
 class _UploadSlot {
-  _UploadSlot(this.id, this.bytes);
+  _UploadSlot(this.id, this.path, this.bytes);
 
   final int id;
+  final String path;
   Uint8List bytes;
   PhotoUploadTicket? ticket;
   _SlotState state = _SlotState.compressing;
@@ -39,20 +41,49 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
   final List<_UploadSlot> _slots = [];
   int _nextSlotId = 1;
   List<Photo> _photos = const [];
+  Timer? _pollTimer;
 
   static const _maxPhotos = 12;
 
   PhotoRepository get _repo => ref.read(photoRepositoryProvider);
 
   @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncPollTimer() {
+    final hasPending = _photos.any((photo) => !photo.isProcessed);
+    if (hasPending && _pollTimer == null) {
+      // The worker processes uploaded originals asynchronously; refresh until
+      // every pending row has its public variants.
+      _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+        if (!mounted) return;
+        ref.invalidate(photosProvider(widget.businessId));
+      });
+    } else if (!hasPending && _pollTimer != null) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final async = ref.watch(photosProvider(widget.businessId));
     // Keep a local copy for optimistic reorder while the provider refreshes.
+    // Logo rows are managed from the brand card, never from the gallery.
     ref.listen(photosProvider(widget.businessId), (_, next) {
-      next.whenData((photos) => _photos = photos);
+      next.whenData((photos) {
+        _photos = photos.where((photo) => !photo.isLogo).toList();
+      });
     });
-    _photos = async.valueOrNull ?? _photos;
+    final loaded = async.valueOrNull;
+    if (loaded != null) {
+      _photos = loaded.where((photo) => !photo.isLogo).toList();
+    }
+    _syncPollTimer();
 
     final atCap = _photos.length >= _maxPhotos;
     final colors = context.counterlineColors;
@@ -175,7 +206,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
 
   Widget _tile(int i, AppLocalizations l10n) {
     final photo = _photos[i];
-    final url = photo.publicUrl(ref.read(supabaseUrlProvider));
+    final url = photo.publicUrl(ref.read(assetBaseUrlProvider));
     final colors = context.counterlineColors;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
@@ -322,7 +353,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
     final path = await (fromCamera ? picker.pickFromCamera() : picker.pickFromGallery());
     if (path == null || !mounted) return;
 
-    final slot = _UploadSlot(_nextSlotId++, Uint8List(0));
+    final slot = _UploadSlot(_nextSlotId++, path, Uint8List(0));
     setState(() => _slots.add(slot));
     await _compressAndUpload(slot, path);
   }
@@ -331,7 +362,8 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
     setState(() => slot.state = _SlotState.compressing);
     try {
       slot.bytes = await ref.read(photoCompressorProvider).compress(path);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Photo compress failed: $error');
       if (!mounted) return;
       setState(() => slot.state = _SlotState.failed);
       return;
@@ -340,6 +372,10 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
   }
 
   Future<void> _beginAndPut(_UploadSlot slot) async {
+    if (slot.bytes.isEmpty) {
+      setState(() => slot.state = _SlotState.failed);
+      return;
+    }
     setState(() => slot.state = _SlotState.uploading);
     try {
       slot.ticket = await _repo.beginUpload(businessId: widget.businessId);
@@ -351,7 +387,8 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.photosCap)));
       return;
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Photo upload failed: $error');
       if (!mounted) return;
       setState(() => slot.state = _SlotState.failed);
       return;
@@ -371,6 +408,12 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
         // Row cleanup is best-effort; the cap pre-check tolerates it.
       }
       slot.ticket = null;
+    }
+    if (slot.bytes.isEmpty) {
+      // Compression failed before any row existed; retry from the picked
+      // source instead of uploading zero bytes to a fresh ticket.
+      await _compressAndUpload(slot, slot.path);
+      return;
     }
     await _beginAndPut(slot);
   }
