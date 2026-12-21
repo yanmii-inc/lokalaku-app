@@ -22,7 +22,6 @@ function makeDemoCfg(): WidgetConfig {
     business_name: demoBusiness.name,
     api_base: demoBusiness.widget!.api_base,
     ws_url: demoBusiness.widget!.ws_url,
-    anon_key: demoBusiness.widget!.anon_key,
     availability: { on_duty: true, away_message: null },
     status_line: { expected_reply_minutes: 5, source: 'owner_default' },
     chat: { bubble_delay_ms: 0, lead_capture_after_minutes: 3 },

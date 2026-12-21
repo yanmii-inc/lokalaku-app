@@ -143,6 +143,7 @@ Future<ShopHarness> pumpShop(
   FakeGateway? gateway,
   FakePhotoRepository? photoRepository,
   FakeInviteSharer? sharer,
+  String assetsBaseUrl = 'https://assets.test',
   bool openShop = true,
 }) async {
   tester.view.physicalSize = size;
@@ -173,6 +174,7 @@ Future<ShopHarness> pumpShop(
       profileRepositoryProvider.overrideWithValue(profile),
       accountRepositoryProvider.overrideWithValue(account),
       photoRepositoryProvider.overrideWithValue(photos),
+      assetBaseUrlProvider.overrideWithValue(assetsBaseUrl),
       inviteSharerProvider.overrideWithValue(sharerF),
       currentUserIdProvider.overrideWithValue(currentUserId),
       onDutyServiceMonitorProvider.overrideWithValue(FakeOnDutyServiceMonitor()),

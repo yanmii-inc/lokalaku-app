@@ -19,7 +19,7 @@ String shopHandle(String name) {
 
 String shopDomain(String businessName) {
   final slug = businessName.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
-  return '${slug.isEmpty ? 'your-shop' : slug}.counterline.app';
+  return '${slug.isEmpty ? 'mitra' : slug}.counterline.app';
 }
 
 String shopFormatCoordinates(double? lat, double? lng, AppLocalizations l10n) {

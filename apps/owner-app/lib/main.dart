@@ -21,9 +21,9 @@ Future<void> main() async {
   try {
     config = await container.read(configProvider.future);
   } catch (_) {
-    // No config: boot screen shows retry; Supabase stays uninitialized.
+    // No config: boot screen shows retry; the owned API stays unavailable.
   }
-  await ensureSupabaseInitialized(config);
+  await ensureApiReady(config);
   // Restore the persisted locale before the first frame (MOB-002 AC4).
   await container.read(localeProvider.future).catchError((_) => null);
   // TASK-MOB-011: capture invite deep links at the container level so the
@@ -61,9 +61,9 @@ class LokalakuApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.light,
-      // Without config (first run offline) Supabase is uninitialized and
-      // only the boot/retry screen can render, unless demo mode is active.
-      home: (supabaseReady || demoSession != null)
+      // Without config (first run offline) only the boot/retry screen can
+      // render, unless demo mode is active.
+      home: (apiReady || demoSession != null)
           ? AppRoot(key: ValueKey('root-${demoSession?.generation ?? 0}'))
           : const _BootScreen(),
     );

@@ -2,10 +2,10 @@
 // existing `calls` table joined with visitors (RLS already scopes members to
 // their business); demo mode serves deterministic Cedar St. Optical fixtures.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
+import '../services/rust_api_client.dart';
 import 'call_log_models.dart';
 
 abstract class CallLogRepository {
@@ -13,28 +13,33 @@ abstract class CallLogRepository {
   Future<List<CallLogEntry>> calls(String businessId);
 }
 
-class SupabaseCallLogRepository implements CallLogRepository {
-  SupabaseCallLogRepository(this._client);
+class RustCallLogRepository implements CallLogRepository {
+  RustCallLogRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<List<CallLogEntry>> calls(String businessId) async {
-    final rows = await _client
-        .from('calls')
-        .select('*, visitor:visitors(id, name, contact)')
-        .eq('business_id', businessId)
-        .order('requested_at', ascending: false)
-        .limit(100);
-    return [for (final r in rows) CallLogEntry.fromDbRow(Map<String, dynamic>.from(r as Map))];
+    final response = await _api.get('/businesses/$businessId/calls');
+    final rows = response['calls'] as List<dynamic>? ?? const [];
+    return [for (final row in rows) CallLogEntry.fromDbRow(Map<String, dynamic>.from(row as Map))];
   }
 }
 
 final callLogRepositoryProvider = Provider<CallLogRepository>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return DemoCallLogRepository(demo.store);
-  return SupabaseCallLogRepository(Supabase.instance.client);
+  final api = ref.watch(rustApiClientProvider);
+  return api == null ? const UnavailableCallLogRepository() : RustCallLogRepository(api);
 });
+
+class UnavailableCallLogRepository implements CallLogRepository {
+  const UnavailableCallLogRepository();
+
+  @override
+  Future<List<CallLogEntry>> calls(String businessId) =>
+      throw StateError('Call log API is unavailable');
+}
 
 final callLogProvider = FutureProvider.autoDispose.family<List<CallLogEntry>, String>((
   ref,

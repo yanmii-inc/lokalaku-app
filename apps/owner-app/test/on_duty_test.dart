@@ -13,7 +13,7 @@ import 'package:lokalaku/data/team_repository.dart';
 import 'package:lokalaku/l10n/app_localizations.dart';
 import 'package:lokalaku/screens/home_screen.dart';
 import 'package:lokalaku/services/on_duty_service_monitor.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:lokalaku/services/rust_api_client.dart';
 
 import 'fakes.dart';
 
@@ -22,20 +22,20 @@ Future<void> pumpToggle(
   required FakeTeamRepository team,
   FakeOnDutyServiceMonitor? monitor,
 }) async {
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      teamRepositoryProvider.overrideWithValue(team),
-      onDutyServiceMonitorProvider.overrideWithValue(
-        monitor ?? FakeOnDutyServiceMonitor(),
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        teamRepositoryProvider.overrideWithValue(team),
+        onDutyServiceMonitorProvider.overrideWithValue(monitor ?? FakeOnDutyServiceMonitor()),
+      ],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: OnDutyToggle(businessId: 'biz-1')),
       ),
-    ],
-    child: const MaterialApp(
-      locale: Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: OnDutyToggle(businessId: 'biz-1')),
     ),
-  ));
+  );
   await tester.pumpAndSettle();
 }
 
@@ -43,53 +43,41 @@ void main() {
   _repoContract();
 
   group('OnDutyToggle widget (TASK-MOB-012 AC3)', () {
-    testWidgets('renders the switch with the localized label',
-        (tester) async {
+    testWidgets('renders the switch with the localized label', (tester) async {
       final monitor = FakeOnDutyServiceMonitor();
-      await pumpToggle(
-        tester,
-        team: FakeTeamRepository(onDuty: false),
-        monitor: monitor,
-      );
+      await pumpToggle(tester, team: FakeTeamRepository(onDuty: false), monitor: monitor);
 
       expect(find.byKey(const Key('home-on-duty')), findsOneWidget);
       expect(find.text("I'm ready to take calls"), findsOneWidget);
-      final sw = tester.widget<SwitchListTile>(
-        find.byKey(const Key('home-on-duty')),
-      );
+      final sw = tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty')));
       expect(sw.value, isFalse);
       // Off duty: the notification monitor stays quiet.
       expect(monitor.starts, isEmpty);
     });
 
     testWidgets('renders nothing on provider error', (tester) async {
-      // No teamRepositoryProvider override → Supabase.instance throws →
+      // No teamRepositoryProvider override → the API is unavailable →
       // the provider errors → the toggle must vanish from the home hub.
-      await tester.pumpWidget(const ProviderScope(
-        child: MaterialApp(
-          locale: Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: OnDutyToggle(businessId: 'biz-1')),
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            locale: Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: OnDutyToggle(businessId: 'biz-1')),
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('home-on-duty')), findsNothing);
       expect(find.text("I'm ready to take calls"), findsNothing);
     });
 
-    testWidgets('already on duty: notification starts with the app',
-        (tester) async {
+    testWidgets('already on duty: notification starts with the app', (tester) async {
       final monitor = FakeOnDutyServiceMonitor();
-      await pumpToggle(
-        tester,
-        team: FakeTeamRepository(onDuty: true),
-        monitor: monitor,
-      );
+      await pumpToggle(tester, team: FakeTeamRepository(onDuty: true), monitor: monitor);
 
-      final sw = tester.widget<SwitchListTile>(
-        find.byKey(const Key('home-on-duty')),
-      );
+      final sw = tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty')));
       expect(sw.value, isTrue);
       // The persistent notification exists without a fresh tap.
       expect(monitor.starts, hasLength(1));
@@ -106,9 +94,7 @@ void main() {
       await tester.tap(find.byKey(const Key('home-on-duty')));
       // No settle: only the optimistic rebuild.
       await tester.pump();
-      final sw = tester.widget<SwitchListTile>(
-        find.byKey(const Key('home-on-duty')),
-      );
+      final sw = tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty')));
       expect(sw.value, isTrue); // optimistic, server has not answered
       expect(monitor.starts, isEmpty);
       expect(team.onDutyWrites, isEmpty);
@@ -121,14 +107,10 @@ void main() {
       expect(monitor.starts, hasLength(1));
       expect(monitor.stops, 0);
       // Still on after the authoritative refetch.
-      expect(
-        tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value,
-        isTrue,
-      );
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value, isTrue);
     });
 
-    testWidgets('failure: switch rolls back and a snack says so',
-        (tester) async {
+    testWidgets('failure: switch rolls back and a snack says so', (tester) async {
       final monitor = FakeOnDutyServiceMonitor();
       final team = FakeTeamRepository(onDuty: false)..onDutyError = true;
       final gate = Completer<void>();
@@ -138,23 +120,16 @@ void main() {
       await tester.tap(find.byKey(const Key('home-on-duty')));
       await tester.pump();
       // Optimistically on while the write is in flight.
-      expect(
-        tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value,
-        isTrue,
-      );
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value, isTrue);
 
       gate.complete();
       await tester.pumpAndSettle();
 
       // Rolled back to the server state.
-      expect(
-        tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value,
-        isFalse,
-      );
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value, isFalse);
       expect(team.onDutyWrites, isEmpty);
       expect(monitor.starts, isEmpty);
-      expect(find.text("Couldn't update your on-duty status. Try again."),
-          findsOneWidget);
+      expect(find.text("Couldn't update your on-duty status. Try again."), findsOneWidget);
     });
 
     testWidgets('toggling off stops the notification', (tester) async {
@@ -169,17 +144,14 @@ void main() {
       // The initial-load start plus the write path's stop.
       expect(monitor.starts, hasLength(1));
       expect(monitor.stops, 1);
-      expect(
-        tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value,
-        isFalse,
-      );
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('home-on-duty'))).value, isFalse);
     });
   });
 }
 
 // ===== Repository contract (fake HTTP client) =====
 
-/// Records every request; serves business_members GETs with [memberRows].
+/// Records every request and serves the owned team endpoint.
 class _FakeHttp extends http.BaseClient {
   List<Map<String, dynamic>> memberRows = [];
   final List<http.BaseRequest> requests = [];
@@ -189,9 +161,8 @@ class _FakeHttp extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     requests.add(request);
     if (request is http.Request) bodies.add(request.body);
-    if (request.method == 'GET' &&
-        request.url.path.endsWith('/business_members')) {
-      return _json(request, 200, jsonEncode(memberRows));
+    if (request.method == 'GET' && request.url.path.endsWith('/team/me')) {
+      return _json(request, 200, jsonEncode({'on_duty': false}));
     }
     // Updates answer 204 No Content.
     return http.StreamedResponse(
@@ -202,11 +173,7 @@ class _FakeHttp extends http.BaseClient {
     );
   }
 
-  Future<http.StreamedResponse> _json(
-    http.BaseRequest request,
-    int status,
-    String body,
-  ) async {
+  Future<http.StreamedResponse> _json(http.BaseRequest request, int status, String body) async {
     return http.StreamedResponse(
       Stream<List<int>>.value(utf8.encode(body)),
       status,
@@ -218,21 +185,16 @@ class _FakeHttp extends http.BaseClient {
 
 void _repoContract() {
   final http = _FakeHttp();
-  final client = SupabaseClient('https://example.supabase.co', 'anon',
-      httpClient: http);
+  final client = RustApiClient(baseUrl: 'https://api.test', client: http);
 
-  test('myOnDuty without a session reads nothing and returns false',
-      () async {
-    final on = await SupabaseTeamRepository(client).myOnDuty('biz-1');
+  test('myOnDuty reads the owned team endpoint', () async {
+    final on = await RustTeamRepository(client).myOnDuty('biz-1');
     expect(on, isFalse);
-    expect(http.requests, isEmpty); // stayed local, no HTTP
+    expect(http.requests.single.url.path, '/businesses/biz-1/team/me');
   });
 
-  test('setOnDuty without a session refuses to write', () async {
-    expect(
-      () => SupabaseTeamRepository(client).setOnDuty('biz-1', true),
-      throwsStateError,
-    );
-    expect(http.requests, isEmpty); // stayed local, no HTTP
+  test('setOnDuty sends only the on_duty field', () async {
+    await RustTeamRepository(client).setOnDuty('biz-1', true);
+    expect(jsonDecode(http.bodies.last), {'on_duty': true});
   });
 }

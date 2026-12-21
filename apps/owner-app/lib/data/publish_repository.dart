@@ -3,10 +3,10 @@
 // unpublish go through the owner-only security-definer RPCs from migration
 // 47 (enqueue_site_build lives in the TASK-MOB-005 repository).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
+import '../services/rust_api_client.dart';
 
 abstract class PublishRepository {
   /// The business's site row, or null when nothing was built yet.
@@ -37,35 +37,46 @@ class SiteState {
   bool get isPublished => publishedAt != null;
 }
 
-class SupabasePublishRepository implements PublishRepository {
-  SupabasePublishRepository(this._client);
+class RustPublishRepository implements PublishRepository {
+  RustPublishRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<SiteState?> load(String businessId) async {
-    final rows = await _client
-        .from('sites')
-        .select('version,build_status,published_at,url')
-        .eq('business_id', businessId)
-        .limit(1);
-    if (rows.isEmpty) return null;
-    return SiteState.fromRow(Map<String, dynamic>.from(rows.first as Map));
+    final response = await _api.get('/site', query: {'business_id': businessId});
+    if (response.isEmpty) return null;
+    return SiteState.fromRow(response);
   }
 
   @override
-  Future<void> publish(String businessId) =>
-      _client.rpc('set_site_published', params: {'p_business_id': businessId, 'p_published': true});
+  Future<void> publish(String businessId) async {
+    await _api.post('/site/publish', body: {'business_id': businessId});
+  }
 
   @override
-  Future<void> unpublish(String businessId) => _client.rpc(
-    'set_site_published',
-    params: {'p_business_id': businessId, 'p_published': false},
-  );
+  Future<void> unpublish(String businessId) async {
+    await _api.post('/site/unpublish', body: {'business_id': businessId});
+  }
 }
 
 final publishRepositoryProvider = Provider<PublishRepository>((ref) {
   final demo = ref.watch(demoSessionProvider);
   if (demo != null) return DemoPublishRepository(demo.store);
-  return SupabasePublishRepository(Supabase.instance.client);
+  final rust = ref.watch(rustApiClientProvider);
+  if (rust != null) return RustPublishRepository(rust);
+  return const UnavailablePublishRepository();
 });
+
+class UnavailablePublishRepository implements PublishRepository {
+  const UnavailablePublishRepository();
+
+  @override
+  Future<SiteState?> load(String businessId) => throw StateError('Publish API is unavailable');
+
+  @override
+  Future<void> publish(String businessId) => throw StateError('Publish API is unavailable');
+
+  @override
+  Future<void> unpublish(String businessId) => throw StateError('Publish API is unavailable');
+}

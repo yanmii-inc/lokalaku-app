@@ -72,7 +72,7 @@ void main() {
 
     expect(find.byKey(const Key('invite-join-signin')), findsOneWidget);
     expect(
-      find.text('Kamu diundang bergabung ke tim usaha. Masuk dulu untuk melanjutkan.'),
+      find.text('Kamu diundang bergabung ke tim mitra. Masuk dulu untuk melanjutkan.'),
       findsOneWidget,
     );
 

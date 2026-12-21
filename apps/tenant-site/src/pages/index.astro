@@ -3,8 +3,10 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import { icons } from '../lib/icons.ts';
-import type { BusinessData } from '../data/business.ts';
+import type { BusinessData, FeedUpdate } from '../data/business.ts';
+import { resolveBusinessLogo } from '../data/business.ts';
 import { getBusinessData } from '../data/demo.ts';
+import { computeOpenStatus } from '../lib/open-status.ts';
 
 interface Props {
   business?: BusinessData;
@@ -17,34 +19,21 @@ const chatIcons = {
   mic: icons.mic,
 };
 
-const logoUrl = '/images/logo.jpg';
-const mapSnapshotUrl = '/images/map-snapshot.jpg';
-const galleryImages = [
-  {
-    src: '/images/gallery-1.jpg',
-    alt: 'Freshly baked cardamom buns and country sourdough',
-    caption: 'Freshly baked cardamom buns and country sourdough straight from the morning oven at 08:30.',
-    ariaLabel: 'Inspect gallery photo: cardamom buns and sourdough',
-  },
-  {
-    src: '/images/gallery-2.jpg',
-    alt: 'Sunlit courtyard seating corner',
-    caption: 'Our quiet sunlit courtyard seating with timber tables and manual brew setup.',
-    ariaLabel: 'Inspect gallery photo: sunlit courtyard seating',
-  },
-  {
-    src: '/images/gallery-3.jpg',
-    alt: 'Iced matcha and pour-over coffee',
-    caption: 'Afternoon iced matcha latte and single-origin V60 pour-over on travertine stone.',
-    ariaLabel: 'Inspect gallery photo: iced matcha and pour-over',
-  },
-  {
-    src: '/images/gallery-4.jpg',
-    alt: 'Friendly barista behind timber counter',
-    caption: 'Our friendly counter team preparing your daily brew and baked goods.',
-    ariaLabel: 'Inspect gallery photo: counter barista',
-  },
-];
+const fallbackImage = { src: '/images/hero.jpg', alt: `${business.name} storefront`, caption: business.description, width: 1200, height: 800 };
+const hero = business.photos.find((photo) => photo.is_hero) ?? business.photos[0] ?? fallbackImage;
+const logo = resolveBusinessLogo(business);
+const mapSnapshotUrl = hero.src;
+const sourcePhotos = business.photos.length ? business.photos : [fallbackImage];
+const galleryImages = Array.from({ length: 4 }, (_, index) => {
+  const photo = sourcePhotos[index % sourcePhotos.length];
+  return { ...photo, caption: business.description, ariaLabel: `Inspect ${business.name} gallery photo ${index + 1}` };
+});
+const updates: FeedUpdate[] = business.updates ?? [];
+const openStatus = computeOpenStatus(business.hours, business.timezone, business.holiday_note);
+const firstHour = business.hours[0];
+const hoursLabel = firstHour ? `${firstHour.open} – ${firstHour.close} ${business.timezone}` : 'Hours vary';
+const phone = business.contact.tel_number ?? '';
+const email = business.contact.whatsapp_number ?? '';
 ---
 
 <Base business={business}>
@@ -61,16 +50,16 @@ const galleryImages = [
       <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
         <div class="flex items-center gap-gutter-sm">
           <img
-            src={logoUrl}
+            src={logo.src}
             alt=""
             class="w-8 h-8 rounded-full object-cover border border-light-outline-variant"
           />
           <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">
-            The Cave Coffee and Bakery
+            {business.name}
           </span>
           <span class="hidden sm:inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
             <span class="w-2 h-2 rounded-full bg-online-dot" aria-hidden="true"></span>
-            <span data-design-text-token="label-sm">Open now</span>
+            <span data-design-text-token="label-sm">{openStatus.open ? 'Open now' : 'Closed'}</span>
           </span>
         </div>
 
@@ -142,10 +131,10 @@ const galleryImages = [
           <div id="hero-media-layer" class="absolute inset-0 will-change-transform">
             <img
               id="hero-photo"
-              src="/images/hero-storefront.jpg"
-              alt="The Cave Coffee and Bakery sunlit storefront with timber framing and greenery"
-              width="1344"
-              height="756"
+              src={hero.src}
+              alt={hero.alt}
+              width={hero.width ?? 1200}
+              height={hero.height ?? 800}
               loading="eager"
               fetchpriority="high"
               class="w-full h-[125%] -top-[12%] relative object-cover"
@@ -162,7 +151,7 @@ const galleryImages = [
               class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/60 font-label text-label-md shadow-sm shrink-0 whitespace-nowrap"
             >
               <Icon name="storefront" class="text-[16px] text-light-primary" />
-              <span data-design-text-token="label-md">Local Business</span>
+              <span data-design-text-token="label-md">{business.category || 'Local Business'}</span>
             </span>
           </div>
 
@@ -173,10 +162,10 @@ const galleryImages = [
           >
             <div class="max-w-6xl mx-auto px-page-margin pl-32 sm:pl-44 md:pl-48">
               <p class="font-label text-label-md text-light-on-primary mb-1" data-design-text-token="label-md">
-                Jl. Slamet Riyadi No. 214, Surakarta
+                {business.address}
               </p>
               <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-primary text-balance" data-design-text-token="display-lg">
-                The Cave Coffee and Bakery
+                {business.name}
               </h1>
             </div>
           </div>
@@ -191,7 +180,7 @@ const galleryImages = [
               data-component-variant="image"
               class="-mt-16 sm:-mt-20 w-24 h-24 md:w-32 md:h-32 rounded-full overflow-hidden border-4 border-light-surface bg-light-surface-container-lowest shadow-lg shrink-0"
             >
-              <img src={logoUrl} alt="The Cave Coffee and Bakery logo" class="w-full h-full object-cover" />
+              <img src={logo.src} alt={logo.alt} class="w-full h-full object-cover" />
             </div>
 
             <div class="pt-1">
@@ -202,11 +191,11 @@ const galleryImages = [
                 </span>
                 <span class="text-light-outline-variant" aria-hidden="true">•</span>
                 <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                  Open today 07:00 – 20:00 WIB
+                  {hoursLabel}
                 </span>
               </div>
               <p class="font-body text-body-lg text-light-on-surface-variant mt-2 max-w-xl text-pretty" data-design-text-token="body-lg">
-                Small-batch sourdough, cardamom buns, and manual brew coffee in a quiet courtyard. Open for dine-in, takeaway, and neighborhood pre-orders.
+                {business.description}
               </p>
             </div>
           </div>
@@ -258,7 +247,7 @@ const galleryImages = [
                     Address
                   </dt>
                   <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                    Jl. Slamet Riyadi No. 214, Laweyan, Surakarta 57141
+                    {business.address}
                   </dd>
                 </div>
 
@@ -268,7 +257,7 @@ const galleryImages = [
                     Phone &amp; WhatsApp
                   </dt>
                   <dd class="sm:col-span-8 font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                    +62 812-2345-6789
+                    {phone || '—'}
                   </dd>
                 </div>
 
@@ -278,7 +267,7 @@ const galleryImages = [
                     Email
                   </dt>
                   <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                    halo@thecavecoffee.id
+                    {email || '—'}
                   </dd>
                 </div>
 
@@ -288,21 +277,15 @@ const galleryImages = [
                     Service Hours
                   </dt>
                   <dd class="sm:col-span-8 flex flex-col gap-1.5">
-                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
-                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Mon – Thu</span>
-                      <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07:00 – 20:00 WIB</span>
-                    </div>
-                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
-                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Fri – Sat</span>
-                      <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">07:00 – 22:00 WIB</span>
-                    </div>
-                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
-                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sunday</span>
-                      <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">08:00 – 18:00 WIB</span>
-                    </div>
+                    {business.hours.map((hour) => (
+                      <div class="flex items-center justify-between max-w-xs gap-gutter-md">
+                        <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Day {hour.day}</span>
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">{hour.open} – {hour.close}</span>
+                      </div>
+                    ))}
                     <div class="flex items-center justify-between max-w-xs gap-gutter-md">
                       <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Public Holidays</span>
-                      <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Closed</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">{business.holiday_note || '—'}</span>
                     </div>
                   </dd>
                 </div>
@@ -343,7 +326,7 @@ const galleryImages = [
             <div class="relative flex-1 min-h-[360px] rounded-b-lg lg:rounded-bl-none lg:rounded-r-lg bg-light-surface-container border border-light-outline-variant/40 overflow-hidden group">
               <img
                 src={mapSnapshotUrl}
-                alt="Neighborhood map showing The Cave Coffee and Bakery on Jalan Slamet Riyadi"
+                alt={`Neighborhood map showing ${business.name} at ${business.address}`}
                 loading="lazy"
                 class="w-full h-full object-cover"
               />
@@ -364,7 +347,7 @@ const galleryImages = [
               <!-- Minimal Floating Direction Trigger in Bottom-Right Corner -->
               <button
                 type="button"
-                onclick="showToast('Opening directions to Jl. Slamet Riyadi No. 214')"
+                    onclick={`showToast('Opening directions to ${business.address.replace(/'/g, "\\'")}')`}
                 class="absolute bottom-4 right-4 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/70 shadow-md hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors duration-state-change"
               >
                 <span class="font-label text-label-md" data-design-text-token="label-md">Open in Maps</span>
@@ -523,13 +506,85 @@ const galleryImages = [
             </div>
 
             <div class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
-              <!-- Thread Post 1 -->
+              {updates.length > 0 && updates.map((update, index) => {
+                const commentId = `comment-live-${index + 1}`;
+                const commentListId = `list-${commentId}`;
+                const commentCountId = `count-${commentId}`;
+                return (
+                  <article class="py-gutter-md flex flex-col gap-gutter-sm">
+                    <div class="flex items-start gap-gutter-sm">
+                      <img
+                        src={logo.src}
+                        alt={logo.alt}
+                        class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0"
+                      />
+                      <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
+                        <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
+                          {update.body}
+                        </p>
+                        <time datetime={update.created_at} class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">
+                          {new Date(update.created_at).toLocaleDateString('id-ID')}
+                        </time>
+                      </div>
+                    </div>
+                    {update.media_url && (
+                      <img src={update.media_url} alt="" loading="lazy" class="ml-11 max-h-64 rounded-md object-cover" />
+                    )}
+                    <footer class="flex items-center gap-gutter-lg pl-11">
+                      <button
+                        type="button"
+                        onclick={`toggleCommentBox('${commentId}', this)`}
+                        aria-expanded="false"
+                        aria-controls={commentId}
+                        class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                      >
+                        <Icon name="chat_bubble_outline" class="text-[17px]" />
+                        <span class="sr-only">Comments on update {index + 1}:</span>
+                        <span id={commentCountId} data-design-text-token="label-md">0</span>
+                      </button>
+                      <button
+                        type="button"
+                        onclick={`dmAboutUpdate(${JSON.stringify(update.body)})`}
+                        class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
+                      >
+                        <Icon name="send" class="text-[17px]" />
+                        <span data-design-text-token="label-md">DM</span>
+                      </button>
+                      <button
+                        type="button"
+                        onclick="showToast('Update link copied')"
+                        class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
+                      >
+                        <Icon name="share" class="text-[17px]" />
+                        <span data-design-text-token="label-md">Share</span>
+                      </button>
+                    </footer>
+                    <div id={commentId} class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
+                      <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id={commentListId}></div>
+                      <form onsubmit={`submitComment(event, '${commentListId}', '${commentCountId}')`} class="flex items-center gap-gutter-sm">
+                        <input
+                          type="text"
+                          placeholder="Write a comment..."
+                          aria-label={`Write a comment for update ${index + 1}`}
+                          required
+                          class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                        />
+                        <button type="submit" class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container" data-design-text-token="label-sm">
+                          Post
+                        </button>
+                      </form>
+                    </div>
+                  </article>
+                );
+              })}
+              {updates.length === 0 && (<>
+              {/* Thread Post 1 */}
               <article class="py-gutter-md flex flex-col gap-gutter-sm">
                 <div class="flex items-start gap-gutter-sm">
                   <div class="flex flex-col items-center shrink-0">
                     <img
-                      src={logoUrl}
-                      alt="The Cave Coffee and Bakery avatar"
+                      src={logo.src}
+                      alt={logo.alt}
                       class="w-9 h-9 rounded-full object-cover border border-light-outline-variant"
                     />
                     <div class="w-px h-6 bg-light-outline-variant/60 mt-1.5"></div>
@@ -538,7 +593,7 @@ const galleryImages = [
                     <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
                       Sore ini batch kedua roti sourdough &amp; cardamom bun baru keluar oven. Masih hangat, bisa langsung mampir atau titip pesan lewat chat ya kak.
                     </p>
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">25m</span>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">{'25m'}</span>
                   </div>
                 </div>
 
@@ -572,7 +627,7 @@ const galleryImages = [
                   </button>
                 </footer>
 
-                <!-- Inline Comment Drawer -->
+                {/* Inline Comment Drawer */}
                 <div id="comment-1" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
                   <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-1">
                     <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
@@ -601,13 +656,13 @@ const galleryImages = [
                 </div>
               </article>
 
-              <!-- Thread Post 2 -->
+              {/* Thread Post 2 */}
               <article class="py-gutter-md flex flex-col gap-gutter-sm">
                 <div class="flex items-start gap-gutter-sm">
                   <div class="flex flex-col items-center shrink-0">
                     <img
-                      src={logoUrl}
-                      alt="The Cave Coffee and Bakery avatar"
+                      src={logo.src}
+                      alt={logo.alt}
                       class="w-9 h-9 rounded-full object-cover border border-light-outline-variant"
                     />
                     <div class="w-px h-6 bg-light-outline-variant/60 mt-1.5"></div>
@@ -616,7 +671,7 @@ const galleryImages = [
                     <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
                       Parkir motor &amp; sepeda di halaman samping sudah teduh dan gratis. Wi-Fi courtyard juga baru saja di-upgrade buat yang mau kerja santai.
                     </p>
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">3h</span>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">{'3h'}</span>
                   </div>
                 </div>
 
@@ -650,7 +705,7 @@ const galleryImages = [
                   </button>
                 </footer>
 
-                <!-- Inline Comment Drawer -->
+                {/* Inline Comment Drawer */}
                 <div id="comment-2" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
                   <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-2">
                     <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
@@ -676,19 +731,19 @@ const galleryImages = [
                 </div>
               </article>
 
-              <!-- Thread Post 3 -->
+              {/* Thread Post 3 */}
               <article class="py-gutter-md flex flex-col gap-gutter-sm">
                 <div class="flex items-start gap-gutter-sm">
                   <img
-                    src={logoUrl}
-                    alt="The Cave Coffee and Bakery avatar"
+                    src={logo.src}
+                    alt={logo.alt}
                     class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0"
                   />
                   <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
                     <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
                       Bawa tumbler sendiri dapat potongan Rp 3.000 untuk semua menu manual brew &amp; es kopi susu. Pre-order loyang sourdough akhir pekan juga sudah dibuka.
                     </p>
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">1d</span>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">{'1d'}</span>
                   </div>
                 </div>
 
@@ -722,7 +777,7 @@ const galleryImages = [
                   </button>
                 </footer>
 
-                <!-- Inline Comment Drawer -->
+                {/* Inline Comment Drawer */}
                 <div id="comment-3" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
                   <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-3">
                     <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
@@ -747,6 +802,7 @@ const galleryImages = [
                   </form>
                 </div>
               </article>
+              </>)}
             </div>
           </div>
         </div>
@@ -757,10 +813,10 @@ const galleryImages = [
     <footer class="border-t border-light-outline-variant/50 bg-light-surface-container-low">
       <div class="max-w-6xl mx-auto px-page-margin py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
         <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-          The Cave Coffee and Bakery — Local Tenant Directory Page
+          {business.name} — Local Tenant Directory Page
         </p>
         <div class="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-          <span>Jl. Slamet Riyadi No. 214, Laweyan, Surakarta</span>
+          <span>{business.address}</span>
           <a href="/report" rel="nofollow" class="hover:text-light-primary underline-offset-4 hover:underline">
             Laporkan halaman ini
           </a>
@@ -778,7 +834,7 @@ const galleryImages = [
       aria-controls="chat-drawer"
       aria-haspopup="dialog"
       class="popup-btn group flex items-center rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-xl hover:border-light-primary"
-      aria-label="Open chat with The Cave Coffee and Bakery"
+      aria-label={`Open chat with ${business.name}`}
     >
       <div id="floating-chat-copy" class="popup-copy text-left">
         <p class="font-title text-title-lg text-light-on-surface whitespace-nowrap" data-design-text-token="title-lg">Mari kak, cari apa?</p>
@@ -798,7 +854,7 @@ const galleryImages = [
     id="chat-drawer"
     role="dialog"
     aria-modal="true"
-    aria-label="Live chat with The Cave Coffee and Bakery"
+    aria-label={`Live chat with ${business.name}`}
     class="fixed top-3 bottom-3 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[420px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl flex flex-col overflow-hidden hidden"
   >
     <!-- Chat Header: Online Status + Voice Call + Close -->
@@ -806,8 +862,8 @@ const galleryImages = [
       <div class="flex items-center gap-gutter-sm min-w-0">
         <div class="relative shrink-0">
           <img
-            src={logoUrl}
-            alt="The Cave Coffee and Bakery"
+            src={logo.src}
+            alt={logo.alt}
             class="w-10 h-10 rounded-full object-cover border border-light-outline-variant"
           />
           <span
@@ -817,10 +873,10 @@ const galleryImages = [
         </div>
         <div class="min-w-0">
           <h3 class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">
-            The Cave Coffee and Bakery
+            {business.name}
           </h3>
           <p class="font-body text-body-sm text-light-primary flex items-center gap-1" data-design-text-token="body-sm">
-            Online • Replies in 2m
+            Online • Replies in {business.expected_reply_minutes ?? 'a few'}m
           </p>
         </div>
       </div>
@@ -887,7 +943,7 @@ const galleryImages = [
       <div class="max-w-[82%] self-start flex flex-col gap-1">
         <div class="rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm">
           <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
-            Halo! Mari kak, cari apa? Kami lagi ready sourdough, cardamom bun, dan kopi seduh manual hari ini.
+            Halo! Mari kak, cari apa? {business.description}
           </p>
         </div>
         <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:01</span>
@@ -897,7 +953,7 @@ const galleryImages = [
       <div class="max-w-[82%] self-end flex flex-col items-end gap-1">
         <div class="rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm">
           <p class="font-body text-body-md" data-design-text-token="body-md">
-            Halo kak, mau tanya apakah sourdough country loaf masih ada?
+            Halo kak, mau tanya tentang {business.name}.
           </p>
         </div>
         <div class="flex items-center gap-1 text-light-primary">
@@ -941,7 +997,7 @@ const galleryImages = [
         <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-1" aria-hidden="true"></span>
         <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-2" aria-hidden="true"></span>
         <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-3" aria-hidden="true"></span>
-        <span class="font-body text-body-sm text-light-on-surface-variant ml-1" data-design-text-token="body-sm">The Cave is typing...</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant ml-1" data-design-text-token="body-sm">{business.name} is typing...</span>
       </div>
     </div>
 

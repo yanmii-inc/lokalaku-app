@@ -14,24 +14,24 @@ import 'package:lokalaku/screens/profile_editor_screen.dart';
 import 'fakes.dart';
 
 BusinessProfile fixture() => const BusinessProfile(
-      name: 'Warung Budi Jaya',
-      category: 'Makanan & Minuman',
-      description: 'Masakan rumahan',
-      address: 'Jl. Melati No. 12',
-      lat: -6.4,
-      lng: 106.8,
-      hours: [OpeningHour(day: 1, open: '08:00', close: '17:00')],
-      services: [ServiceItem(name: 'Kopi Susu', price: 'Rp 15.000')],
-      contact: ContactOptions(
-        webChat: true,
-        voiceCall: false,
-        requestCallback: true,
-        whatsappNumber: '+62 811',
-        telNumber: '+62 812',
-      ),
-      autoreplyText: 'Halo, om',
-      expectedReplyMinutes: 30,
-    );
+  name: 'Warung Budi Jaya',
+  category: 'Makanan & Minuman',
+  description: 'Masakan rumahan',
+  address: 'Jl. Melati No. 12',
+  lat: -6.4,
+  lng: 106.8,
+  hours: [OpeningHour(day: 1, open: '08:00', close: '17:00')],
+  services: [ServiceItem(name: 'Kopi Susu', price: 'Rp 15.000')],
+  contact: ContactOptions(
+    webChat: true,
+    voiceCall: false,
+    requestCallback: true,
+    whatsappNumber: '+62 811',
+    telNumber: '+62 812',
+  ),
+  autoreplyText: 'Halo, om',
+  expectedReplyMinutes: 30,
+);
 
 /// System back: routes through Navigator.maybePop, so the PopScope guard
 /// is exercised exactly as on-device. The leading pump flushes pending
@@ -57,32 +57,28 @@ Future<FakeProfileRepository> pumpEditor(
   // The editor is hosted under a pushed route — system-back semantics
   // (Navigator.maybePop) only apply to pushed routes, matching how the
   // home shell opens it.
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      profileRepositoryProvider.overrideWithValue(repo),
-      ...extraOverrides,
-    ],
-    child: MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (ctx) => Scaffold(
-          body: Center(
-            child: TextButton(
-              onPressed: () => Navigator.of(ctx).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const ProfileEditorScreen(businessId: 'biz-1'),
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [profileRepositoryProvider.overrideWithValue(repo), ...extraOverrides],
+      child: MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(ctx).push(
+                  MaterialPageRoute(builder: (_) => const ProfileEditorScreen(businessId: 'biz-1')),
                 ),
+                child: const Text('open'),
               ),
-              child: const Text('open'),
             ),
           ),
         ),
       ),
     ),
-  ));
+  );
   await tester.tap(find.text('open'));
   // Pumps for the route animation and the _load microtask + populate.
   await tester.pumpAndSettle();
@@ -101,17 +97,27 @@ void main() {
     await pumpEditor(tester);
     expect(find.text('Warung Budi Jaya'), findsOneWidget);
     expect(
-        tester.widget<Switch>(find.byKey(const Key('editor-day-1'),
-                skipOffstage: false))
-            .value,
-        isTrue);
+      tester.widget<Switch>(find.byKey(const Key('editor-day-1'), skipOffstage: false)).value,
+      isTrue,
+    );
     expect(
-        tester
-            .widget<SwitchListTile>(find.byKey(const Key('editor-voicecall'),
-                skipOffstage: false))
-            .value,
-        isFalse);
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('editor-voicecall'), skipOffstage: false))
+          .value,
+      isFalse,
+    );
     expect(find.textContaining('Pin:'), findsOneWidget); // -6.4, 106.8 set
+  });
+
+  testWidgets('legacy category outside fixed list renders and saves', (tester) async {
+    final legacy = fixture().copyWith(category: 'Coffee shop');
+    final repo = await pumpEditor(tester, existing: legacy);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Coffee shop'), findsWidgets);
+    await tester.enterText(find.byKey(const Key('editor-name')), 'Kedai Kopi');
+    await save(tester);
+    expect(repo.saved.single.name, 'Kedai Kopi');
+    expect(repo.saved.single.category, 'Coffee shop');
   });
 
   testWidgets('clean form pops without a dialog', (tester) async {
@@ -134,11 +140,9 @@ void main() {
     expect(find.byType(ProfileEditorScreen), findsNothing);
   });
 
-  testWidgets('save persists the edited payload incl. hidden fields',
-      (tester) async {
+  testWidgets('save persists the edited payload incl. hidden fields', (tester) async {
     final repo = await pumpEditor(tester);
-    await tester.enterText(
-        find.byKey(const Key('editor-name')), 'Warung Reborn');
+    await tester.enterText(find.byKey(const Key('editor-name')), 'Warung Reborn');
     await tester.tap(find.byKey(const Key('editor-day-2')));
     await tester.pump();
     await save(tester);
@@ -156,8 +160,7 @@ void main() {
     expect(find.byType(ProfileEditorScreen), findsNothing);
   });
 
-  testWidgets('hours editor adds default hours and removes on untoggle',
-      (tester) async {
+  testWidgets('hours editor adds default hours and removes on untoggle', (tester) async {
     final repo = await pumpEditor(tester);
     await tester.tap(find.byKey(const Key('editor-day-3')));
     await tester.pump();
@@ -167,17 +170,18 @@ void main() {
     await save(tester);
     final saved = repo.saved.single;
     expect(saved.hours.map((h) => h.day), [3]);
-    expect(saved.hours.single,
-        const OpeningHour(day: 3, open: '08:00', close: '17:00'));
+    expect(saved.hours.single, const OpeningHour(day: 3, open: '08:00', close: '17:00'));
   });
 
-  testWidgets('photos section opens the photo manager and returns',
-      (tester) async {
+  testWidgets('photos section opens the photo manager and returns', (tester) async {
     final photos = FakePhotoRepository();
-    await pumpEditor(tester, extraOverrides: [
-      photoRepositoryProvider.overrideWithValue(photos),
-      supabaseUrlProvider.overrideWithValue('https://supabase.test'),
-    ]);
+    await pumpEditor(
+      tester,
+      extraOverrides: [
+        photoRepositoryProvider.overrideWithValue(photos),
+        assetBaseUrlProvider.overrideWithValue('https://assets.test'),
+      ],
+    );
 
     await tester.tap(editorKey('editor-photos'));
     await tester.pumpAndSettle();
@@ -189,16 +193,17 @@ void main() {
     expect(find.byType(ProfileEditorScreen), findsOneWidget);
   });
 
-  testWidgets('services add, edit and remove with sort renumbering',
-      (tester) async {
+  testWidgets('services add, edit and remove with sort renumbering', (tester) async {
     final repo = await pumpEditor(tester);
     await tester.tap(find.byKey(const Key('editor-add-service')));
     await tester.pumpAndSettle();
-    final nameField = find.descendant(
-      of: find.byKey(const Key('editor-service-1'), skipOffstage: false),
-      matching: find.byType(TextField),
-      skipOffstage: false,
-    ).first;
+    final nameField = find
+        .descendant(
+          of: find.byKey(const Key('editor-service-1'), skipOffstage: false),
+          matching: find.byType(TextField),
+          skipOffstage: false,
+        )
+        .first;
     await tester.enterText(nameField, 'Nasi Uduk');
     await tester.pump();
     await save(tester);
@@ -214,12 +219,11 @@ void main() {
     expect(saved.services.single.sort, 0);
   });
 
-  testWidgets('validation blocks saving: empty name, bad minutes',
-      (tester) async {
+  testWidgets('validation blocks saving: empty name, bad minutes', (tester) async {
     final repo = await pumpEditor(tester);
     await tester.enterText(find.byKey(const Key('editor-name')), '   ');
     await save(tester);
-    expect(find.text('Business name is required'), findsOneWidget);
+    expect(find.text('Partner name is required'), findsOneWidget);
     expect(repo.saved, isEmpty);
 
     await tester.enterText(find.byKey(const Key('editor-name')), 'Ok');
@@ -238,8 +242,7 @@ void main() {
   });
 
   group('contact settings (TASK-MOB-013 AC2)', () {
-    testWidgets('loads stored numbers and toggles into the form',
-        (tester) async {
+    testWidgets('loads stored numbers and toggles into the form', (tester) async {
       const loaded = BusinessProfile(
         name: 'Warung Budi Jaya',
         whatsapp: '+62 811 234 5678',
@@ -249,28 +252,26 @@ void main() {
       );
       await pumpEditor(tester, existing: loaded);
       expect(
-        tester.widget<TextField>(find.byKey(const Key('editor-whatsapp')))
-            .controller!
-            .text,
+        tester.widget<TextField>(find.byKey(const Key('editor-whatsapp'))).controller!.text,
         '+62 811 234 5678',
       );
       expect(
-        tester.widget<TextField>(find.byKey(const Key('editor-tel')))
-            .controller!
-            .text,
+        tester.widget<TextField>(find.byKey(const Key('editor-tel'))).controller!.text,
         '08123456789',
       );
       expect(
         tester
-            .widget<SwitchListTile>(find.byKey(
-                const Key('editor-whatsapp-enabled'), skipOffstage: false))
+            .widget<SwitchListTile>(
+              find.byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false),
+            )
             .value,
         isTrue,
       );
       expect(
         tester
-            .widget<SwitchListTile>(find.byKey(
-                const Key('editor-tel-enabled'), skipOffstage: false))
+            .widget<SwitchListTile>(
+              find.byKey(const Key('editor-tel-enabled'), skipOffstage: false),
+            )
             .value,
         isFalse,
       );
@@ -278,11 +279,9 @@ void main() {
 
     testWidgets('saves numbers + toggles alongside the rest', (tester) async {
       final repo = await pumpEditor(tester);
-      await tester.enterText(
-          find.byKey(const Key('editor-whatsapp')), '+62 811 234 5678');
+      await tester.enterText(find.byKey(const Key('editor-whatsapp')), '+62 811 234 5678');
       await tester.enterText(find.byKey(const Key('editor-tel')), '0812345');
-      await tester.tap(find
-          .byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
+      await tester.tap(find.byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
       await tester.pump();
       await save(tester);
       final saved = repo.saved.single;
@@ -292,55 +291,44 @@ void main() {
       expect(saved.telEnabled, isFalse);
     });
 
-    testWidgets('validation-lite: format, digit floor, missing numbers',
-        (tester) async {
+    testWidgets('validation-lite: format, digit floor, missing numbers', (tester) async {
       final repo = await pumpEditor(tester);
 
       // Bad charset rejected before anything saves.
       await tester.enterText(find.byKey(const Key('editor-whatsapp')), 'abc');
       await save(tester);
-      expect(find.text('Use digits, spaces, + or - (7-20 characters)'),
-          findsOneWidget);
+      expect(find.text('Use digits, spaces, + or - (7-20 characters)'), findsOneWidget);
       expect(repo.saved, isEmpty);
 
       // Enabled WhatsApp needs the number first.
       await tester.enterText(find.byKey(const Key('editor-whatsapp')), '');
-      await tester.tap(find
-          .byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
+      await tester.tap(find.byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
       await tester.pump();
       await save(tester);
-      expect(find.text('Enter the WhatsApp number before enabling WhatsApp'),
-          findsOneWidget);
+      expect(find.text('Enter the WhatsApp number before enabling WhatsApp'), findsOneWidget);
       expect(repo.saved, isEmpty);
 
       // Enabled WhatsApp with < 8 digits cannot build a wa.me link
       // ('0811-234' passes the format check but only 7 digits remain).
-      await tester.enterText(
-          find.byKey(const Key('editor-whatsapp')), '0811-234');
+      await tester.enterText(find.byKey(const Key('editor-whatsapp')), '0811-234');
       await save(tester);
-      expect(find.text('WhatsApp number needs at least 8 digits'),
-          findsOneWidget);
+      expect(find.text('WhatsApp number needs at least 8 digits'), findsOneWidget);
       expect(repo.saved, isEmpty);
 
       // Enabled call button without a tel number is a dead toggle too.
       await tester.enterText(find.byKey(const Key('editor-whatsapp')), '');
-      await tester
-          .tap(find.byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
+      await tester.tap(find.byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
       await tester.pump();
-      await tester
-          .tap(find.byKey(const Key('editor-tel-enabled'), skipOffstage: false));
+      await tester.tap(find.byKey(const Key('editor-tel-enabled'), skipOffstage: false));
       await tester.pump();
       await save(tester);
-      expect(find.text('Enter the phone number before enabling the call button'),
-          findsOneWidget);
+      expect(find.text('Enter the phone number before enabling the call button'), findsOneWidget);
       expect(repo.saved, isEmpty);
 
       // All clear: both fields valid, both toggles on.
-      await tester.enterText(find.byKey(const Key('editor-whatsapp')),
-          '+62 811 234 5678');
+      await tester.enterText(find.byKey(const Key('editor-whatsapp')), '+62 811 234 5678');
       await tester.enterText(find.byKey(const Key('editor-tel')), '0812345');
-      await tester.tap(find
-          .byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
+      await tester.tap(find.byKey(const Key('editor-whatsapp-enabled'), skipOffstage: false));
       await tester.pump();
       await save(tester);
       expect(repo.saved, hasLength(1));

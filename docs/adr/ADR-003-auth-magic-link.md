@@ -1,4 +1,4 @@
-# ADR-003: Owner auth via Supabase Auth email magic link
+# ADR-003: Owner auth via owned Rust backend Auth email magic link
 
 **Status:** Accepted · **Consolidates:** `docs/decisions.md` D-4
 
@@ -8,7 +8,7 @@ PRD §6.1 requires owner auth without paid SMS. Options: email magic link, Googl
 
 ## Decision
 
-Use **Supabase Auth email magic link**. `supabase_flutter` handles session persistence, token refresh, and secure storage — no custom auth endpoints to build or secure.
+Use **owned Rust backend Auth email magic link**. `owned Rust HTTP client` handles session persistence, token refresh, and secure storage — no custom auth endpoints to build or secure.
 
 ## Consequences
 

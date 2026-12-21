@@ -1,13 +1,12 @@
 // Account settings data layer: personal staff profile, session and
-// self-deletion. The schema only stores display_name + locale on `profiles`;
-// email comes from auth.users and the optional phone number lives in the
-// caller's auth user metadata so no private schema change is required.
+// self-deletion through the owned API.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../bootstrap.dart';
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
+import '../providers/config_provider.dart';
+import '../services/http_api_client.dart';
+import '../services/rust_api_client.dart';
 
 class AccountProfile {
   const AccountProfile({this.displayName = '', this.email = '', this.phone = ''});
@@ -57,46 +56,32 @@ class UnavailableAccountRepository implements AccountRepository {
       throw StateError('Account deletion is unavailable without backend config');
 }
 
-class SupabaseAccountRepository implements AccountRepository {
-  SupabaseAccountRepository(this._client);
+class RustAccountRepository implements AccountRepository {
+  RustAccountRepository(this._api);
 
-  final SupabaseClient _client;
+  final RustApiClient _api;
 
   @override
   Future<AccountProfile> load() async {
-    final user = _client.auth.currentUser;
-    if (user == null) return const AccountProfile();
-    final row = await _client
-        .from('profiles')
-        .select('display_name')
-        .eq('id', user.id)
-        .maybeSingle();
-    final meta = user.userMetadata;
+    final row = await _api.get('/account');
     return AccountProfile(
-      displayName: ((row?['display_name'] ?? '') as String).trim(),
-      email: (user.email ?? '').trim(),
-      phone: (meta?['phone'] ?? '').toString().trim(),
+      displayName: (row['display_name'] ?? '').toString().trim(),
+      email: (row['email'] ?? '').toString().trim(),
+      phone: (row['phone'] ?? '').toString().trim(),
     );
   }
 
   @override
   Future<void> save({required String displayName, required String phone}) async {
-    final user = _client.auth.currentUser;
-    if (user == null) throw StateError('save account while signed out');
-    final trimmedName = displayName.trim();
-    await _client.from('profiles').update({'display_name': trimmedName}).eq('id', user.id);
-    final currentMeta = Map<String, dynamic>.from(user.userMetadata ?? const {});
-    await _client.auth.updateUser(UserAttributes(data: {...currentMeta, 'phone': phone.trim()}));
+    await _api.patch('/account', body: {'display_name': displayName.trim(), 'phone': phone.trim()});
   }
 
   @override
   Future<void> deleteAccount() async {
     try {
-      await _client.functions.invoke('delete-account', body: const <String, dynamic>{});
-    } on FunctionException catch (error) {
-      if (error.status == 409 &&
-          error.details is Map &&
-          (error.details as Map)['error'] == 'last_owner_must_delete_business') {
+      await _api.delete('/account');
+    } on ApiException catch (error) {
+      if (error.statusCode == 409 && error.message.contains('last_owner_must_delete_business')) {
         throw const LastOwnerMustDeleteBusinessException();
       }
       rethrow;
@@ -109,8 +94,8 @@ final accountRepositoryProvider = Provider<AccountRepository>((ref) {
   if (demo != null) {
     return DemoAccountRepository(demo.store, userId: demo.userId, role: demo.role.name);
   }
-  if (!supabaseReady) return const UnavailableAccountRepository();
-  return SupabaseAccountRepository(Supabase.instance.client);
+  final api = ref.watch(rustApiClientProvider);
+  return api == null ? const UnavailableAccountRepository() : RustAccountRepository(api);
 });
 
 final accountProfileProvider = FutureProvider.autoDispose<AccountProfile>((ref) {

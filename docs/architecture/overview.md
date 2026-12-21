@@ -60,7 +60,7 @@ cookie fallback.
 
 Public ADRs in [`../adr/`](../adr/):
 
-- ADR-001 — Supabase as the backend platform.
+- ADR-001 — owned Rust backend as the backend platform.
 - ADR-002 — widget island is vanilla JS with a minimal realtime client.
 - ADR-003 — owner auth by email magic link.
 - ADR-004 — Google Business Profile polling, not push.

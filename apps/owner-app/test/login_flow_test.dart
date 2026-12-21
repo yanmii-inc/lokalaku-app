@@ -92,7 +92,7 @@ void main() {
     gateway.emitSignedIn('user-1');
     await tester.pumpAndSettle();
     expect(find.byType(BusinessSetupScreen), findsOneWidget);
-    expect(find.text('Lengkapi data usaha'), findsOneWidget);
+    expect(find.text('Lengkapi data mitra'), findsOneWidget);
   });
 
   testWidgets('gate: memberships ready lands on home', (tester) async {

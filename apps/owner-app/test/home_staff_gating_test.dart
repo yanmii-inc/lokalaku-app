@@ -98,7 +98,7 @@ void main() {
     await tester.tap(find.byKey(const Key('home-leave')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('leave-confirm-dialog')), findsOneWidget);
-    expect(find.text('Tinggalkan usaha ini?'), findsOneWidget);
+    expect(find.text('Tinggalkan mitra ini?'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('leave-confirm-dialog')),

@@ -8,6 +8,7 @@ class Photo {
     required this.storageKey,
     required this.sort,
     required this.isHero,
+    this.isLogo = false,
     this.altText,
     this.variants = const {},
   });
@@ -18,6 +19,9 @@ class Photo {
   final int sort;
   final bool isHero;
 
+  /// Single business logo photo (excluded from gallery cap and hero).
+  final bool isLogo;
+
   /// width -> public asset path, webp preferred when both formats exist.
   final Map<String, String> variants;
 
@@ -25,13 +29,14 @@ class Photo {
   bool get isProcessed => variants.isNotEmpty;
 
   /// Mid-size webp first: 800 is sharp enough on phones and light on data.
-  String? get displayPath =>
-      variants['800'] ?? variants['1200'] ?? variants['480'];
+  String? get displayPath => variants['800'] ?? variants['1200'] ?? variants['480'];
 
-  String? publicUrl(String supabaseUrl) {
+  String? publicUrl(String assetsBaseUrl) {
     final path = displayPath;
     if (path == null) return null;
-    return '$supabaseUrl/storage/v1/object/public/assets/$path';
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    final base = assetsBaseUrl.replaceFirst(RegExp(r'/$'), '');
+    return '$base/assets/$path';
   }
 
   factory Photo.fromMap(Map<String, dynamic> m) {
@@ -56,6 +61,7 @@ class Photo {
       altText: m['alt_text'] as String?,
       sort: (m['sort'] as num?)?.toInt() ?? 0,
       isHero: (m['is_hero'] as bool?) ?? false,
+      isLogo: (m['is_logo'] as bool?) ?? false,
       variants: variants,
     );
   }
@@ -68,8 +74,9 @@ class Photo {
       other.altText == altText &&
       other.sort == sort &&
       other.isHero == isHero &&
+      other.isLogo == isLogo &&
       other.variants == variants;
 
   @override
-  int get hashCode => Object.hash(id, storageKey, altText, sort, isHero, variants);
+  int get hashCode => Object.hash(id, storageKey, altText, sort, isHero, isLogo, variants);
 }

@@ -1,12 +1,17 @@
 // Shop presence editor: mobile and desktop layouts matching Figma frames
 // 36:3 (Shop Presence mobile) and 36:240 (Shop Presence desktop).
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/photo_models.dart';
+import '../../data/photo_repository.dart';
 import '../../data/profile_models.dart';
 import '../../design_system/design_system.dart';
 import '../../l10n/app_localizations.dart';
+import '../../screens/brand_image_screens.dart';
 import '../../screens/map_pin_picker.dart';
-import '../../screens/photos_screen.dart';
 import 'shop_components.dart';
 
 class ShopPresenceForm {
@@ -174,7 +179,7 @@ class ShopPresenceView extends StatelessWidget {
   }
 }
 
-class _PresenceBrandCard extends StatelessWidget {
+class _PresenceBrandCard extends ConsumerStatefulWidget {
   const _PresenceBrandCard({
     required this.businessId,
     required this.businessName,
@@ -189,10 +194,46 @@ class _PresenceBrandCard extends StatelessWidget {
   final bool isDesktop;
   final bool isOwner;
 
-  Future<void> _openPhotos(BuildContext context) async {
+  @override
+  ConsumerState<_PresenceBrandCard> createState() => _PresenceBrandCardState();
+}
+
+class _PresenceBrandCardState extends ConsumerState<_PresenceBrandCard> {
+  Timer? _pollTimer;
+  List<Photo> _photos = const [];
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncPollTimer() {
+    final hasPending = _photos.any((photo) => !photo.isProcessed);
+    if (hasPending && _pollTimer == null) {
+      // Worker variants arrive asynchronously; refresh while hero/logo pending.
+      _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+        if (!mounted) return;
+        ref.invalidate(photosProvider(widget.businessId));
+      });
+    } else if (!hasPending && _pollTimer != null) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
+  }
+
+  Future<void> _openLogo() async {
     await Navigator.of(
       context,
-    ).push(MaterialPageRoute(builder: (_) => PhotosScreen(businessId: businessId)));
+    ).push(MaterialPageRoute(builder: (_) => BrandLogoScreen(businessId: widget.businessId)));
+    if (mounted) ref.invalidate(photosProvider(widget.businessId));
+  }
+
+  Future<void> _openHero() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => BrandHeroScreen(businessId: widget.businessId)));
+    if (mounted) ref.invalidate(photosProvider(widget.businessId));
   }
 
   @override
@@ -200,8 +241,55 @@ class _PresenceBrandCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.counterlineColors;
     final scheme = Theme.of(context).colorScheme;
-    final heroHeight = isDesktop ? 220.0 : 190.0;
-    final logoSize = isDesktop ? 88.0 : 78.0;
+    final heroHeight = widget.isDesktop ? 220.0 : 190.0;
+    final logoSize = widget.isDesktop ? 88.0 : 78.0;
+
+    final async = ref.watch(photosProvider(widget.businessId));
+    final loaded = async.valueOrNull;
+    if (loaded != null) _photos = loaded;
+    _syncPollTimer();
+
+    Photo? logoPhoto;
+    Photo? selectedHero;
+    Photo? firstGallery;
+    for (final photo in _photos) {
+      if (photo.isLogo) {
+        logoPhoto ??= photo;
+      } else {
+        firstGallery ??= photo;
+        if (photo.isHero) selectedHero ??= photo;
+      }
+    }
+    final heroPhoto = selectedHero ?? firstGallery;
+    final assetBase = ref.watch(assetBaseUrlProvider);
+    final heroUrl = heroPhoto != null && heroPhoto.isProcessed
+        ? heroPhoto.publicUrl(assetBase)
+        : null;
+    final logoUrl = logoPhoto != null && logoPhoto.isProcessed
+        ? logoPhoto.publicUrl(assetBase)
+        : null;
+
+    Widget heroFallback() => Image.asset(
+      'assets/shop/hero.jpg',
+      key: const Key('shop-hero-fallback'),
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        color: colors.surfaceContainerLow,
+        alignment: Alignment.center,
+        child: CounterlineIcon(
+          CounterlineIcons.eyeglasses,
+          size: 48,
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+    );
+
+    Widget logoFallback() => CounterlineIcon(
+      CounterlineIcons.eyeglasses,
+      key: const Key('shop-logo-fallback'),
+      size: logoSize * 0.45,
+      color: scheme.primary,
+    );
 
     return ShopCard(
       key: const Key('shop-brand-card'),
@@ -219,28 +307,24 @@ class _PresenceBrandCard extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.asset(
-                        'assets/shop/hero.jpg',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          color: colors.surfaceContainerLow,
-                          alignment: Alignment.center,
-                          child: CounterlineIcon(
-                            CounterlineIcons.eyeglasses,
-                            size: 48,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      if (isOwner)
+                      if (heroUrl != null)
+                        Image.network(
+                          heroUrl,
+                          key: const Key('shop-hero-image'),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => heroFallback(),
+                        )
+                      else
+                        heroFallback(),
+                      if (widget.isOwner)
                         Positioned(
                           top: AppSpacing.md,
                           right: AppSpacing.md,
                           child: ShopTonalPill(
                             key: const Key('shop-change-hero'),
-                            label: isDesktop ? l10n.shopReplaceHero : l10n.shopChangeHero,
+                            label: widget.isDesktop ? l10n.shopReplaceHero : l10n.shopChangeHero,
                             background: colors.surfaceContainerLowest.withValues(alpha: 0.94),
-                            onPressed: () => _openPhotos(context),
+                            onPressed: _openHero,
                           ),
                         ),
                     ],
@@ -250,14 +334,14 @@ class _PresenceBrandCard extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  isDesktop ? 50 : 46,
+                  widget.isDesktop ? 50 : 46,
                   AppSpacing.lg,
                   AppSpacing.lg,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (isDesktop)
+                    if (widget.isDesktop)
                       Row(
                         children: [
                           const SizedBox(width: 104),
@@ -266,14 +350,14 @@ class _PresenceBrandCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  businessName,
+                                  widget.businessName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  shopDomain(businessName),
+                                  shopDomain(widget.businessName),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTypography.bodySm.copyWith(
@@ -283,35 +367,16 @@ class _PresenceBrandCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                          if (isOwner) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            ShopTonalPill(
-                              key: const Key('shop-change-logo'),
-                              label: l10n.shopUploadLogo,
-                              onPressed: () => _openPhotos(context),
-                            ),
-                          ],
-                        ],
-                      )
-                    else if (isOwner)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          ShopTonalPill(
-                            key: const Key('shop-change-logo'),
-                            label: l10n.shopChangeLogo,
-                            onPressed: () => _openPhotos(context),
-                          ),
                         ],
                       ),
-                    if (isDesktop) const SizedBox(height: AppSpacing.md),
+                    if (widget.isDesktop) const SizedBox(height: AppSpacing.md),
                     ShopLabeledField(
                       label: l10n.shopShortDescription,
-                      controller: form.description,
+                      controller: widget.form.description,
                       fieldKey: const Key('shop-description-field'),
                       maxLines: 3,
                       minLines: 2,
-                      readOnly: !isOwner,
+                      readOnly: !widget.isOwner,
                     ),
                   ],
                 ),
@@ -321,27 +386,63 @@ class _PresenceBrandCard extends StatelessWidget {
           Positioned(
             left: AppSpacing.lg,
             top: heroHeight - logoSize * 0.5,
-            child: Container(
-              key: const Key('shop-logo'),
+            child: SizedBox(
               width: logoSize,
               height: logoSize,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.surfaceContainerLowest, width: 4),
-                boxShadow: [
-                  BoxShadow(
-                    color: scheme.onSurface.withValues(alpha: 0.08),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    key: const Key('shop-logo'),
+                    width: logoSize,
+                    height: logoSize,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLow,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.surfaceContainerLowest, width: 4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: scheme.onSurface.withValues(alpha: 0.08),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: logoUrl != null
+                        ? ClipOval(
+                            child: Image.network(
+                              logoUrl,
+                              key: const Key('shop-logo-image'),
+                              width: logoSize,
+                              height: logoSize,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => logoFallback(),
+                            ),
+                          )
+                        : logoFallback(),
                   ),
+                  if (widget.isOwner)
+                    Positioned(
+                      right: -4,
+                      bottom: -4,
+                      child: IconButton(
+                        key: const Key('shop-change-logo'),
+                        tooltip: l10n.shopChangeLogo,
+                        onPressed: _openLogo,
+                        icon: const Icon(Icons.edit_outlined, size: 16),
+                        style: IconButton.styleFrom(
+                          backgroundColor: colors.surfaceContainerLowest,
+                          foregroundColor: scheme.primary,
+                          side: BorderSide(color: colors.outlineVariant),
+                          minimumSize: const Size(32, 32),
+                          maximumSize: const Size(32, 32),
+                          padding: EdgeInsets.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                    ),
                 ],
-              ),
-              child: CounterlineIcon(
-                CounterlineIcons.eyeglasses,
-                size: logoSize * 0.45,
-                color: scheme.primary,
               ),
             ),
           ),

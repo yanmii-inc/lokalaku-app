@@ -52,7 +52,7 @@ final demoSessionProvider = StateNotifierProvider<DemoSessionController, DemoSes
   (ref) => DemoSessionController(),
 );
 
-/// Developer-only entry buttons for entering local demo mode without Supabase.
+/// Developer-only entry buttons for entering local demo mode without a backend.
 class DemoModeEntryButtons extends ConsumerWidget {
   const DemoModeEntryButtons({super.key});
 
@@ -63,7 +63,7 @@ class DemoModeEntryButtons extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const Divider(height: 32),
-        Text('Local Demo Mode (No Supabase)', style: Theme.of(context).textTheme.labelMedium),
+        Text('Local Demo Mode (Offline)', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

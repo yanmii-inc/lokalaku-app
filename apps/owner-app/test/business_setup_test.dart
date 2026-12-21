@@ -22,33 +22,38 @@ Future<FakeProfileRepository> pumpSetup(
   FakeProfileRepository? repo,
 }) async {
   final repository = repo ?? FakeProfileRepository();
-  final container = ProviderContainer(overrides: [
-    profileRepositoryProvider.overrideWithValue(repository),
-    membershipLoaderProvider.overrideWithValue(loader),
-  ]);
+  final container = ProviderContainer(
+    overrides: [
+      profileRepositoryProvider.overrideWithValue(repository),
+      membershipLoaderProvider.overrideWithValue(loader),
+    ],
+  );
   addTearDown(container.dispose);
   await container.read(membershipControllerProvider.notifier).load('user-1');
-  await tester.pumpWidget(UncontrolledProviderScope(
-    container: container,
-    child: const MaterialApp(
-      locale: Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: BusinessSetupScreen(),
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: BusinessSetupScreen(),
+      ),
     ),
-  ));
+  );
   return repository;
 }
 
 void main() {
-  testWidgets('create calls the RPC and reloads memberships',
-      (tester) async {
+  testWidgets('create calls the RPC and reloads memberships', (tester) async {
     final loaderCalls = <String>[];
-    final repo = await pumpSetup(tester, loader: (userId) {
-      loaderCalls.add(userId);
-      return Future.value(
-          const [BusinessMembership(businessId: 'biz-new', role: 'owner')]);
-    });
+    final repo = await pumpSetup(
+      tester,
+      loader: (userId) {
+        loaderCalls.add(userId);
+        return Future.value(const [BusinessMembership(businessId: 'biz-new', role: 'owner')]);
+      },
+    );
     await tester.enterText(find.byKey(const Key('setup-name')), 'Warung Baru');
     await tester.tap(find.byKey(const Key('setup-create')));
     await tester.pumpAndSettle();
@@ -57,8 +62,7 @@ void main() {
     expect(loaderCalls, hasLength(2));
   });
 
-  testWidgets('create failure shows a localized snack, no reload',
-      (tester) async {
+  testWidgets('create failure shows a localized snack, no reload', (tester) async {
     final loaderCalls = <String>[];
     final repo = await pumpSetup(
       tester,
@@ -73,6 +77,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.createdNames, isEmpty);
     expect(loaderCalls, hasLength(1)); // initial gate load only, no reload
-    expect(find.textContaining('Failed to create business'), findsOneWidget);
+    expect(find.textContaining('Failed to create partner'), findsOneWidget);
   });
 }

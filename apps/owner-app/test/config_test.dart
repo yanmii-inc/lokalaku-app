@@ -35,9 +35,9 @@ class FakeStorage implements Storage {
 
 const goodConfig = {
   'endpoints': {
-    'supabase_url': 'https://abc.supabase.co',
-    'supabase_anon_key': 'anon-key',
-    'realtime_url': 'wss://abc.supabase.co/realtime/v1',
+    'owned_api_base_url': 'https://api.lokalaku.example/api/v1',
+    'assets_base_url': 'https://assets.lokalaku.example',
+    'realtime_url': 'wss://api.lokalaku.example/realtime',
     'turn_url': 'https://turn.lokalaku.example',
   },
   'feature_flags': {'voice_calls': false},
@@ -50,51 +50,49 @@ void main() {
 
   test('AppConfig parses endpoints, flags, locale', () {
     final config = AppConfig.fromJson(goodConfig);
-    expect(config.supabaseUrl, 'https://abc.supabase.co');
-    expect(config.supabasePublishableKey, 'anon-key');
+    expect(config.ownedApiBaseUrl, 'https://api.lokalaku.example/api/v1');
+    expect(config.endpoints.assetsBaseUrl, 'https://assets.lokalaku.example');
     expect(config.featureFlags['voice_calls'], false);
     expect(config.defaultLocale, 'id');
     expect(config.toJson()['endpoints'], isA<Map<String, dynamic>>());
   });
 
   test('configProvider caches fetched config to storage', () async {
-    final container = ProviderContainer(overrides: [
-      apiClientProvider.overrideWithValue(FakeApiClient(goodConfig)),
-      storageProvider.overrideWith((ref) async =>
-          FakeStorage(<String, String>{})),
-    ]);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(FakeApiClient(goodConfig)),
+        storageProvider.overrideWith((ref) async => FakeStorage(<String, String>{})),
+      ],
+    );
     addTearDown(container.dispose);
 
     final config = await container.read(configProvider.future);
-    expect(config.supabaseUrl, 'https://abc.supabase.co');
+    expect(config.ownedApiBaseUrl, 'https://api.lokalaku.example/api/v1');
   });
 
   test('configProvider falls back to cache when fetch fails', () async {
     final cache = {'config.cache': jsonEncode(AppConfig.fromJson(goodConfig).toJson())};
-    final container = ProviderContainer(overrides: [
-      apiClientProvider.overrideWithValue(
-        FakeApiClient(ApiException('GET failed -> 503')),
-      ),
-      storageProvider.overrideWith((ref) async => FakeStorage(cache)),
-    ]);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(FakeApiClient(ApiException('GET failed -> 503'))),
+        storageProvider.overrideWith((ref) async => FakeStorage(cache)),
+      ],
+    );
     addTearDown(container.dispose);
 
     final config = await container.read(configProvider.future);
-    expect(config.supabaseUrl, 'https://abc.supabase.co');
+    expect(config.ownedApiBaseUrl, 'https://api.lokalaku.example/api/v1');
   });
 
   test('configProvider rethrows when no fetch and no cache', () async {
-    final container = ProviderContainer(overrides: [
-      apiClientProvider.overrideWithValue(
-        FakeApiClient(ApiException('GET failed -> 503')),
-      ),
-      storageProvider.overrideWith((ref) async => FakeStorage({})),
-    ]);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(FakeApiClient(ApiException('GET failed -> 503'))),
+        storageProvider.overrideWith((ref) async => FakeStorage({})),
+      ],
+    );
     addTearDown(container.dispose);
 
-    await expectLater(
-      container.read(configProvider.future),
-      throwsA(isA<ApiException>()),
-    );
+    await expectLater(container.read(configProvider.future), throwsA(isA<ApiException>()));
   });
 }

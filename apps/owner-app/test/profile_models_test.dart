@@ -1,5 +1,5 @@
 // Model tests for the TASK-MOB-003 profile payload: parsing from a
-// PostgREST row, the patch that merges into settings_json without touching
+// API row, the patch that merges into settings_json without touching
 // sibling namespaces, and the isComplete mirror of migration 44.
 import 'dart:convert';
 
@@ -86,7 +86,7 @@ void main() {
     expect((settings['profile'] as Map)['instagram'], 'instagram.com/warung');
     expect((settings['profile'] as Map)['x_threads'], '@warung');
     expect((settings['profile'] as Map)['website_url'], 'https://warung.id');
-    expect(patch['hours_json'], isA<String>()); // encoded for PostgREST
+    expect(patch['hours_json'], isA<String>()); // encoded for the API
   });
 
   test('patch round-trips back into an equal profile', () {

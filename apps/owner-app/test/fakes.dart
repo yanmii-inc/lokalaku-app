@@ -158,7 +158,7 @@ class FakeAccountRepository implements AccountRepository {
 }
 
 /// In-memory chat repository for inbox/thread tests. Deltas flow through
-/// the same broadcast streams the Supabase implementation exposes, so the
+/// the same broadcast streams the production implementation exposes, so the
 /// realtime-driven UI paths are exercised without a socket.
 class FakeChatRepository implements ChatRepository {
   FakeChatRepository({
@@ -469,7 +469,7 @@ class FakePhotoRepository implements PhotoRepository {
   bool capReached;
   int listCalls = 0;
 
-  final begun = <({String businessId, String? altText})>[];
+  final begun = <({String businessId, String? altText, bool isLogo})>[];
   final puts = <({String storageKey, Uint8List bytes})>[];
   final cancels = <String>[];
   final heroCalls = <String>[];
@@ -488,14 +488,19 @@ class FakePhotoRepository implements PhotoRepository {
   }
 
   @override
-  Future<PhotoUploadTicket> beginUpload({required String businessId, String? altText}) async {
-    if (capReached) throw const PhotoCapReached();
-    begun.add((businessId: businessId, altText: altText));
+  Future<PhotoUploadTicket> beginUpload({
+    required String businessId,
+    String? altText,
+    bool isLogo = false,
+  }) async {
+    if (capReached && !isLogo) throw const PhotoCapReached();
+    begun.add((businessId: businessId, altText: altText, isLogo: isLogo));
     _tickets++;
     return PhotoUploadTicket(
       photoId: 'photo-new-$_tickets',
       storageKey: '$businessId/photo-new-$_tickets/original',
       token: 'token-$_tickets',
+      isLogo: isLogo,
     );
   }
 
@@ -508,14 +513,27 @@ class FakePhotoRepository implements PhotoRepository {
     puts.add((storageKey: ticket.storageKey, bytes: bytes));
     // The row was created by beginUpload; bytes landing makes it listable
     // (in production the row exists from begin, variants arrive later).
-    existing.add(
-      Photo(
-        id: ticket.photoId,
-        storageKey: ticket.storageKey,
-        sort: existing.length,
-        isHero: false,
-      ),
-    );
+    if (ticket.isLogo) {
+      existing.removeWhere((p) => p.isLogo);
+      existing.add(
+        Photo(
+          id: ticket.photoId,
+          storageKey: ticket.storageKey,
+          sort: 0,
+          isHero: false,
+          isLogo: true,
+        ),
+      );
+    } else {
+      existing.add(
+        Photo(
+          id: ticket.photoId,
+          storageKey: ticket.storageKey,
+          sort: existing.where((p) => !p.isLogo).length,
+          isHero: false,
+        ),
+      );
+    }
   }
 
   @override
@@ -526,16 +544,62 @@ class FakePhotoRepository implements PhotoRepository {
   @override
   Future<void> setHero(String businessId, String photoId) async {
     heroCalls.add(photoId);
+    if (!existing.any((p) => p.id == photoId)) return;
+    existing = [
+      for (final p in existing)
+        if (p.isLogo)
+          p
+        else
+          Photo(
+            id: p.id,
+            storageKey: p.storageKey,
+            altText: p.altText,
+            sort: p.sort,
+            isHero: p.id == photoId,
+            variants: p.variants,
+          ),
+    ];
   }
 
   @override
   Future<void> updateAlt(String businessId, String photoId, String? altText) async {
     altCalls.add((photoId: photoId, altText: altText));
+    existing = [
+      for (final p in existing)
+        if (p.id == photoId)
+          Photo(
+            id: p.id,
+            storageKey: p.storageKey,
+            altText: altText,
+            sort: p.sort,
+            isHero: p.isHero,
+            isLogo: p.isLogo,
+            variants: p.variants,
+          )
+        else
+          p,
+    ];
   }
 
   @override
   Future<void> reorder(String businessId, List<String> photoIdsInOrder) async {
     reorderCalls.add(List.of(photoIdsInOrder));
+    final byId = {for (final id in photoIdsInOrder) id: photoIdsInOrder.indexOf(id)};
+    existing = [
+      for (final p in existing)
+        if (byId.containsKey(p.id))
+          Photo(
+            id: p.id,
+            storageKey: p.storageKey,
+            altText: p.altText,
+            sort: byId[p.id]!,
+            isHero: p.isHero,
+            isLogo: p.isLogo,
+            variants: p.variants,
+          )
+        else
+          p,
+    ];
   }
 
   @override

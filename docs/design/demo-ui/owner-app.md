@@ -12,7 +12,7 @@
 ## 1. Purpose and scope
 
 The owner/staff demo walkthrough should make the core Lokalaku loop easy to
-understand in a local build, without Supabase credentials, FCM, a VPS, or a
+understand in a local build, without owned Rust backend credentials, FCM, a VPS, or a
 real published site. It reuses the fixtures and fake repositories from
 `TASK-MOB-015` and changes only presentation and navigation.
 
@@ -280,7 +280,7 @@ needs the shell and demo banner. Do not start `TASK-MOB-042` until the
 │  Email [                              ]  │
 │  [ Kirim tautan masuk ]                  │
 │  ──────────────────────────────────────  │
-│  Mode demo lokal (tanpa Supabase)        │
+│  Mode demo lokal (tanpa owned Rust backend)        │
 │  [ Demo: Pemilik ]  [ Demo: Staf ]       │
 └──────────────────────────────────────────┘
 ```

@@ -144,7 +144,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('setup-name')), 'Warung Baru');
     await tester.tap(find.byKey(const Key('setup-create')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Failed to create business'), findsOneWidget);
+    expect(find.textContaining('Failed to create partner'), findsOneWidget);
   });
 
   testWidgets('insights load error uses the Counterline empty state', (tester) async {
@@ -187,7 +187,7 @@ void main() {
         const PhotosScreen(businessId: 'biz-1'),
         overrides: [
           photoRepositoryProvider.overrideWithValue(FakePhotoRepository()),
-          supabaseUrlProvider.overrideWithValue('https://supabase.test'),
+          assetBaseUrlProvider.overrideWithValue('https://assets.test'),
         ],
       ),
     );

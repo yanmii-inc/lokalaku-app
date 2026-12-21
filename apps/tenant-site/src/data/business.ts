@@ -2,7 +2,9 @@
  * Business data shape — the single contract between the canonical DB profile
  * (TASK-BACK-001) and the generated site (TASK-WEB-001). The worker writes
  * this as business.input.json; the Astro build renders from it.
- * Source of truth: PRD §6.2 (profile fields), §8.3 (sections), §9.2.
+ * Source of truth: Rust `/api/v1/public/site/:slug` output, which is written
+ * by the worker as `business.input.json`. The shape intentionally stays
+ * public so the static template remains independently buildable.
  */
 export interface OpeningHour {
   day: number; // 0=Sunday … 6=Saturday
@@ -14,6 +16,15 @@ export interface ServiceItem {
   name: string;
   price_text?: string; // free-form, never computed (§7 no invented prices)
   note?: string;
+}
+
+export interface LogoItem {
+  src: string; // processed logo variant
+  alt?: string;
+  srcset?: string;
+  webp?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface PhotoItem {
@@ -41,9 +52,8 @@ export interface ContactOptions {
 
 export interface WidgetEndpoints {
   /** Build-time config values the island reads (PRD §5.1 rule 3). */
-  api_base: string; // edge functions, e.g. https://<ref>.supabase.co/functions/v1
-  ws_url: string; // realtime, e.g. wss://<ref>.supabase.co/realtime/v1/websocket
-  anon_key: string; // public anon key
+  api_base: string; // owned Rust API base, e.g. http://127.0.0.1:8080/api/v1
+  ws_url: string; // owned Rust Phoenix-compatible realtime endpoint
   business_id: string; // canonical uuid
   site_key: string; // tenant key for edge functions
   realtime_contract: string; // design/01 §10
@@ -64,12 +74,36 @@ export interface BusinessData {
   holiday_note?: string; // temporary closure notes (§6.2)
   services: ServiceItem[];
   photos: PhotoItem[];
+  logo?: LogoItem | null; // dedicated business logo; never derived from hero
   quick_answers: QuickAnswer[]; // §8.4, prefilled from profile
   contact: ContactOptions;
   seo: { title: string; meta_description: string };
   site_url: string; // canonical https://slug.lokalaku.example
   expected_reply_minutes?: number; // honest status line (§8.5)
+  availability_on?: boolean;
   widget?: WidgetEndpoints; // absent → site builds with no island (§8.1 zero-JS)
+  updates?: FeedUpdate[];
+}
+
+export interface FeedUpdate {
+  id: string;
+  author_name: string;
+  author_handle: string;
+  body: string;
+  media_kind?: 'none' | 'photo' | 'video';
+  media_url?: string | null;
+  created_at: string;
+}
+
+/** Dedicated logo with the static bundled fallback; never derived from hero. */
+export function resolveBusinessLogo(business: Pick<BusinessData, 'name' | 'logo'>): LogoItem {
+  if (business.logo?.src) {
+    return {
+      ...business.logo,
+      alt: business.logo.alt ?? `${business.name} logo`,
+    };
+  }
+  return { src: '/images/logo.jpg', alt: `${business.name} logo` };
 }
 
 /** Build input fixture used by dev, tests, and the worker smoke build. */
@@ -109,6 +143,7 @@ export const sampleBusiness: BusinessData = {
       is_hero: true,
     },
   ],
+  logo: { src: '/images/logo.jpg', alt: 'Logo Warung Budi' },
   quick_answers: [
     { q: 'Buka jam berapa?', a: 'Setiap hari 08.00–17.00 (Sabtu sampai 15.00).' },
     { q: 'Di mana lokasinya?', a: 'Jl. Melati No. 12, Depok — lihat peta di bawah.' },
@@ -129,9 +164,8 @@ export const sampleBusiness: BusinessData = {
   site_url: 'https://warung-budi.lokalaku.example',
   expected_reply_minutes: 10,
   widget: {
-    api_base: 'https://example.supabase.co/functions/v1',
-    ws_url: 'wss://example.supabase.co/realtime/v1/websocket',
-    anon_key: 'sample-anon-key',
+    api_base: 'http://127.0.0.1:8080/api/v1',
+    ws_url: 'ws://127.0.0.1:8080/api/v1/realtime',
     business_id: 'a0000000-0000-0000-0000-00000000000a',
     site_key: 'warung-budi',
     realtime_contract: '1',

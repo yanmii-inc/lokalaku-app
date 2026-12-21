@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lokalaku/data/photo_models.dart';
+import 'package:lokalaku/screens/brand_image_screens.dart';
 import 'package:lokalaku/screens/map_pin_picker.dart';
 import 'package:lokalaku/screens/photos_screen.dart';
 
@@ -26,10 +28,14 @@ void main() {
     expect(find.byKey(const Key('shop-brand-card')), findsOneWidget);
     expect(find.byKey(const Key('shop-change-hero')), findsOneWidget);
     expect(find.byKey(const Key('shop-change-logo')), findsOneWidget);
+    final logoRect = tester.getRect(find.byKey(const Key('shop-logo')));
+    final logoEditRect = tester.getRect(find.byKey(const Key('shop-change-logo')));
+    expect(logoEditRect.center.dx, greaterThan(logoRect.center.dx));
+    expect(logoEditRect.center.dy, greaterThan(logoRect.center.dy));
     expect(find.byKey(const Key('shop-description-field')), findsOneWidget);
     expect(find.byKey(const Key('shop-address-card')), findsOneWidget);
     expect(find.byKey(const Key('shop-website-field')), findsNothing);
-    expect(find.text('Shop'), findsWidgets);
+    expect(find.text('Partner'), findsWidgets);
     expect(find.text('cedarstreetoptical.counterline.app'), findsOneWidget);
     expect(find.byKey(const Key('shop-save-presence')), findsOneWidget);
 
@@ -76,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(profile.saved, isEmpty);
-    expect(find.text('Could not save shop presence. Try again.'), findsOneWidget);
+    expect(find.text('Could not save partner profile. Try again.'), findsOneWidget);
   });
 
   testWidgets('profile load error keeps legacy tools reachable', (tester) async {
@@ -84,7 +90,7 @@ void main() {
     await pumpShop(tester, profileRepository: profile);
 
     expect(find.byKey(const Key('shop-presence-error')), findsOneWidget);
-    expect(find.text('Could not load shop profile.'), findsOneWidget);
+    expect(find.text('Could not load partner profile.'), findsOneWidget);
     expect(find.byKey(const Key('home-health')), findsOneWidget);
     expect(find.byKey(const Key('home-team')), findsOneWidget);
     profile.existing = sampleShopProfile();
@@ -93,18 +99,119 @@ void main() {
     expect(find.byKey(const Key('shop-description-field')), findsOneWidget);
   });
 
-  testWidgets('Change Hero and Change Logo open the photo manager', (tester) async {
+  testWidgets('Change Hero and Change Logo open focused brand flows', (tester) async {
     await pumpShop(tester);
 
     await tester.tap(find.byKey(const Key('shop-change-hero')));
     await tester.pumpAndSettle();
-    expect(find.byType(PhotosScreen), findsOneWidget);
+    expect(find.byType(BrandHeroScreen), findsOneWidget);
+    expect(find.byType(PhotosScreen), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('shop-change-logo')));
     await tester.pumpAndSettle();
-    expect(find.byType(PhotosScreen), findsOneWidget);
+    expect(find.byType(BrandLogoScreen), findsOneWidget);
+    expect(find.byType(PhotosScreen), findsNothing);
+  });
+
+  testWidgets('brand card renders processed hero and logo from photos', (tester) async {
+    final repo = FakePhotoRepository(
+      existing: [
+        const Photo(
+          id: 'logo-1',
+          storageKey: 'biz-1/logo-1/original',
+          sort: 0,
+          isHero: false,
+          isLogo: true,
+          variants: {'480': 'biz-1/logo-1/480.webp'},
+        ),
+        const Photo(
+          id: 'p-1',
+          storageKey: 'biz-1/p-1/original',
+          sort: 1,
+          isHero: false,
+          variants: {'800': 'biz-1/p-1/800.webp'},
+        ),
+        const Photo(
+          id: 'p-2',
+          storageKey: 'biz-1/p-2/original',
+          sort: 2,
+          isHero: true,
+          variants: {'800': 'biz-1/p-2/800.webp'},
+        ),
+      ],
+    );
+    await pumpShop(tester, photoRepository: repo);
+
+    final hero = tester.widget<Image>(find.byKey(const Key('shop-hero-image')));
+    expect((hero.image as NetworkImage).url, 'https://assets.test/assets/biz-1/p-2/800.webp');
+    final logo = tester.widget<Image>(find.byKey(const Key('shop-logo-image')));
+    expect((logo.image as NetworkImage).url, 'https://assets.test/assets/biz-1/logo-1/480.webp');
+  });
+
+  testWidgets('brand card uses first gallery photo and falls back when pending', (tester) async {
+    final repo = FakePhotoRepository(
+      existing: [
+        const Photo(
+          id: 'logo-pending',
+          storageKey: 'biz-1/logo-pending/original',
+          sort: 0,
+          isHero: false,
+          isLogo: true,
+        ),
+        const Photo(
+          id: 'p-1',
+          storageKey: 'biz-1/p-1/original',
+          sort: 1,
+          isHero: false,
+          variants: {'800': 'biz-1/p-1/800.webp'},
+        ),
+      ],
+    );
+    await pumpShop(tester, photoRepository: repo);
+
+    // First non-logo gallery photo becomes the hero when no is_hero row is set.
+    final hero = tester.widget<Image>(find.byKey(const Key('shop-hero-image')));
+    expect((hero.image as NetworkImage).url, 'https://assets.test/assets/biz-1/p-1/800.webp');
+    // Processing logo keeps the icon fallback until variants arrive.
+    expect(find.byKey(const Key('shop-logo-fallback')), findsOneWidget);
+    expect(find.byKey(const Key('shop-logo-image')), findsNothing);
+
+    // Worker finishes between polls; the card refreshes and stops polling.
+    repo.existing = [
+      const Photo(
+        id: 'logo-pending',
+        storageKey: 'biz-1/logo-pending/original',
+        sort: 0,
+        isHero: false,
+        isLogo: true,
+        variants: {'480': 'biz-1/logo-pending/480.webp'},
+      ),
+      const Photo(
+        id: 'p-1',
+        storageKey: 'biz-1/p-1/original',
+        sort: 1,
+        isHero: false,
+        variants: {'800': 'biz-1/p-1/800.webp'},
+      ),
+    ];
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('shop-logo-image')), findsOneWidget);
+    final callsAfterProcessed = repo.listCalls;
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(repo.listCalls, callsAfterProcessed);
+  });
+
+  testWidgets('brand card falls back to bundled hero with no photos', (tester) async {
+    await pumpShop(tester);
+    expect(find.byKey(const Key('shop-hero-fallback')), findsOneWidget);
+    expect(find.byKey(const Key('shop-logo-fallback')), findsOneWidget);
+    expect(find.byKey(const Key('shop-hero-image')), findsNothing);
+    expect(find.byKey(const Key('shop-logo-image')), findsNothing);
   });
 
   testWidgets('Adjust Pin opens the map pin picker', (tester) async {
@@ -126,8 +233,8 @@ void main() {
   testWidgets('desktop Presence shows two-column cards and saves Website URL', (tester) async {
     final h = await pumpShop(tester, size: const Size(1280, 1024));
 
-    expect(find.text('Shop & Website Presence'), findsOneWidget);
-    expect(find.text('Public storefront profile, location, and contact links'), findsOneWidget);
+    expect(find.text('Partner & Website Presence'), findsOneWidget);
+    expect(find.text('Public profile, location, and contact links'), findsOneWidget);
     expect(find.byKey(const Key('shop-desktop-tab-presence')), findsOneWidget);
     expect(find.byKey(const Key('shop-desktop-tab-account')), findsOneWidget);
     expect(find.byKey(const Key('shop-staff-summary-card')), findsOneWidget);
@@ -162,7 +269,7 @@ void main() {
     expect(find.byKey(const Key('shop-profile-card')), findsOneWidget);
     await tester.tap(find.byKey(const Key('shop-back-to-presence')));
     await tester.pumpAndSettle();
-    expect(find.text('Shop & Website Presence'), findsOneWidget);
+    expect(find.text('Partner & Website Presence'), findsOneWidget);
     expect(find.byKey(const Key('shop-brand-card')), findsOneWidget);
   });
 

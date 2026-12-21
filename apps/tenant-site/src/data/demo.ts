@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { sampleBusiness, type BusinessData } from './business.ts';
 
 /**
@@ -41,6 +42,7 @@ export const demoBusiness: BusinessData = {
       is_hero: true,
     },
   ],
+  logo: { src: '/images/logo.jpg', alt: 'Logo Toko Kopi Contoh (Demo)' },
   quick_answers: [
     { q: 'Apakah ini bisnis sungguhan?', a: 'Bukan — ini adalah profil demo lokal dengan data sintetis.' },
     { q: 'Jam buka demo?', a: 'Senin–Jumat 08.00–21.00, Sabtu–Minggu 09.00–21.00.' },
@@ -62,7 +64,6 @@ export const demoBusiness: BusinessData = {
   widget: {
     api_base: 'https://demo.invalid/functions/v1',
     ws_url: 'wss://demo.invalid/realtime/v1/websocket',
-    anon_key: 'demo-anon-key',
     business_id: '00000000-0000-0000-0000-000000000000',
     site_key: 'demo-lokalaku',
     realtime_contract: '1',
@@ -75,5 +76,15 @@ export function isDemoMode(env: Record<string, string | undefined> = process.env
 }
 
 export function getBusinessData(env: Record<string, string | undefined> = process.env): BusinessData {
-  return isDemoMode(env) ? demoBusiness : sampleBusiness;
+  if (isDemoMode(env)) return demoBusiness;
+  const inputPath = env.LOKALAKU_INPUT;
+  if (inputPath) {
+    try {
+      const parsed = JSON.parse(readFileSync(inputPath, 'utf8')) as BusinessData;
+      if (parsed && typeof parsed === 'object' && parsed.slug && parsed.name) return parsed;
+    } catch (error) {
+      console.warn(`Could not read LOKALAKU_INPUT=${inputPath}; using sample data`, error);
+    }
+  }
+  return sampleBusiness;
 }

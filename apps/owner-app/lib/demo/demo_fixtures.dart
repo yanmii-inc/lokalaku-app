@@ -260,13 +260,13 @@ class DemoFixtureStore {
         whatsappPrefill: 'Halo, saya dari halaman demo.',
       ),
       siteContent = const SiteContent(
-        headline: 'Toko Kopi Contoh (Demo)',
+        headline: 'Kedai Kopi Contoh (Demo)',
         about: 'Kedai kopi fiktif untuk demonstrasi lokal Lokalaku.',
         services: [
           SiteServiceItem(name: 'Kopi Susu Contoh', description: 'Rp 18.000'),
           SiteServiceItem(name: 'Roti Bakar Simulasi', description: 'Rp 15.000'),
         ],
-        seoTitle: 'Toko Kopi Contoh (Demo)',
+        seoTitle: 'Kedai Kopi Contoh (Demo)',
         metaDescription: 'Situs demo lokal Lokalaku.',
         quickAnswers: ['Buka setiap hari kerja 08.00–21.00.'],
       ),

@@ -1,7 +1,5 @@
 /**
- * Widget types — mirrors the frozen contract in
- * docs/design/01-chat-realtime-contract.md (ADR-002: raw Phoenix protocol,
- * no supabase-js — the contract IS the validation, §10).
+ * Widget types — mirrors the owned Rust HTTP/WebSocket contract.
  */
 
 export interface StatusLine {
@@ -15,9 +13,8 @@ export interface WidgetConfig {
   site_key: string;
   business_id: string;
   business_name: string;
-  api_base: string; // https://<ref>.supabase.co/functions/v1
-  ws_url: string; // wss://<ref>.supabase.co/realtime/v1/websocket
-  anon_key: string;
+  api_base: string; // owned Rust HTTP API, usually /api/v1
+  ws_url: string; // owned Rust Phoenix-compatible WebSocket endpoint
   availability: { on_duty: boolean; away_message: string | null };
   status_line: StatusLine;
   chat: {
