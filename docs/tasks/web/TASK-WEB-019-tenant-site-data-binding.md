@@ -4,7 +4,7 @@ title: "Bind redesigned tenant site to BusinessData, live status, and widget isl
 milestone: M002
 prd_ref: "REQ-WEB-001"
 app: tenant-site
-status: in-progress
+status: done
 priority: high
 complexity: M
 github_issue: null
@@ -41,12 +41,12 @@ The Senja Calm redesign (`TASK-WEB-017`) replaced the template with a demo slice
 
 ## Acceptance Criteria
 
-- [ ] AC1: `src/pages/index.astro` renders every section (hero, quick answers, about, services, gallery, hours and location, contact options, footer) from `BusinessData`, with no hardcoded business copy, prices, hours, or photo URLs left in the page.
-- [ ] AC2: SEO title, meta description, canonical URL, and JSON-LD come from the same `BusinessData` object as the visible content.
-- [ ] AC3: The open/closed badge uses `src/lib/open-status.ts` with the business timezone, `hours`, and `holiday_note`. It shows the correct state for open, closed, and holiday-note cases.
-- [ ] AC4: The page loads `public/widget.js` with widget config when `BusinessData.widget` exists. When it is absent, the page builds with no island script and no inline chat code.
-- [ ] AC5: Demo mode stays opt-in and uses deterministic fixtures without production network requests. The default build uses the normal business data path.
-- [ ] AC6: Tests cover data-driven rendering, open/closed status cases, widget present and absent, and demo mode. `pnpm test`, `pnpm lint`, and `pnpm build` pass.
+- [x] AC1: `src/pages/index.astro` renders every section (hero, quick answers, about, services, gallery, hours and location, contact options, footer) from `BusinessData`, with no hardcoded business copy, prices, hours, or photo URLs left in the page.
+- [x] AC2: SEO title, meta description, canonical URL, and JSON-LD come from the same `BusinessData` object as the visible content.
+- [x] AC3: The open/closed badge uses `src/lib/open-status.ts` with the business timezone, `hours`, and `holiday_note`. It shows the correct state for open, closed, and holiday-note cases.
+- [x] AC4: The page loads `public/widget.js` with widget config when `BusinessData.widget` exists. When it is absent, the page builds with no island script and no inline chat code.
+- [x] AC5: Demo mode stays opt-in and uses deterministic fixtures without production network requests. The default build uses the normal business data path.
+- [x] AC6: Tests cover data-driven rendering, open/closed status cases, widget present and absent, and demo mode. `pnpm test`, `pnpm lint`, and `pnpm build` pass.
 
 ---
 
@@ -69,9 +69,9 @@ The Senja Calm redesign (`TASK-WEB-017`) replaced the template with a demo slice
 
 ## Definition of Done
 
-- [ ] Code written and self-reviewed
-- [ ] Tests added or updated — happy path + at least one error path
-- [ ] Test command passes (see docs/PROJECT-MAP.md for the affected area)
-- [ ] Lint/format command passes
-- [ ] `TASK-INDEX.md` status updated to `done`
-- [ ] GitHub issue closed _(if one was created)_
+- [x] Code written and self-reviewed
+- [x] Tests added or updated — happy path + at least one error path
+- [x] Test command passes (see docs/PROJECT-MAP.md for the affected area)
+- [x] Lint/format command passes
+- [x] `TASK-INDEX.md` status updated to `done`
+- [x] GitHub issue closed _(if one was created)_

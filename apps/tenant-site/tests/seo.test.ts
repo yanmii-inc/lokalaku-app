@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { resolveBusinessLogo, sampleBusiness, type BusinessData } from '../src/data/business.ts';
+import { withAstroBuildLock } from './build-lock.ts';
 import { demoBusiness } from '../src/data/demo.ts';
 import { buildJsonLd, hasValidCoords } from '../src/lib/structured-data.ts';
 
@@ -10,7 +11,9 @@ let dist: string;
 
 beforeAll(() => {
   // Build once for output-shape assertions (CI also runs the Lighthouse budget).
-  execSync('pnpm build', { cwd: path.resolve(__dirname, '..'), stdio: 'pipe' });
+  withAstroBuildLock(() => {
+    execSync('pnpm build', { cwd: path.resolve(__dirname, '..'), stdio: 'pipe' });
+  });
   dist = path.resolve(__dirname, '..', 'dist');
 }, 120_000);
 
@@ -47,9 +50,17 @@ describe('SEO (PRD §8.2)', () => {
 });
 
 describe('structure & prototype layout', () => {
-  it('renders all Senja Calm Local sections and interactive containers', () => {
+  it('renders every PRD section from BusinessData', () => {
     const html = indexHtml();
-    for (const id of ['hero', 'details', 'location', 'gallery', 'updates', 'floating-chat-popup', 'chat-drawer', 'lightbox-modal']) {
+    for (const id of [
+      'hero',
+      'about',
+      'gallery',
+      'updates',
+      'details',
+      'location',
+      'lightbox-modal',
+    ]) {
       expect(html).toContain(`id="${id}"`);
     }
   });
@@ -116,14 +127,72 @@ describe('structure & prototype layout', () => {
     expect(html).toContain('View all (4)');
   });
 
-  it('shows open status pill and report link in footer (§11)', () => {
+  it('renders about, hours, contact links and footer from data', () => {
     const html = indexHtml();
-    expect(html).toMatch(/Open now|Closed/);
+    expect(html).toContain(sampleBusiness.about);
+    expect(html).toContain('Senin');
+    expect(html).toContain('08:00 – 17:00');
+    expect(html).toContain(sampleBusiness.holiday_note!);
+    expect(html).toContain(`href="tel:${sampleBusiness.contact.tel_number!.replace(/[^\d+]/g, '')}"`);
+    expect(html).toMatch(new RegExp(`rel="canonical" href="${sampleBusiness.site_url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  });
+
+  it('shows the computed open/closed status and report link in footer (§11)', () => {
+    const html = indexHtml();
+    expect(html).toMatch(/data-open-status="(open|closed)"/);
+    expect(html).toMatch(/Buka sekarang|Tutup/);
     expect(html).toContain('/report');
+    expect(html).toContain('Dibuat dengan Lokalaku');
+  });
+
+  it('contains no hardcoded demo business copy or seeded chat content', () => {
+    const html = indexHtml();
+    for (const legacy of [
+      'Sore ini batch kedua roti sourdough',
+      'Parkir motor',
+      'Bawa tumbler sendiri',
+      'Rina P.',
+      'Halo! Mari kak, cari apa?',
+      'Toko Kopi Contoh',
+      'Mari kak, cari apa?',
+    ]) {
+      expect(html).not.toContain(legacy);
+    }
   });
 });
 
-describe('accessibility (TASK-WEB-017 S4)', () => {
+describe('widget island boot (TASK-WEB-019 AC4)', () => {
+  it('loads /widget.js with the BusinessData widget config', () => {
+    const html = indexHtml();
+    expect(html).toMatch(/<script[^>]+src="\/widget\.js"[^>]+defer/);
+    expect(html).toContain('window.__LOKALAKU__');
+    expect(html).toContain(`"site_key":"${sampleBusiness.widget!.site_key}"`);
+    expect(html).toContain(`"business_id":"${sampleBusiness.widget!.business_id}"`);
+    expect(html).toContain(`"api_base":"${sampleBusiness.widget!.api_base}"`);
+    expect(html).toContain(`"ws_url":"${sampleBusiness.widget!.ws_url}"`);
+    expect(html).toContain('"business_name":"Warung Budi"');
+    expect(html).toContain('"realtime_contract":"1"');
+  });
+
+  it('has no inline chat drawer, floating chat, or voice-call demo code', () => {
+    const html = indexHtml();
+    for (const legacy of [
+      'id="chat-drawer"',
+      'id="floating-chat-popup"',
+      'id="voice-call-bar"',
+      'openChatDrawer',
+      'closeChatDrawer',
+      'toggleVoiceCall',
+      'sendChatMessage',
+      'appendOutgoingMessage',
+      'voice-call-bar',
+    ]) {
+      expect(html).not.toContain(legacy);
+    }
+  });
+});
+
+describe('accessibility', () => {
   it('has a skip link and a labelled main landmark', () => {
     const html = indexHtml();
     expect(html).toContain('href="#main-content"');
@@ -131,15 +200,12 @@ describe('accessibility (TASK-WEB-017 S4)', () => {
     expect(html).toContain('id="main-content"');
   });
 
-  it('marks the chat drawer and lightbox as dialogs and labels inputs', () => {
+  it('marks the lightbox as a dialog and labels gallery controls', () => {
     const html = indexHtml();
-    expect(html).toMatch(/id="chat-drawer"[^>]*role="dialog"[^>]*aria-modal="true"/);
     expect(html).toMatch(/id="lightbox-modal"[^>]*role="dialog"[^>]*aria-modal="true"/);
-    expect(html).toContain('aria-label="Message"');
-    expect(html).toContain('aria-label="Write a comment for update 1"');
-    expect(html).toContain('aria-label="Write a comment for update 2"');
-    expect(html).toContain('aria-label="Write a comment for update 3"');
-    expect(html).toContain('role="log"');
+    expect(html).toContain('aria-label="Inspect photo 1 from Warung Budi updates"');
+    expect(html).toContain('aria-label="Close gallery photo"');
+    expect(html).toMatch(/id="updates"[\s\S]*aria-controls="comment-live-1"/);
   });
 
   it('exposes expanded state for gallery and comment toggles', () => {
@@ -148,6 +214,7 @@ describe('accessibility (TASK-WEB-017 S4)', () => {
     expect(html).toContain('aria-controls="comment-live-1"');
     expect(html).toContain('aria-controls="comment-live-2"');
     expect(html).toContain('aria-controls="comment-live-3"');
+    expect(html).toContain('aria-label="Write a comment for update 1"');
   });
 
   it('ships a visible focus ring and reduced-motion rules', () => {

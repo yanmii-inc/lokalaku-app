@@ -1,7 +1,9 @@
 ---
-// Base layout: SEO meta, Schema.org JSON-LD, and Senja Calm Local design tokens.
+// Base layout: SEO meta, Schema.org JSON-LD, Senja Calm Local design tokens,
+// and the defer-loaded widget island when the business has widget endpoints.
 import type { BusinessData } from '../data/business.ts';
 import { buildJsonLd } from '../lib/structured-data.ts';
+import { buildWidgetConfig } from '../lib/widget-config.ts';
 import '../styles/global.css';
 
 interface Props {
@@ -15,6 +17,7 @@ const canonical = business.site_url;
 
 const hero = business.photos.find((p) => p.is_hero) ?? business.photos[0];
 const jsonLd = buildJsonLd(business);
+const widgetConfig = buildWidgetConfig(business);
 ---
 
 <!doctype html>
@@ -46,5 +49,13 @@ const jsonLd = buildJsonLd(business);
       </div>
     )}
     <slot />
+    {widgetConfig && (
+      <>
+        <script is:inline define:vars={{ widgetConfig }}>
+          window.__LOKALAKU__ = widgetConfig;
+        </script>
+        <script is:inline src="/widget.js" defer></script>
+      </>
+    )}
   </body>
 </html>

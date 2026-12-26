@@ -1,9 +1,10 @@
 ---
-// Senja Calm Local tenant landing page (applied from docs/design/lokalaku-mvp-prototype).
+// Data-driven tenant landing page (REQ-WEB-001, TASK-WEB-019): every section
+// renders from BusinessData. The chat/callback/contact island is loaded by
+// Base.astro only when business.widget exists; no inline chat code lives here.
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import { icons } from '../lib/icons.ts';
-import type { BusinessData, FeedUpdate } from '../data/business.ts';
+import type { BusinessData, FeedUpdate, OpeningHour } from '../data/business.ts';
 import { resolveBusinessLogo } from '../data/business.ts';
 import { getBusinessData } from '../data/demo.ts';
 import { buildFeedGallery, splitFeedUpdates } from '../lib/feed.ts';
@@ -14,13 +15,28 @@ interface Props {
 }
 
 const business = Astro.props.business ?? getBusinessData();
-const chatIcons = {
-  done_all: icons.done_all,
-  attach_file: icons.attach_file,
-  mic: icons.mic,
-};
 
-const fallbackImage = { src: '/images/hero.jpg', alt: `${business.name} storefront`, caption: business.description, width: 1200, height: 800 };
+const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+function formatHour(hour: OpeningHour): string {
+  return `${hour.open} – ${hour.close}`;
+}
+
+function formatIdDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+const fallbackImage = {
+  src: '/images/hero.jpg',
+  alt: `${business.name} storefront`,
+  caption: business.description,
+  width: 1200,
+  height: 800,
+};
 const hero = business.photos.find((photo) => photo.is_hero) ?? business.photos[0] ?? fallbackImage;
 const logo = resolveBusinessLogo(business);
 // Non-interactive static map snapshot, independent of the tenant's hero photo.
@@ -66,11 +82,47 @@ function galleryItemClass(index: number, total: number): string {
   if (index === 2) return `${base} col-span-1 sm:col-span-5 h-44 sm:h-[176px] -rotate-2`;
   return `${base} extra-gallery-item hidden col-span-2 sm:col-span-12 h-48 sm:h-56 rotate-1`;
 }
+
 const openStatus = computeOpenStatus(business.hours, business.timezone, business.holiday_note);
-const firstHour = business.hours[0];
-const hoursLabel = firstHour ? `${firstHour.open} – ${firstHour.close} ${business.timezone}` : 'Hours vary';
-const phone = business.contact.tel_number ?? '';
-const email = business.contact.whatsapp_number ?? '';
+const hoursLabel = business.hours.length
+  ? `${formatHour(business.hours[0])} ${business.timezone}`
+  : 'Jam buka belum tersedia';
+const contact = business.contact;
+const whatsappDigits = contact.whatsapp_number?.replace(/\D/g, '') ?? '';
+const whatsappHref = whatsappDigits ? `https://wa.me/${whatsappDigits}` : null;
+const telHref = contact.tel_number ? `tel:${contact.tel_number.replace(/[^\d+]/g, '')}` : null;
+const hasCoords = Number.isFinite(business.lat) && Number.isFinite(business.lng);
+const mapHref =
+  hasCoords
+    ? `https://www.google.com/maps/search/?api=1&query=${business.lat},${business.lng}`
+    : business.address
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`
+      : null;
+const aboutText =
+  business.about && business.about.trim() !== business.description.trim() ? business.about : '';
+const availableNow = business.availability_on !== false;
+const contactOptions = [
+  contact.web_chat
+    ? {
+        label: 'Chat di situs',
+        detail: business.widget
+          ? 'Buka tombol chat di kanan bawah untuk mengirim pesan.'
+          : 'Chat belum diaktifkan untuk halaman ini.',
+      }
+    : null,
+  contact.voice_call
+    ? {
+        label: 'Panggilan suara',
+        detail: availableNow ? 'Tersedia saat admin sedang online.' : 'Sedang tidak tersedia.',
+      }
+    : null,
+  contact.request_callback
+    ? {
+        label: 'Minta dihubungi',
+        detail: 'Tinggalkan nama dan nomor agar admin bisa menghubungi kembali.',
+      }
+    : null,
+].filter((item): item is { label: string; detail: string } => item !== null);
 ---
 
 <Base business={business}>
@@ -94,13 +146,16 @@ const email = business.contact.whatsapp_number ?? '';
           <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">
             {business.name}
           </span>
-          <span class="hidden sm:inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
-            <span class="w-2 h-2 rounded-full bg-online-dot" aria-hidden="true"></span>
-            <span data-design-text-token="label-sm">{openStatus.open ? 'Open now' : 'Closed'}</span>
+          <span
+            class="hidden sm:inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm"
+            data-open-status={openStatus.open ? 'open' : 'closed'}
+          >
+            <span class:list={['w-2 h-2 rounded-full', openStatus.open ? 'bg-online-dot' : 'bg-light-error']} aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">{openStatus.label}</span>
           </span>
         </div>
 
-        <nav class="hidden md:flex items-center gap-gutter-xl" aria-label="Page sections">
+        <nav class="hidden md:flex items-center gap-gutter-lg" aria-label="Page sections">
           <a
             href="#details"
             class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
@@ -122,13 +177,6 @@ const email = business.contact.whatsapp_number ?? '';
           >
             Gallery
           </a>
-          <a
-            href="#updates"
-            class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
-            data-design-text-token="label-lg"
-          >
-            Updates
-          </a>
         </nav>
 
         <div class="flex items-center gap-gutter-sm">
@@ -137,34 +185,20 @@ const email = business.contact.whatsapp_number ?? '';
             data-component-type="button"
             data-component-variant="secondary"
             type="button"
-            onclick="showToast('Page link copied to clipboard')"
+            onclick="sharePage()"
             class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant/60 font-label text-label-md hover:bg-light-surface-container-high transition-colors duration-state-change"
           >
             <Icon name="share" class="text-[16px]" />
-            <span data-design-text-token="label-md">Share</span>
-          </button>
-          <button
-            data-component-id="button-with-icon"
-            data-component-type="button"
-            data-component-variant="with-icon"
-            type="button"
-            onclick="openChatDrawer()"
-            aria-controls="chat-drawer"
-            aria-haspopup="dialog"
-            class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[36px] rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change"
-          >
-            <Icon name="chat" class="text-[16px]" />
-            <span data-design-text-token="label-md">Chat</span>
+            <span data-design-text-token="label-md">Bagikan</span>
           </button>
         </div>
       </div>
     </header>
 
     <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
-      <!-- Full-Bleed Architectural Hero with Parallax & Static Map Fallback -->
+      <!-- Full-Bleed Hero -->
       <section id="hero" class="relative w-full">
         <div class="relative w-full h-[420px] md:h-[480px] overflow-hidden bg-light-surface-container-high border-b border-light-outline-variant/60">
-          <!-- Mode 1: Hero Photo / Promo Banner (Parallax Layer) -->
           <div id="hero-media-layer" class="absolute inset-0 will-change-transform">
             <img
               id="hero-photo"
@@ -179,7 +213,6 @@ const email = business.contact.whatsapp_number ?? '';
             <div class="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/85 via-light-inverse-surface/25 to-transparent"></div>
           </div>
 
-          <!-- Hero Top Controls (Max-width aligned) -->
           <div class="relative z-10 max-w-6xl mx-auto px-page-margin pt-gutter-lg flex flex-wrap items-center gap-gutter-sm">
             <span
               data-component-id="chip-with-icon"
@@ -190,9 +223,15 @@ const email = business.contact.whatsapp_number ?? '';
               <Icon name="storefront" class="text-[16px] text-light-primary" />
               <span data-design-text-token="label-md">{business.category || 'Local Business'}</span>
             </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/60 font-label text-label-md shadow-sm"
+              data-open-status={openStatus.open ? 'open' : 'closed'}
+            >
+              <span class:list={['w-2 h-2 rounded-full', openStatus.open ? 'bg-online-dot' : 'bg-light-error']} aria-hidden="true"></span>
+              <span>{openStatus.label}</span>
+            </span>
           </div>
 
-          <!-- Hero Bottom Title Overlay -->
           <div
             id="hero-caption"
             class="absolute inset-x-0 bottom-0 z-10 pt-20 pb-8 bg-gradient-to-t from-light-inverse-surface/90 via-light-inverse-surface/50 to-transparent text-light-on-primary"
@@ -230,6 +269,14 @@ const email = business.contact.whatsapp_number ?? '';
                 <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
                   {hoursLabel}
                 </span>
+                {openStatus.detail && (
+                  <>
+                    <span class="text-light-outline-variant" aria-hidden="true">•</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant" data-open-status-detail="true">
+                      {openStatus.detail}
+                    </span>
+                  </>
+                )}
               </div>
               <p class="font-body text-body-lg text-light-on-surface-variant mt-2 max-w-xl text-pretty" data-design-text-token="body-lg">
                 {business.description}
@@ -238,44 +285,67 @@ const email = business.contact.whatsapp_number ?? '';
           </div>
 
           <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
-            <a
-              href="#location"
-              data-component-id="button-primary"
-              data-component-type="button"
-              data-component-variant="primary"
-              class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
-            >
-              <Icon name="directions" class="text-[18px]" />
-              <span data-design-text-token="label-lg">Get directions</span>
-            </a>
-            <button
-              data-component-id="button-secondary"
-              data-component-type="button"
-              data-component-variant="secondary"
-              type="button"
-              onclick="openChatDrawer(true)"
-              aria-controls="chat-drawer"
-              aria-haspopup="dialog"
-              class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:bg-light-surface-variant transition-colors duration-state-change"
-            >
-              <Icon name="call" class="text-[18px]" />
-              <span data-design-text-token="label-lg">Voice call</span>
-            </button>
+            {mapHref && (
+              <a
+                href={mapHref}
+                target="_blank"
+                rel="noopener"
+                data-component-id="button-primary"
+                data-component-type="button"
+                data-component-variant="primary"
+                class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
+              >
+                <Icon name="directions" class="text-[18px]" />
+                <span data-design-text-token="label-lg">Get directions</span>
+              </a>
+            )}
+            {telHref && (
+              <a
+                href={telHref}
+                data-component-id="button-secondary"
+                data-component-type="button"
+                data-component-variant="secondary"
+                class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-[44px] rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:bg-light-surface-variant transition-colors duration-state-change"
+              >
+                <Icon name="call" class="text-[18px]" />
+                <span data-design-text-token="label-lg">Telepon</span>
+              </a>
+            )}
           </div>
         </div>
       </section>
 
-      <!-- Band 1: Single Rounded Split Card (About & Contacts + Flush Edge-to-Edge Map) -->
+      <!-- About (PRD §5.2, plain prose without card wrapper) -->
+      {aboutText && (
+        <section id="about" class="max-w-6xl mx-auto px-page-margin pt-gutter-lg">
+          <p class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-3xl" data-design-text-token="body-lg">
+            {aboutText}
+          </p>
+        </section>
+      )}
+
+      <!-- Hours and Location (PRD §5.2) -->
       <section id="details" class="max-w-6xl mx-auto px-page-margin pt-gutter-xl">
         <div class="rounded-xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant/50 shadow-lg grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <!-- Left 6 cols: Key-Value Tenant Details -->
           <div class="lg:col-span-6 p-gutter-lg md:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
             <div class="flex flex-col gap-gutter-md">
-              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
                 <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
-                  About &amp; Contacts
+                  Jam &amp; Lokasi
                 </h2>
+                <span
+                  class="inline-flex items-center gap-1.5 px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm"
+                  data-open-status={openStatus.open ? 'open' : 'closed'}
+                >
+                  <span class:list={['w-2 h-2 rounded-full', openStatus.open ? 'bg-online-dot' : 'bg-light-error']} aria-hidden="true"></span>
+                  <span>{openStatus.label}</span>
+                </span>
               </div>
+              {openStatus.detail && (
+                <p class="font-body text-body-md text-light-on-surface-variant" data-open-status-detail="true">
+                  {openStatus.detail}
+                </p>
+              )}
 
               <dl class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
                 <div class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
@@ -291,20 +361,28 @@ const email = business.contact.whatsapp_number ?? '';
                 <div id="detail-row-phone" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
                   <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
                     <Icon name="call" class="text-[18px] text-light-primary" />
-                    Phone &amp; WhatsApp
+                    Phone
                   </dt>
                   <dd class="sm:col-span-8 font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                    {phone || '—'}
+                    {contact.tel_number ? (
+                      <a href={telHref ?? undefined} class="hover:text-light-primary underline-offset-4 hover:underline">{contact.tel_number}</a>
+                    ) : (
+                      '—'
+                    )}
                   </dd>
                 </div>
 
-                <div id="detail-row-email" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
+                <div id="detail-row-whatsapp" class="py-gutter-md grid grid-cols-1 sm:grid-cols-12 gap-gutter-xs sm:gap-gutter-md items-start">
                   <dt class="sm:col-span-4 font-label text-label-md text-light-on-surface flex items-center gap-gutter-xs" data-design-text-token="label-md">
-                    <Icon name="mail" class="text-[18px] text-light-primary" />
-                    Email
+                    <Icon name="chat" class="text-[18px] text-light-primary" />
+                    WhatsApp
                   </dt>
                   <dd class="sm:col-span-8 font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                    {email || '—'}
+                    {contact.whatsapp_number ? (
+                      <a href={whatsappHref ?? undefined} target="_blank" rel="noopener" class="hover:text-light-primary underline-offset-4 hover:underline">{contact.whatsapp_number}</a>
+                    ) : (
+                      '—'
+                    )}
                   </dd>
                 </div>
 
@@ -314,51 +392,26 @@ const email = business.contact.whatsapp_number ?? '';
                     Service Hours
                   </dt>
                   <dd class="sm:col-span-8 flex flex-col gap-1.5">
-                    {business.hours.map((hour) => (
+                    {business.hours.length > 0 ? business.hours.map((hour) => (
                       <div class="flex items-center justify-between max-w-xs gap-gutter-md">
-                        <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Day {hour.day}</span>
-                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">{hour.open} – {hour.close}</span>
+                        <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">{DAY_NAMES[hour.day] ?? `Hari ${hour.day}`}</span>
+                        <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">{formatHour(hour)}</span>
                       </div>
-                    ))}
-                    <div class="flex items-center justify-between max-w-xs gap-gutter-md">
-                      <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Public Holidays</span>
-                      <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">{business.holiday_note || '—'}</span>
-                    </div>
+                    )) : (
+                      <span class="font-body text-body-md text-light-on-surface-variant">Jam buka belum tersedia.</span>
+                    )}
+                    {business.holiday_note && (
+                      <div class="flex items-start justify-between max-w-xs gap-gutter-md">
+                        <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Catatan libur</span>
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant text-right" data-design-text-token="mono-sm">{business.holiday_note}</span>
+                      </div>
+                    )}
                   </dd>
                 </div>
               </dl>
             </div>
-
-            <!-- Social Links -->
-            <div class="pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm border-t border-light-outline-variant/40">
-              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Connect</span>
-              <div class="flex flex-wrap items-center gap-gutter-sm">
-                <a
-                  href="#updates"
-                  class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
-                >
-                  <Icon name="photo_camera" class="text-[16px]" />
-                  <span data-design-text-token="label-md">Instagram</span>
-                </a>
-                <a
-                  href="#updates"
-                  class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
-                >
-                  <Icon name="alternate_email" class="text-[16px]" />
-                  <span data-design-text-token="label-md">Threads</span>
-                </a>
-                <a
-                  href="#updates"
-                  class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md transition-colors duration-state-change"
-                >
-                  <Icon name="language" class="text-[16px]" />
-                  <span data-design-text-token="label-md">Website</span>
-                </a>
-              </div>
-            </div>
           </div>
 
-          <!-- Right 6 cols: Map Inset with Thin 4px Padding & Square Left Corners -->
           <div id="location" class="lg:col-span-6 p-gutter-xs flex flex-col">
             <div class="relative flex-1 min-h-[360px] rounded-b-lg lg:rounded-bl-none lg:rounded-r-lg bg-light-surface-container border border-light-outline-variant/40 overflow-hidden group">
               <img
@@ -369,11 +422,10 @@ const email = business.contact.whatsapp_number ?? '';
               />
               <div class="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/20 via-transparent to-transparent pointer-events-none"></div>
 
-              <!-- Stylish Custom Pin ("We're here!") with Concentric Rings -->
               <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
                 <div class="px-gutter-md py-1.5 rounded-full bg-light-tertiary text-light-on-tertiary shadow-lg flex items-center gap-1.5 border-2 border-light-surface-container-lowest">
                   <span class="w-2 h-2 rounded-full bg-light-surface-container-lowest" aria-hidden="true"></span>
-                  <span class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">We&#39;re here!</span>
+                  <span class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">{business.name}</span>
                 </div>
                 <div class="w-0.5 h-4 bg-light-tertiary"></div>
                 <div class="w-9 h-9 -mt-2 rounded-full bg-light-tertiary/20 flex items-center justify-center">
@@ -381,24 +433,26 @@ const email = business.contact.whatsapp_number ?? '';
                 </div>
               </div>
 
-              <!-- Minimal Floating Direction Trigger in Bottom-Right Corner -->
-              <button
-                type="button"
-                    onclick={`showToast('Opening directions to ${business.address.replace(/'/g, "\\'")}')`}
-                class="absolute bottom-4 right-4 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/70 shadow-md hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors duration-state-change"
-              >
-                <span class="font-label text-label-md" data-design-text-token="label-md">Open in Maps</span>
-                <Icon name="north_east" class="text-[16px]" />
-              </button>
+              {mapHref && (
+                <a
+                  href={mapHref}
+                  target="_blank"
+                  rel="noopener"
+                  class="absolute bottom-4 right-4 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant/70 shadow-md hover:bg-light-primary hover:text-light-on-primary hover:border-light-primary transition-colors duration-state-change"
+                >
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Open in Maps</span>
+                  <Icon name="north_east" class="text-[16px]" />
+                </a>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Band 2: Instagram / Pinterest Pure-Photo Gallery + Compact Threads-Style Updates -->
-      <section class="max-w-6xl mx-auto px-page-margin pt-section pb-section">
+      <!-- Gallery + Quick Updates -->
+      <section class="max-w-6xl mx-auto px-page-margin pt-gutter-xl pb-section">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <!-- Left 7 cols: Instagram / Pinterest Pure-Photo Grid -->
+          <!-- Left 7 cols: Photo/Video Gallery -->
           <div id="gallery" class="lg:col-span-7 flex flex-col gap-gutter-md">
             <div class="flex items-baseline justify-between gap-gutter-md">
               <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Gallery</h2>
@@ -419,7 +473,6 @@ const email = business.contact.whatsapp_number ?? '';
               )}
             </div>
 
-            <!-- Collage-Style Physical Photo-Leaf Grid -->
             <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-12 gap-gutter-md p-gutter-sm">
               {galleryImages.map((image, index) => (
                 <button
@@ -471,7 +524,7 @@ const email = business.contact.whatsapp_number ?? '';
             </div>
           </div>
 
-          <!-- Right 5 cols: Compact X / Threads-Style Updates Timeline -->
+          <!-- Right 5 cols: Updates Timeline -->
           <div id="updates" class="lg:col-span-5 flex flex-col gap-gutter-md">
             <div class="flex items-baseline justify-between gap-gutter-md">
               <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Quick Updates</h2>
@@ -479,7 +532,7 @@ const email = business.contact.whatsapp_number ?? '';
             </div>
 
             <div class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
-              {updates.length > 0 && textUpdates.map((update, index) => {
+              {textUpdates.length > 0 && textUpdates.map((update, index) => {
                 const commentId = `comment-live-${index + 1}`;
                 const commentListId = `list-${commentId}`;
                 const commentCountId = `count-${commentId}`;
@@ -496,7 +549,7 @@ const email = business.contact.whatsapp_number ?? '';
                           {update.body}
                         </p>
                         <time datetime={update.created_at} class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">
-                          {new Date(update.created_at).toLocaleDateString('id-ID')}
+                          {formatIdDate(update.created_at)}
                         </time>
                       </div>
                     </div>
@@ -511,14 +564,6 @@ const email = business.contact.whatsapp_number ?? '';
                         <Icon name="chat_bubble_outline" class="text-[17px]" />
                         <span class="sr-only">Comments on update {index + 1}:</span>
                         <span id={commentCountId} data-design-text-token="label-md">0</span>
-                      </button>
-                      <button
-                        type="button"
-                        onclick={`dmAboutUpdate(${JSON.stringify(update.body)})`}
-                        class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                      >
-                        <Icon name="send" class="text-[17px]" />
-                        <span data-design-text-token="label-md">DM</span>
                       </button>
                       <button
                         type="button"
@@ -547,248 +592,23 @@ const email = business.contact.whatsapp_number ?? '';
                   </article>
                 );
               })}
-              {updates.length > 0 && textUpdates.length === 0 && (
+              {textUpdates.length === 0 && (
                 <p class="py-gutter-md font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                  No text updates yet — check the gallery for the latest photos and videos.
+                  Belum ada update teks. Lihat galeri untuk foto dan video terbaru.
                 </p>
               )}
-              {updates.length === 0 && (<>
-              {/* Thread Post 1 */}
-              <article class="py-gutter-md flex flex-col gap-gutter-sm">
-                <div class="flex items-start gap-gutter-sm">
-                  <div class="flex flex-col items-center shrink-0">
-                    <img
-                      src={logo.src}
-                      alt={logo.alt}
-                      class="w-9 h-9 rounded-full object-cover border border-light-outline-variant"
-                    />
-                    <div class="w-px h-6 bg-light-outline-variant/60 mt-1.5"></div>
-                  </div>
-                  <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
-                    <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
-                      Sore ini batch kedua roti sourdough &amp; cardamom bun baru keluar oven. Masih hangat, bisa langsung mampir atau titip pesan lewat chat ya kak.
-                    </p>
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">{'25m'}</span>
-                  </div>
-                </div>
-
-                <footer class="flex items-center gap-gutter-lg pl-11">
-                  <button
-                    type="button"
-                    onclick="toggleCommentBox('comment-1', this)"
-                    aria-expanded="false"
-                    aria-controls="comment-1"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                  >
-                    <Icon name="chat_bubble_outline" class="text-[17px]" />
-                    <span class="sr-only">Comments on update 1:</span>
-                    <span id="count-comment-1" data-design-text-token="label-md">2</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="dmAboutUpdate('Batch kedua sourdough & cardamom bun masih tersedia kak?')"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                  >
-                    <Icon name="send" class="text-[17px]" />
-                    <span data-design-text-token="label-md">DM</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="showToast('Update link copied')"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
-                  >
-                    <Icon name="share" class="text-[17px]" />
-                    <span data-design-text-token="label-md">Share</span>
-                  </button>
-                </footer>
-
-                {/* Inline Comment Drawer */}
-                <div id="comment-1" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
-                  <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-1">
-                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                      <span class="font-semibold text-light-on-surface">Rina P.</span> Tolong sisain 2 cardamom bun ya kak, 15 menit lagi sampai!
-                    </p>
-                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                      <span class="font-semibold text-light-on-surface">The Cave</span> Siap kak Rina, sudah kami simpan di counter.
-                    </p>
-                  </div>
-                  <form onsubmit="submitComment(event, 'list-comment-1', 'count-comment-1')" class="flex items-center gap-gutter-sm">
-                    <input
-                      type="text"
-                      placeholder="Write a comment..."
-                      aria-label="Write a comment for update 1"
-                      required
-                      class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-                    />
-                    <button
-                      type="submit"
-                      class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
-                      data-design-text-token="label-sm"
-                    >
-                      Post
-                    </button>
-                  </form>
-                </div>
-              </article>
-
-              {/* Thread Post 2 */}
-              <article class="py-gutter-md flex flex-col gap-gutter-sm">
-                <div class="flex items-start gap-gutter-sm">
-                  <div class="flex flex-col items-center shrink-0">
-                    <img
-                      src={logo.src}
-                      alt={logo.alt}
-                      class="w-9 h-9 rounded-full object-cover border border-light-outline-variant"
-                    />
-                    <div class="w-px h-6 bg-light-outline-variant/60 mt-1.5"></div>
-                  </div>
-                  <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
-                    <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
-                      Parkir motor &amp; sepeda di halaman samping sudah teduh dan gratis. Wi-Fi courtyard juga baru saja di-upgrade buat yang mau kerja santai.
-                    </p>
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">{'3h'}</span>
-                  </div>
-                </div>
-
-                <footer class="flex items-center gap-gutter-lg pl-11">
-                  <button
-                    type="button"
-                    onclick="toggleCommentBox('comment-2', this)"
-                    aria-expanded="false"
-                    aria-controls="comment-2"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                  >
-                    <Icon name="chat_bubble_outline" class="text-[17px]" />
-                    <span class="sr-only">Comments on update 2:</span>
-                    <span id="count-comment-2" data-design-text-token="label-md">1</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="dmAboutUpdate('Apakah masih ada meja kosong di courtyard sekarang?')"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                  >
-                    <Icon name="send" class="text-[17px]" />
-                    <span data-design-text-token="label-md">DM</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="showToast('Update link copied')"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
-                  >
-                    <Icon name="share" class="text-[17px]" />
-                    <span data-design-text-token="label-md">Share</span>
-                  </button>
-                </footer>
-
-                {/* Inline Comment Drawer */}
-                <div id="comment-2" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
-                  <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-2">
-                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                      <span class="font-semibold text-light-on-surface">Dimas A.</span> Nyaman banget tadi pagi kerja di pojok taman!
-                    </p>
-                  </div>
-                  <form onsubmit="submitComment(event, 'list-comment-2', 'count-comment-2')" class="flex items-center gap-gutter-sm">
-                    <input
-                      type="text"
-                      placeholder="Write a comment..."
-                      aria-label="Write a comment for update 2"
-                      required
-                      class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-                    />
-                    <button
-                      type="submit"
-                      class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
-                      data-design-text-token="label-sm"
-                    >
-                      Post
-                    </button>
-                  </form>
-                </div>
-              </article>
-
-              {/* Thread Post 3 */}
-              <article class="py-gutter-md flex flex-col gap-gutter-sm">
-                <div class="flex items-start gap-gutter-sm">
-                  <img
-                    src={logo.src}
-                    alt={logo.alt}
-                    class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0"
-                  />
-                  <div class="flex-1 min-w-0 flex items-start justify-between gap-gutter-md">
-                    <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">
-                      Bawa tumbler sendiri dapat potongan Rp 3.000 untuk semua menu manual brew &amp; es kopi susu. Pre-order loyang sourdough akhir pekan juga sudah dibuka.
-                    </p>
-                    <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0 mt-0.5" data-design-text-token="mono-sm">{'1d'}</span>
-                  </div>
-                </div>
-
-                <footer class="flex items-center gap-gutter-lg pl-11">
-                  <button
-                    type="button"
-                    onclick="toggleCommentBox('comment-3', this)"
-                    aria-expanded="false"
-                    aria-controls="comment-3"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                  >
-                    <Icon name="chat_bubble_outline" class="text-[17px]" />
-                    <span class="sr-only">Comments on update 3:</span>
-                    <span id="count-comment-3" data-design-text-token="label-md">1</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="dmAboutUpdate('Halo kak, mau pre-order loyang sourdough untuk akhir pekan ya.')"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change"
-                  >
-                    <Icon name="send" class="text-[17px]" />
-                    <span data-design-text-token="label-md">DM</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="showToast('Update link copied')"
-                    class="inline-flex items-center gap-1.5 text-light-on-surface-variant hover:text-light-primary font-label text-label-md transition-colors duration-state-change ml-auto"
-                  >
-                    <Icon name="share" class="text-[17px]" />
-                    <span data-design-text-token="label-md">Share</span>
-                  </button>
-                </footer>
-
-                {/* Inline Comment Drawer */}
-                <div id="comment-3" class="hidden pl-11 pt-gutter-sm flex flex-col gap-gutter-sm">
-                  <div class="flex flex-col gap-1.5 bg-light-surface-container-low p-gutter-sm rounded-sm" id="list-comment-3">
-                    <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                      <span class="font-semibold text-light-on-surface">Sari P.</span> Siap bawa tumbler besok pagi!
-                    </p>
-                  </div>
-                  <form onsubmit="submitComment(event, 'list-comment-3', 'count-comment-3')" class="flex items-center gap-gutter-sm">
-                    <input
-                      type="text"
-                      placeholder="Write a comment..."
-                      aria-label="Write a comment for update 3"
-                      required
-                      class="flex-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-                    />
-                    <button
-                      type="submit"
-                      class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
-                      data-design-text-token="label-sm"
-                    >
-                      Post
-                    </button>
-                  </form>
-                </div>
-              </article>
-              </>)}
             </div>
           </div>
         </div>
       </section>
+
     </main>
 
     <!-- Calm Footer -->
     <footer class="border-t border-light-outline-variant/50 bg-light-surface-container-low">
       <div class="max-w-6xl mx-auto px-page-margin py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
         <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-          {business.name} — Local Tenant Directory Page
+          {business.name} — Dibuat dengan Lokalaku
         </p>
         <div class="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
           <span>{business.address}</span>
@@ -800,240 +620,7 @@ const email = business.contact.whatsapp_number ?? '';
     </footer>
   </div>
 
-  <!-- Bottom-Right Floating Message Popup ("Mari kak, cari apa?") -->
-  <div id="floating-chat-popup" class="fixed bottom-6 right-6 z-40 hidden">
-    <button
-      id="floating-chat-button"
-      type="button"
-      onclick="openChatDrawer()"
-      aria-controls="chat-drawer"
-      aria-haspopup="dialog"
-      class="popup-btn group flex items-center rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-xl hover:border-light-primary"
-      aria-label={`Open chat with ${business.name}`}
-    >
-      <div id="floating-chat-copy" class="popup-copy text-left">
-        <p class="font-title text-title-lg text-light-on-surface whitespace-nowrap" data-design-text-token="title-lg">Mari kak, cari apa?</p>
-        <p class="font-body text-body-md text-light-primary flex items-center gap-1.5" data-design-text-token="body-md">
-          <span class="w-2.5 h-2.5 rounded-full bg-online-dot inline-block" aria-hidden="true"></span>
-          Online • Tap to chat
-        </p>
-      </div>
-      <div class="relative w-12 h-12 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
-        <Icon name="chat" class="text-[24px]" />
-      </div>
-    </button>
-  </div>
-
-  <!-- Full-Height Expandable Chat Drawer -->
-  <aside
-    id="chat-drawer"
-    role="dialog"
-    aria-modal="true"
-    aria-label={`Live chat with ${business.name}`}
-    class="fixed top-3 bottom-3 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[420px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl flex flex-col overflow-hidden hidden"
-  >
-    <!-- Chat Header: Online Status + Voice Call + Close -->
-    <header class="px-gutter-md py-gutter-md bg-light-surface-container-low border-b border-light-outline-variant/60 flex items-center justify-between gap-gutter-sm shrink-0">
-      <div class="flex items-center gap-gutter-sm min-w-0">
-        <div class="relative shrink-0">
-          <img
-            src={logo.src}
-            alt={logo.alt}
-            class="w-10 h-10 rounded-full object-cover border border-light-outline-variant"
-          />
-          <span
-            class="w-3 h-3 rounded-full bg-online-dot border-2 border-light-surface-container-lowest absolute bottom-0 right-0"
-            aria-hidden="true"
-          ></span>
-        </div>
-        <div class="min-w-0">
-          <h3 class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">
-            {business.name}
-          </h3>
-          <p class="font-body text-body-sm text-light-primary flex items-center gap-1" data-design-text-token="body-sm">
-            Online • Replies in {business.expected_reply_minutes ?? 'a few'}m
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-gutter-xs shrink-0">
-        <button
-          type="button"
-          onclick="toggleVoiceCall()"
-          aria-label="Start voice call"
-          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container hover:bg-light-surface-variant transition-colors duration-state-change"
-        >
-          <Icon name="call" class="text-[20px]" />
-        </button>
-        <button
-          type="button"
-          onclick="closeChatDrawer()"
-          aria-label="Close chat"
-          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container text-light-on-surface hover:bg-light-surface-container-high transition-colors duration-state-change"
-        >
-          <Icon name="close" class="text-[20px]" />
-        </button>
-      </div>
-    </header>
-
-    <!-- Active Voice Call Banner (Shown when Voice Call is tapped) -->
-    <div id="voice-call-bar" class="hidden px-gutter-md py-gutter-md bg-light-primary text-light-on-primary flex items-center justify-between gap-gutter-sm shrink-0">
-      <div class="flex items-center gap-gutter-sm">
-        <Icon name="graphic_eq" class="text-[22px]" />
-        <div>
-          <p class="font-label text-label-md" data-design-text-token="label-md">Voice call connected</p>
-          <p id="call-timer" class="font-mono text-mono-sm text-light-on-primary/90 tabular-nums" data-design-text-token="mono-sm">00:12</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-gutter-xs">
-        <button
-          type="button"
-          onclick="showToast('Microphone muted')"
-          aria-label="Mute microphone"
-          class="w-9 h-9 rounded bg-light-primary-container flex items-center justify-center hover:opacity-90"
-        >
-          <Icon name="mic_off" class="text-[18px]" />
-        </button>
-        <button
-          type="button"
-          onclick="toggleVoiceCall()"
-          aria-label="End voice call"
-          class="w-9 h-9 rounded bg-light-error text-light-on-error flex items-center justify-center hover:opacity-90"
-        >
-          <Icon name="call_end" class="text-[18px]" />
-        </button>
-      </div>
-    </div>
-
-    <!-- Conversation Area -->
-    <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-md bg-light-surface">
-      <div
-        class="self-center px-gutter-md py-1 rounded-sm bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm"
-        data-design-text-token="mono-sm"
-      >
-        Today
-      </div>
-
-      <!-- Incoming Greeting -->
-      <div class="max-w-[82%] self-start flex flex-col gap-1">
-        <div class="rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm">
-          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
-            Halo! Mari kak, cari apa? {business.description}
-          </p>
-        </div>
-        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:01</span>
-      </div>
-
-      <!-- Outgoing Sender Message with Read Indicator -->
-      <div class="max-w-[82%] self-end flex flex-col items-end gap-1">
-        <div class="rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm">
-          <p class="font-body text-body-md" data-design-text-token="body-md">
-            Halo kak, mau tanya tentang {business.name}.
-          </p>
-        </div>
-        <div class="flex items-center gap-1 text-light-primary">
-          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:02</span>
-          <Icon name="done_all" class="text-[15px]" />
-          <span class="font-label text-label-sm" data-design-text-token="label-sm">Read</span>
-        </div>
-      </div>
-
-      <!-- Incoming Voice Note Message -->
-      <div class="max-w-[82%] self-start flex flex-col gap-1">
-        <div class="rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
-          <button
-            type="button"
-            onclick="showToast('Playing voice note (0:14)')"
-            aria-label="Play voice note"
-            class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
-          >
-            <Icon name="play_arrow" class="text-[18px]" />
-          </button>
-          <div class="flex items-center gap-1 h-6" aria-hidden="true">
-            <span class="w-1 h-2 rounded-sm bg-light-primary/60"></span>
-            <span class="w-1 h-4 rounded-sm bg-light-primary"></span>
-            <span class="w-1 h-5 rounded-sm bg-light-primary"></span>
-            <span class="w-1 h-3 rounded-sm bg-light-primary/70"></span>
-            <span class="w-1 h-5 rounded-sm bg-light-primary"></span>
-            <span class="w-1 h-2 rounded-sm bg-light-primary/60"></span>
-            <span class="w-1 h-4 rounded-sm bg-light-primary/80"></span>
-            <span class="w-1 h-3 rounded-sm bg-light-primary/60"></span>
-          </div>
-          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums ml-1" data-design-text-token="mono-sm">0:14</span>
-        </div>
-        <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:03</span>
-      </div>
-
-      <!-- Typing Indicator -->
-      <div
-        id="typing-indicator"
-        class="self-start flex items-center gap-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant/50 px-gutter-md py-gutter-sm"
-      >
-        <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-1" aria-hidden="true"></span>
-        <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-2" aria-hidden="true"></span>
-        <span class="w-2 h-2 rounded-full bg-light-primary typing-dot-3" aria-hidden="true"></span>
-        <span class="font-body text-body-sm text-light-on-surface-variant ml-1" data-design-text-token="body-sm">{business.name} is typing...</span>
-      </div>
-    </div>
-
-    <!-- Chat Composer: Attachment, Gallery, Camera, Voice Note, Text Input -->
-    <footer class="p-gutter-sm bg-light-surface-container-low border-t border-light-outline-variant/60 flex flex-col gap-gutter-xs shrink-0">
-      <div class="flex items-center gap-gutter-xs px-1">
-        <button
-          type="button"
-          onclick="attachSample('File: order-list.pdf')"
-          class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
-        >
-          <Icon name="attach_file" class="text-[15px]" />
-          <span data-design-text-token="label-sm">File</span>
-        </button>
-        <button
-          type="button"
-          onclick="attachSample('Photo from gallery')"
-          class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
-        >
-          <Icon name="photo_library" class="text-[15px]" />
-          <span data-design-text-token="label-sm">Gallery</span>
-        </button>
-        <button
-          type="button"
-          onclick="attachSample('Camera snapshot')"
-          class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-sm bg-light-surface-container hover:bg-light-surface-container-high text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change"
-        >
-          <Icon name="photo_camera" class="text-[15px]" />
-          <span data-design-text-token="label-sm">Camera</span>
-        </button>
-      </div>
-
-      <form onsubmit="sendChatMessage(event)" class="flex items-center gap-gutter-xs">
-        <button
-          type="button"
-          id="btn-voice-note"
-          onclick="sendVoiceNote()"
-          aria-label="Send voice note"
-          class="w-10 h-10 rounded bg-light-surface-container text-light-on-surface hover:bg-light-secondary-container hover:text-light-on-secondary-container flex items-center justify-center shrink-0 transition-colors duration-state-change"
-        >
-          <Icon name="mic" class="text-[20px]" />
-        </button>
-        <input
-          id="chat-input"
-          type="text"
-          placeholder="Tulis pesan..."
-          aria-label="Message"
-          class="flex-1 rounded bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-        />
-        <button
-          type="submit"
-          aria-label="Send message"
-          class="w-10 h-10 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container flex items-center justify-center shrink-0 transition-colors duration-state-change"
-        >
-          <Icon name="send" class="text-[19px]" />
-        </button>
-      </form>
-    </footer>
-  </aside>
-
-  <!-- Gallery Detail Modal (Shows Description ONLY in Detail Mode) -->
+  <!-- Lightbox Modal -->
   <div
     id="lightbox-modal"
     role="dialog"
@@ -1069,23 +656,8 @@ const email = business.contact.whatsapp_number ?? '';
     data-design-text-token="label-md"
   ></div>
 
-  <script is:inline define:vars={{ chatIcons }}>
-    // Builds the inline SVG markup used by JS-created chat messages.
-    function lkIcon(name, cls) {
-      return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" width="1em" height="1em" fill="currentColor" class="inline-block align-middle shrink-0 ' +
-        cls +
-        '" aria-hidden="true">' +
-        chatIcons[name] +
-        '</svg>'
-      );
-    }
-    window.lkIcon = lkIcon;
-  </script>
-
   <script is:inline>
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var drawerReturnFocus = null;
     var lightboxReturnFocus = null;
 
     window.addEventListener(
@@ -1099,54 +671,6 @@ const email = business.contact.whatsapp_number ?? '';
       },
       { passive: true },
     );
-
-    function playPopupChime() {
-      try {
-        var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        var ctx = new AudioCtx();
-        var now = ctx.currentTime;
-        var notes = [
-          { freq: 880, start: 0 },
-          { freq: 1174.66, start: 0.11 },
-        ];
-        notes.forEach(function (note) {
-          var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = note.freq;
-          var t = now + note.start;
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(t);
-          osc.stop(t + 0.4);
-        });
-        setTimeout(function () {
-          if (ctx.state !== 'closed') ctx.close();
-        }, 1200);
-      } catch (e) {
-        // Sound is optional; ignore autoplay or audio errors.
-      }
-    }
-
-    setTimeout(function () {
-      var popup = document.getElementById('floating-chat-popup');
-      var button = document.getElementById('floating-chat-button');
-      var drawer = document.getElementById('chat-drawer');
-      if (!popup || !button) return;
-      if (drawer && !drawer.classList.contains('hidden')) return;
-      popup.classList.remove('hidden');
-      playPopupChime();
-      button.classList.remove('popup-popping');
-      void button.offsetWidth;
-      button.classList.add('popup-popping');
-      setTimeout(function () {
-        button.classList.add('popup-open');
-      }, 320);
-    }, 2000);
 
     function toggleFullGallery() {
       var extras = document.querySelectorAll('.extra-gallery-item');
@@ -1199,6 +723,7 @@ const email = business.contact.whatsapp_number ?? '';
 
     function toggleCommentBox(id, trigger) {
       var box = document.getElementById(id);
+      if (!box) return;
       var isHidden = box.classList.toggle('hidden');
       if (trigger) trigger.setAttribute('aria-expanded', String(!isHidden));
     }
@@ -1229,17 +754,11 @@ const email = business.contact.whatsapp_number ?? '';
     document.addEventListener('keydown', function (e) {
       var modal = document.getElementById('lightbox-modal');
       var modalOpen = modal && !modal.classList.contains('hidden');
-      var drawer = document.getElementById('chat-drawer');
-      var drawerOpen = drawer && !drawer.classList.contains('hidden');
-      if (e.key === 'Escape') {
-        if (modalOpen) closeLightbox();
-        else if (drawerOpen) closeChatDrawer();
+      if (e.key === 'Escape' && modalOpen) {
+        closeLightbox();
         return;
       }
-      if (e.key === 'Tab') {
-        if (modalOpen) trapFocus(modal, e);
-        else if (drawerOpen) trapFocus(drawer, e);
-      }
+      if (e.key === 'Tab' && modalOpen) trapFocus(modal, e);
     });
 
     function submitComment(e, listId, countId) {
@@ -1249,89 +768,15 @@ const email = business.contact.whatsapp_number ?? '';
       if (!text) return;
       var p = document.createElement('p');
       p.className = 'font-body text-body-sm text-light-on-surface-variant';
-      p.innerHTML = '<span class="font-semibold text-light-on-surface">You</span> ' + text.replace(/</g, '&lt;');
+      var author = document.createElement('span');
+      author.className = 'font-semibold text-light-on-surface';
+      author.textContent = 'You';
+      p.appendChild(author);
+      p.appendChild(document.createTextNode(' ' + text));
       document.getElementById(listId).appendChild(p);
       var countEl = document.getElementById(countId);
       countEl.textContent = String(parseInt(countEl.textContent, 10) + 1);
       input.value = '';
-    }
-
-    function openChatDrawer(startCall) {
-      var drawer = document.getElementById('chat-drawer');
-      if (drawer.classList.contains('hidden')) {
-        drawerReturnFocus = document.activeElement;
-        drawer.classList.remove('hidden');
-        document.getElementById('floating-chat-popup').classList.add('hidden');
-      }
-      if (startCall) {
-        document.getElementById('voice-call-bar').classList.remove('hidden');
-      }
-      document.getElementById('chat-input').focus();
-    }
-
-    function closeChatDrawer() {
-      document.getElementById('chat-drawer').classList.add('hidden');
-      document.getElementById('floating-chat-popup').classList.remove('hidden');
-      var popupButton = document.getElementById('floating-chat-button');
-      popupButton.classList.add('popup-open');
-      restoreFocus(drawerReturnFocus, popupButton);
-      drawerReturnFocus = null;
-    }
-
-    function toggleVoiceCall() {
-      document.getElementById('voice-call-bar').classList.toggle('hidden');
-    }
-
-    function dmAboutUpdate(prefill) {
-      openChatDrawer();
-      var input = document.getElementById('chat-input');
-      input.value = prefill;
-      input.focus();
-    }
-
-    function appendOutgoingMessage(htmlBody) {
-      var container = document.getElementById('chat-messages');
-      var typing = document.getElementById('typing-indicator');
-      var wrapper = document.createElement('div');
-      wrapper.className = 'max-w-[82%] self-end flex flex-col items-end gap-1';
-      wrapper.innerHTML =
-        '<div class="rounded bg-light-primary text-light-on-primary px-gutter-md py-gutter-sm">' +
-        htmlBody +
-        '</div>' +
-        '<div class="flex items-center gap-1 text-light-primary">' +
-        '<span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Just now</span>' +
-        lkIcon('done_all', 'text-[15px]') +
-        '<span class="font-label text-label-sm">Read</span>' +
-        '</div>';
-      container.insertBefore(wrapper, typing);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    function sendChatMessage(e) {
-      e.preventDefault();
-      var input = document.getElementById('chat-input');
-      var text = input.value.trim();
-      if (!text) return;
-      appendOutgoingMessage('<p class="font-body text-body-md">' + text.replace(/</g, '&lt;') + '</p>');
-      input.value = '';
-    }
-
-    function attachSample(label) {
-      appendOutgoingMessage(
-        '<p class="font-body text-body-md flex items-center gap-1.5">' +
-          lkIcon('attach_file', 'text-[17px]') +
-          label +
-          '</p>',
-      );
-    }
-
-    function sendVoiceNote() {
-      appendOutgoingMessage(
-        '<div class="flex items-center gap-2">' +
-          lkIcon('mic', 'text-[18px]') +
-          '<span class="font-mono text-mono-sm tabular-nums">Voice note • 0:06</span>' +
-          '</div>',
-      );
     }
 
     function showToast(msg) {
@@ -1342,6 +787,26 @@ const email = business.contact.whatsapp_number ?? '';
       window.__toastTimer = setTimeout(function () {
         t.classList.add('hidden');
       }, 2400);
+    }
+
+    function sharePage() {
+      var url = window.location.href;
+      if (navigator.share) {
+        navigator.share({ title: document.title, url: url }).catch(function () {});
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(
+          function () {
+            showToast('Tautan halaman disalin');
+          },
+          function () {
+            showToast(url);
+          },
+        );
+        return;
+      }
+      showToast(url);
     }
   </script>
 </Base>
