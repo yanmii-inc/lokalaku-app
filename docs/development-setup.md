@@ -29,6 +29,22 @@ flutter analyze --fatal-infos
 flutter test
 ```
 
+## Android build
+
+```bash
+cd apps/owner-app
+flutter build apk --debug   # build/app/outputs/flutter-apk/app-debug.apk
+flutter run -d <device>     # install on an emulator or phone
+```
+
+The host in `apps/owner-app/android` is the standard Flutter scaffold:
+`MainActivity` in `src/main/kotlin/id/lokalaku/app`, launch themes in
+`src/main/res/values{,-night}`, and launcher icons generated from
+`apps/tenant-site/public/images/logo.jpg`. The Gradle wrapper runs Gradle
+8.14.5, AGP 8.11.1 and Kotlin 2.3.21 — at or above the minimums Flutter
+3.47.9 accepts, which warns that Gradle 9.1+ and AGP 9.0.1+ will be needed
+soon.
+
 ## Development modes
 
 ### 1. Local fixtures
