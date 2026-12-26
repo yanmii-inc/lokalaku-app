@@ -91,6 +91,20 @@ export class RealtimeClient {
     );
   }
 
+  /** Send a call.* signaling frame over the joined Phoenix topic. */
+  sendCall(event: string, payload: Record<string, unknown>): boolean {
+    if (this.ws?.readyState !== WS_OPEN) return false;
+    this.ws.send(
+      JSON.stringify({
+        topic: this.opts.topic,
+        event,
+        ref: String(++this.ref),
+        payload: { ...this.opts.joinPayload, ...payload },
+      }),
+    );
+    return true;
+  }
+
   private handleMessage(raw: string): void {
     let msg: PhoenixMessage;
     try {

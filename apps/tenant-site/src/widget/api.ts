@@ -8,7 +8,15 @@
  * the synchronous ack / PoW-challenge payloads on the send path.
  */
 
-import type { ChatMessage, ContactConfig, StatusLine, WidgetConfig } from './types.ts';
+import type {
+  ChatAttachment,
+  ChatMessage,
+  ContactConfig,
+  PublicConfigOverlay,
+  StatusLine,
+  TurnCredentials,
+  WidgetConfig,
+} from './types.ts';
 
 export interface PowChallenge {
   challenge_id: string;
@@ -23,6 +31,7 @@ export interface SendResult {
   /** message.ack fields (contract §3), answered synchronously (ADR-006). */
   messageId?: string | null;
   createdAt?: string | null;
+  attachments?: ChatAttachment[];
   autoreply?: ChatMessage | null;
   /** Present on 403 pow_required / 429 — solve, then retry the send (§11). */
   challenge?: PowChallenge | null;
@@ -57,11 +66,40 @@ export class Api {
     };
   }
 
+  /** POST /visitor-attachment — raw binary upload for chat media/voice/file. */
+  async uploadAttachment(
+    blob: Blob,
+    opts: { kind: 'image' | 'video' | 'audio' | 'file'; filename: string; durationSec?: number },
+  ): Promise<{ ok: boolean; status: number; attachment?: ChatAttachment }> {
+    const params = new URLSearchParams({
+      site_key: this.cfg.site_key,
+      visitor_id: this.visitorId,
+      kind: opts.kind,
+      filename: opts.filename,
+    });
+    if (typeof opts.durationSec === 'number' && Number.isFinite(opts.durationSec)) {
+      params.set('duration_sec', opts.durationSec.toFixed(1));
+    }
+    const res = await this.fetchFn(`${this.cfg.api_base}/visitor-attachment?${params}`, {
+      method: 'POST',
+      headers: { 'content-type': blob.type || 'application/octet-stream' },
+      body: blob,
+    });
+    const parsed = ((await res.json().catch(() => null)) ?? {}) as {
+      attachment?: ChatAttachment;
+    };
+    return { ok: res.ok && Boolean(parsed.attachment), status: res.status, attachment: parsed.attachment };
+  }
+
   /** POST /functions/v1/visitor-message — 202 ack; team replies arrive via poll (§7.4). */
   async send(
     clientMsgId: string,
     body: string,
-    extra?: { pow?: { challenge_id: string; nonce: string }; honeypot?: string },
+    extra?: {
+      pow?: { challenge_id: string; nonce: string };
+      honeypot?: string;
+      attachments?: ChatAttachment[];
+    },
   ): Promise<SendResult> {
     const res = await this.fetchFn(`${this.cfg.api_base}/visitor-message`, {
       method: 'POST',
@@ -73,12 +111,14 @@ export class Api {
         client_msg_id: clientMsgId,
         body,
         honeypot: extra?.honeypot ?? '',
+        ...(extra?.attachments?.length ? { attachments: extra.attachments } : {}),
         ...(extra?.pow ? { pow: extra.pow } : {}),
       }),
     });
     const parsed = ((await res.json().catch(() => null)) ?? {}) as {
       message_id?: string | null;
       created_at?: string | null;
+      attachments?: ChatAttachment[];
       autoreply?: ChatMessage | null;
       challenge?: PowChallenge | null;
     };
@@ -88,6 +128,7 @@ export class Api {
       retryAfterSeconds: res.status === 429 ? Number(res.headers.get('retry-after')) || undefined : undefined,
       messageId: parsed.message_id ?? null,
       createdAt: parsed.created_at ?? null,
+      attachments: parsed.attachments,
       autoreply: parsed.autoreply ?? null,
       challenge: parsed.challenge ?? null,
     };
@@ -108,17 +149,119 @@ export class Api {
     return res.status === 204;
   }
 
-  /** GET /public/config — live overlay for §8.6 contact options (WEB-004). */
-  async config(): Promise<ContactConfig | null> {
+  private configCache: { value: PublicConfigOverlay; fetchedAt: number } | null = null;
+
+  /** GET /public/config — live overlay with short cache (30 s) for §8.6 & §5.8. */
+  async publicConfig(maxAgeMs = 30_000): Promise<PublicConfigOverlay | null> {
+    if (this.configCache && Date.now() - this.configCache.fetchedAt < maxAgeMs) {
+      return this.configCache.value;
+    }
     try {
       const res = await this.fetchFn(
         `${this.cfg.api_base}/public/config?site=${encodeURIComponent(this.cfg.site_key)}`,
       );
       if (res.status !== 200) return null;
-      const parsed = (await res.json()) as { contact?: ContactConfig };
-      return parsed.contact ?? null;
+      const parsed = (await res.json()) as {
+        contact?: ContactConfig;
+        availability?: { on_duty: boolean; away_message: string | null };
+        flags?: { live_calls?: boolean; voice_calls?: boolean };
+        calls?: PublicConfigOverlay['calls'];
+      };
+      const value: PublicConfigOverlay = {
+        contact: parsed.contact ?? null,
+        availability: parsed.availability ?? null,
+        flags: parsed.flags ?? null,
+        calls: parsed.calls ?? null,
+      };
+      this.configCache = { value, fetchedAt: Date.now() };
+      return value;
     } catch {
       return null; // baked values stand when the overlay can't load
+    }
+  }
+
+  /** GET /public/config — live overlay for §8.6 contact options (WEB-004). */
+  async config(): Promise<ContactConfig | null> {
+    const overlay = await this.publicConfig();
+    return overlay?.contact ?? null;
+  }
+
+  /** POST /visitor-call — initiate a live voice call (TASK-WEB-005). */
+  async requestCall(entrySource = 'tenant_site'): Promise<{
+    ok: boolean;
+    status: number;
+    call_id?: string;
+    call_status?: string;
+    fallback?: string;
+    reason?: string;
+    ring_timeout_seconds?: number;
+    ice_servers?: { turn_urls?: string[]; stun_urls?: string[] };
+  }> {
+    const res = await this.fetchFn(`${this.cfg.api_base}/visitor-call`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        site_key: this.cfg.site_key,
+        visitor_id: this.visitorId,
+        entry_source: entrySource,
+      }),
+    });
+    const parsed = ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    return {
+      ok: res.ok,
+      status: res.status,
+      call_id: typeof parsed.call_id === 'string' ? parsed.call_id : undefined,
+      call_status: typeof parsed.status === 'string' ? parsed.status : undefined,
+      fallback: typeof parsed.fallback === 'string' ? parsed.fallback : undefined,
+      reason: typeof parsed.reason === 'string' ? parsed.reason : undefined,
+      ring_timeout_seconds:
+        typeof parsed.ring_timeout_seconds === 'number' ? parsed.ring_timeout_seconds : undefined,
+      ice_servers: parsed.ice_servers as { turn_urls?: string[]; stun_urls?: string[] } | undefined,
+    };
+  }
+
+  /** POST /calls/{id}/cancel — cancel a ringing call. */
+  async cancelCall(callId: string): Promise<boolean> {
+    const res = await this.fetchFn(`${this.cfg.api_base}/calls/${encodeURIComponent(callId)}/cancel`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ site_key: this.cfg.site_key, visitor_id: this.visitorId }),
+    });
+    return res.ok;
+  }
+
+  /** POST /calls/{id}/signal — HTTP fallback for SDP/ICE/end signaling. */
+  async signalCall(
+    callId: string,
+    type: string,
+    payload: Record<string, unknown>,
+  ): Promise<boolean> {
+    const res = await this.fetchFn(`${this.cfg.api_base}/calls/${encodeURIComponent(callId)}/signal`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        site_key: this.cfg.site_key,
+        visitor_id: this.visitorId,
+        type,
+        payload,
+      }),
+    });
+    return res.ok;
+  }
+
+  /** GET /turn-credentials — short-lived HMAC TURN/STUN credentials for call. */
+  async turnCredentials(callId: string): Promise<TurnCredentials | null> {
+    try {
+      const params = new URLSearchParams({
+        call: callId,
+        visitor_id: this.visitorId,
+        site_key: this.cfg.site_key,
+      });
+      const res = await this.fetchFn(`${this.cfg.api_base}/turn-credentials?${params}`);
+      if (!res.ok) return null;
+      return (await res.json()) as TurnCredentials;
+    } catch {
+      return null;
     }
   }
 

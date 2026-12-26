@@ -63,7 +63,7 @@ export class FetchMock {
   constructor(public routes: FetchRoute[]) {}
 
   fn = ((url: string, init?: RequestInit): Promise<unknown> => {
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
     this.calls.push({ url, init, body });
     const route = this.routes.find((r) => r.method === (init?.method ?? 'GET') && r.match(url));
     if (!route) return Promise.resolve({ ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) });

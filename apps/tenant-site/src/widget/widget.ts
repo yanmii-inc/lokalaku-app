@@ -12,19 +12,25 @@
  */
 
 import { Api } from './api.ts';
+import { CallController } from './call.ts';
 import { createDemoTransport } from './demo.ts';
 import { getSessionId, getVisitorId } from './identity.ts';
 import { solveChallenge } from './pow.ts';
 import { RealtimeClient } from './realtime.ts';
-import { createUI, type WidgetUI } from './ui.ts';
+import { createUI, type MediaPickSource, type WidgetUI } from './ui.ts';
 import {
   REALTIME_CONTRACT_VERSION,
+  type ChatAttachment,
   type ChatMessage,
   type DomainEvent,
   type PendingMessage,
+  type QuickAnswerItem,
   type StatusLine,
   type WidgetConfig,
 } from './types.ts';
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_VOICE_SECONDS = 120;
 
 export interface WidgetDeps {
   cfg: WidgetConfig;
@@ -80,6 +86,17 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
       onLeadDecline: declineLead,
       onCallbackOpen: openCallback,
       onCallbackSubmit: submitCallback,
+      onCallClick: () => callCtrl.startPreprompt(),
+      onCallConfirm: () => void callCtrl.confirmAndStart(),
+      onCallCancelPreprompt: () => callCtrl.cancelPreprompt(),
+      onCallMute: () => callCtrl.toggleMute(),
+      onCallHangup: () => void callCtrl.hangUp(),
+      onFilePicked: (file, source) => void handleFilePicked(file, source),
+      onLocationSend: (loc) => sendLocation(loc),
+      onVoiceStart: () => void startVoiceRecording(),
+      onVoiceCancel: () => stopVoiceRecording(false),
+      onVoiceSend: () => stopVoiceRecording(true),
+      onQuickAnswer: (qa: QuickAnswerItem) => send(qa.q),
     });
   const leadText = ui.panel.querySelector('.lk-lead-text') as HTMLElement | null;
   if (leadText) {
@@ -88,13 +105,8 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
   const title = ui.panel.querySelector('.lk-title') as HTMLElement | null;
   if (title) title.textContent = cfg.business_name;
   ui.setStatus(cfg.status_line);
-  // §8.6 live overlay: §6.7 callback form availability and the contact
-  // toggles arrive from /public/config (WEB-004 AC2); if the overlay fetch
-  // fails the panel simply shows no contact row — baked values stand.
-  void api.config().then((c) => {
-    if (c) ui.setContact(c);
-  });
-
+  ui.setQuickAnswers?.(cfg.quick_answers ?? []);
+  ui.setShopLocation?.(cfg.location ?? null);
   // ===== Message store + dedup (sorted by created_at then id, §7.2) =====
   let lastSeenAt: string | null = null; // gap-fill anchor (§7.1)
   const seen = new Set<string>();
@@ -140,6 +152,46 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
   });
   rt.connect();
 
+  const callCtrl = new CallController({
+    api,
+    rt,
+    ui: {
+      setCallState: (s, d) => ui.setCallState?.(s, d),
+      showPreprompt: () => ui.showPreprompt?.(),
+      hidePreprompt: () => ui.hidePreprompt?.(),
+      setMuted: (m) => ui.setMuted?.(m),
+      attachRemoteAudio: (s) => ui.attachRemoteAudio?.(s),
+      clearRemoteAudio: () => ui.clearRemoteAudio?.(),
+      onCallFallback: (_reason, message) => {
+        ui.notice(message);
+        openCallback();
+      },
+    },
+  });
+
+  function syncCallGate(
+    liveCalls: boolean,
+    onDuty: boolean,
+    callsConfig?: WidgetConfig['calls'],
+  ): void {
+    const enabled = liveCalls && onDuty;
+    ui.setCallEnabled?.(enabled);
+    callCtrl.updateAvailability(liveCalls, onDuty, callsConfig ?? null);
+  }
+  syncCallGate(cfg.flags?.live_calls === true, cfg.availability.on_duty, cfg.calls);
+
+  // §8.6 live overlay + §5.8 live_calls/availability gate (short-cached).
+  function refreshPublicOverlay(): void {
+    void api.publicConfig().then((overlay) => {
+      if (!overlay) return;
+      if (overlay.contact) ui.setContact(overlay.contact);
+      const live = overlay.flags?.live_calls ?? cfg.flags?.live_calls ?? false;
+      const onDuty = overlay.availability?.on_duty ?? cfg.availability.on_duty;
+      syncCallGate(live, onDuty, overlay.calls ?? cfg.calls);
+    });
+  }
+  refreshPublicOverlay();
+
   // ===== Boot: restore history, then bubble after the configured delay =====
   // Track bubble display alongside the delayed reveal (wrap before first use).
   const realShowBubbleAfter = ui.showBubbleAfter.bind(ui);
@@ -154,34 +206,46 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
   // ===== Send path: optimistic render → HTTP → synchronous ack (ADR-006) =====
   let sendSeq = 0;
   let pendingPow: { challenge_id: string; nonce: string } | null = null;
-  let lastUnsent: { clientMsgId: string; body: string } | null = null;
+  let lastUnsent: { clientMsgId: string; body: string; attachments?: ChatAttachment[] } | null = null;
 
-  function send(body: string): void {
-    const clientMsgId = `c${Date.now().toString(36)}-${++sendSeq}-${crypto.randomUUID().slice(0, 8)}`;
-    lastUnsent = { clientMsgId, body };
+  function nextClientMsgId(): string {
+    return `c${Date.now().toString(36)}-${++sendSeq}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+
+  function send(body: string, attachments?: ChatAttachment[]): void {
+    const clientMsgId = nextClientMsgId();
+    lastUnsent = { clientMsgId, body, attachments };
     ui.addMessage({
       id: clientMsgId,
       client_msg_id: clientMsgId,
       body,
       sender: 'visitor',
       sender_label: null,
+      ...(attachments?.length ? { attachments } : {}),
       created_at: new Date().toISOString(),
       state: 'sending',
     } as PendingMessage);
-    void doPost(clientMsgId, body);
+    void doPost(clientMsgId, body, attachments);
     armLeadTimer();
     visitorTyping(false);
   }
 
-  async function doPost(clientMsgId: string, body: string): Promise<void> {
-    const res = await api.send(clientMsgId, body, pendingPow ? { pow: pendingPow } : undefined);
+  async function doPost(
+    clientMsgId: string,
+    body: string,
+    attachments?: ChatAttachment[],
+  ): Promise<void> {
+    const res = await api.send(clientMsgId, body, {
+      ...(pendingPow ? { pow: pendingPow } : {}),
+      ...(attachments?.length ? { attachments } : {}),
+    });
     if (res.queued) {
       // message.ack arrives in the response body now (contract §3, ADR-006).
       if (res.messageId) seen.add(res.messageId); // history poll must not double-render
       // The ack's server timestamp seeds/advances the poll anchor even when
       // history was empty at boot (§7.1: anchor is a server created_at).
       if (res.createdAt && (!lastSeenAt || res.createdAt > lastSeenAt)) lastSeenAt = res.createdAt;
-      ui.ackPending(clientMsgId);
+      ui.ackPending(clientMsgId, res.attachments);
       if (res.autoreply) {
         addMessage(res.autoreply);
         api.track('autoreply_shown');
@@ -207,12 +271,172 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
       const nonce = await solveChallenge(challengeId, difficultyBits);
       pendingPow = { challenge_id: challengeId, nonce };
       if (lastUnsent) {
-        const { clientMsgId, body } = lastUnsent;
-        void doPost(clientMsgId, body); // retry with the solution attached (§11)
+        const { clientMsgId, body, attachments } = lastUnsent;
+        void doPost(clientMsgId, body, attachments); // retry with the solution attached (§11)
       }
     } catch {
       ui.notice('Verifikasi keamanan gagal. Coba lagi.');
     }
+  }
+
+  // ===== Attachments: camera/gallery/file, location pin, voice note =====
+  function attachmentKindFor(mime: string, source: MediaPickSource): 'image' | 'video' | 'audio' | 'file' {
+    if (mime.startsWith('image/')) return 'image';
+    if (mime.startsWith('video/')) return 'video';
+    if (mime.startsWith('audio/')) return 'audio';
+    return source === 'camera' || source === 'gallery' ? 'image' : 'file';
+  }
+
+  async function uploadAndSendBlob(
+    blob: Blob,
+    kind: 'image' | 'video' | 'audio' | 'file',
+    filename: string,
+    durationSec?: number,
+  ): Promise<void> {
+    ui.notice('');
+    if (blob.size <= 0) {
+      ui.notice('File kosong tidak dapat dikirim.');
+      return;
+    }
+    if (blob.size > MAX_UPLOAD_BYTES) {
+      ui.notice('Ukuran file maksimal 10 MB.');
+      return;
+    }
+    const clientMsgId = nextClientMsgId();
+    const localUrl = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(blob) : undefined;
+    const optimistic: ChatAttachment = {
+      kind,
+      name: filename,
+      mime_type: blob.type || 'application/octet-stream',
+      size_bytes: blob.size,
+      ...(typeof durationSec === 'number' ? { duration_sec: durationSec } : {}),
+      ...(localUrl ? { url: localUrl } : {}),
+    };
+    ui.addMessage({
+      id: clientMsgId,
+      client_msg_id: clientMsgId,
+      body: '',
+      sender: 'visitor',
+      sender_label: null,
+      attachments: [optimistic],
+      created_at: new Date().toISOString(),
+      state: 'sending',
+    } as PendingMessage);
+
+    const up = await api.uploadAttachment(blob, { kind, filename, durationSec });
+    if (!up.ok || !up.attachment) {
+      ui.markPendingFailed(clientMsgId);
+      ui.notice(
+        up.status === 415
+          ? 'Format file tidak didukung.'
+          : up.status === 413
+            ? 'Ukuran file maksimal 10 MB.'
+            : up.status === 429
+              ? 'Terlalu banyak unggahan. Coba lagi sebentar.'
+              : 'Lampiran gagal diunggah. Coba lagi.',
+      );
+      return;
+    }
+    const refPayload: ChatAttachment = { id: up.attachment.id, kind: up.attachment.kind };
+    lastUnsent = { clientMsgId, body: '', attachments: [refPayload] };
+    void doPost(clientMsgId, '', [refPayload]);
+    armLeadTimer();
+  }
+
+  async function handleFilePicked(file: File, source: MediaPickSource): Promise<void> {
+    const kind = attachmentKindFor(file.type, source);
+    await uploadAndSendBlob(file, kind, file.name || 'lampiran');
+  }
+
+  function sendLocation(loc: { lat: number; lng: number; label?: string; address?: string }): void {
+    send('', [{ kind: 'location', ...loc }]);
+  }
+
+  let recorder: MediaRecorder | null = null;
+  let recStream: MediaStream | null = null;
+  let recChunks: BlobPart[] = [];
+  let recTimer: ReturnType<typeof setInterval> | null = null;
+  let recStartedAt = 0;
+  let recSendOnStop = false;
+
+  function pickAudioMime(): string {
+    const MR = (globalThis as { MediaRecorder?: typeof MediaRecorder }).MediaRecorder;
+    if (!MR?.isTypeSupported) return '';
+    for (const mime of ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']) {
+      if (MR.isTypeSupported(mime)) return mime;
+    }
+    return '';
+  }
+
+  function cleanupRecorder(): void {
+    if (recTimer) clearInterval(recTimer);
+    recTimer = null;
+    if (recStream) {
+      for (const t of recStream.getTracks()) t.stop();
+      recStream = null;
+    }
+    recorder = null;
+    recChunks = [];
+    ui.setRecording?.(false, 0);
+  }
+
+  async function startVoiceRecording(): Promise<void> {
+    if (recorder) return;
+    const md = navigator.mediaDevices;
+    const MR = (globalThis as { MediaRecorder?: typeof MediaRecorder }).MediaRecorder;
+    if (!md?.getUserMedia || !MR) {
+      ui.notice('Browser ini tidak mendukung perekaman pesan suara.');
+      return;
+    }
+    ui.notice('');
+    try {
+      recStream = await md.getUserMedia({ audio: true });
+    } catch {
+      ui.notice('Izin mikrofon ditolak.');
+      return;
+    }
+    const mime = pickAudioMime();
+    try {
+      recorder = mime ? new MR(recStream, { mimeType: mime }) : new MR(recStream);
+    } catch {
+      cleanupRecorder();
+      ui.notice('Gagal memulai perekaman suara.');
+      return;
+    }
+    recChunks = [];
+    recSendOnStop = false;
+    recStartedAt = Date.now();
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+    };
+    recorder.onstop = () => {
+      const shouldSend = recSendOnStop;
+      const elapsed = Math.max(0.5, (Date.now() - recStartedAt) / 1000);
+      const chunks = recChunks;
+      const recMime = (recorder?.mimeType || mime || 'audio/webm').split(';')[0];
+      cleanupRecorder();
+      if (shouldSend && chunks.length) {
+        const ext = recMime.includes('ogg') ? 'ogg' : recMime.includes('mp4') ? 'm4a' : 'webm';
+        const blob = new Blob(chunks, { type: recMime });
+        void uploadAndSendBlob(blob, 'audio', `pesan-suara.${ext}`, Number(elapsed.toFixed(1)));
+      }
+    };
+    recorder.start();
+    ui.closeTray?.();
+    ui.closeLocationPicker?.();
+    ui.setRecording?.(true, 0);
+    recTimer = setInterval(() => {
+      const sec = Math.floor((Date.now() - recStartedAt) / 1000);
+      ui.setRecording?.(true, sec);
+      if (sec >= MAX_VOICE_SECONDS) stopVoiceRecording(true);
+    }, 500);
+  }
+
+  function stopVoiceRecording(sendAfter: boolean): void {
+    if (!recorder) return;
+    recSendOnStop = sendAfter;
+    if (recorder.state !== 'inactive') recorder.stop();
+    else cleanupRecorder();
   }
 
   // ===== Domain events (contract §3) =====
@@ -256,6 +480,9 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
         break;
       }
       default:
+        if (ev.event.startsWith('call.')) {
+          callCtrl.handleDomainEvent(ev);
+        }
         break; // unknown events are backward-compatible additions (§10)
     }
   }
@@ -342,6 +569,7 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
   // ===== Panel open/close: the visitor opens it, never the site (§8.5) =====
   let everOpened = false;
   function closePanel(): void {
+    stopVoiceRecording(false);
     ui.close();
     ui.bubble.classList.add('visible');
     ui.bubble.focus();
@@ -352,6 +580,7 @@ export function initWidget(deps: WidgetDeps): { api: Api; ui: WidgetUI; rt: Real
     } else {
       ui.open();
       ui.hideBubble();
+      refreshPublicOverlay();
       // Freshness on open: pull anything that arrived while closed (§7.4).
       if (lastSeenAt) void fetchAndRender(lastSeenAt);
       if (!everOpened) {

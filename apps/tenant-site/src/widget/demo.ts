@@ -3,7 +3,7 @@
  * Zero network requests: intercepts widget HTTP calls and provides a no-op
  * Phoenix-compatible WebSocket.
  */
-import type { ChatMessage, WidgetConfig } from './types.ts';
+import type { ChatAttachment, ChatMessage, WidgetConfig } from './types.ts';
 
 function jsonRes(status: number, body?: unknown): Response {
   if (status === 204) return new Response(null, { status: 204 });
@@ -61,7 +61,32 @@ export function createDemoTransport(cfg: WidgetConfig): {
           whatsapp_enabled: true,
           tel_enabled: true,
         },
+        availability: { on_duty: true, away_message: null },
+        flags: { live_calls: true, voice_calls: true },
       });
+    }
+
+    if (path.endsWith('/visitor-attachment')) {
+      const kind = (parsed.searchParams.get('kind') ?? 'file') as ChatAttachment['kind'];
+      const name = parsed.searchParams.get('filename') ?? 'lampiran';
+      const durRaw = parsed.searchParams.get('duration_sec');
+      const dur = durRaw ? Number(durRaw) : undefined;
+      const blob = init?.body instanceof Blob ? init.body : null;
+      const url = blob && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(blob) : undefined;
+      const att: ChatAttachment = {
+        id: `demo-att-${++seq}`,
+        kind,
+        name,
+        mime_type: blob?.type || 'application/octet-stream',
+        size_bytes: blob?.size ?? 0,
+        ...(typeof dur === 'number' && Number.isFinite(dur) ? { duration_sec: dur } : {}),
+        ...(url ? { url } : {}),
+      };
+      return jsonRes(201, { attachment: att });
+    }
+
+    if (path.endsWith('/visitor-call')) {
+      return jsonRes(200, { status: 'busy_fallback', reason: 'no_recipients', fallback: 'callback' });
     }
 
     if (path.endsWith('/visitor-history')) {
@@ -76,6 +101,7 @@ export function createDemoTransport(cfg: WidgetConfig): {
 
     if (path.endsWith('/visitor-message')) {
       const msgBody = String(data.body ?? '');
+      const attachments = Array.isArray(data.attachments) ? (data.attachments as ChatAttachment[]) : undefined;
       if (msgBody.trim() === '__demo_429__') {
         return jsonRes(429, { retry_after_seconds: 30 });
       }
@@ -88,17 +114,20 @@ export function createDemoTransport(cfg: WidgetConfig): {
         body: msgBody,
         sender: 'visitor',
         sender_label: null,
+        ...(attachments?.length ? { attachments } : {}),
         created_at: now,
       });
+      const replyInput =
+        msgBody || (attachments?.length ? `[Lampiran: ${attachments[0].label ?? attachments[0].name ?? attachments[0].kind}]` : '');
       const autoreply: ChatMessage = {
         id: replyId,
-        body: demoReplyText(msgBody, cfg.business_name),
+        body: demoReplyText(replyInput, cfg.business_name),
         sender: 'team',
         sender_label: cfg.business_name,
         created_at: replyTs,
       };
       messages.push(autoreply);
-      return jsonRes(202, { message_id: msgId, created_at: now, autoreply });
+      return jsonRes(202, { message_id: msgId, created_at: now, attachments, autoreply });
     }
 
     if (path.endsWith('/visitor-callback')) {
