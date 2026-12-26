@@ -8,15 +8,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/config_provider.dart';
 
+const String kLiveCallsFeatureFlag = 'live_calls';
 const String kVoiceCallsFeatureFlag = 'voice_calls';
 
 /// Real-device matrix gate (PRD §6.2). Off until the matrix is signed off.
 final voiceCallDeviceGateProvider = Provider<bool>((ref) => false);
 
-/// True only when both the feature flag and the device gate are on.
+/// True only when both the `live_calls` (or legacy `voice_calls`) feature flag
+/// and the device gate are on.
 final voiceCallsEnabledProvider = Provider<bool>((ref) {
   final config = ref.watch(configProvider).valueOrNull;
-  final flagOn = config?.featureFlags[kVoiceCallsFeatureFlag] ?? false;
+  final flagOn = config?.featureFlags[kLiveCallsFeatureFlag] ??
+      config?.featureFlags[kVoiceCallsFeatureFlag] ??
+      false;
   return flagOn && ref.watch(voiceCallDeviceGateProvider);
 });
 

@@ -50,6 +50,9 @@ class VoiceCallSession {
     this.held = false,
     this.outcome,
     this.errorDetail,
+    this.claimedByDisplay,
+    this.durationSeconds = 0,
+    this.postCallNote = '',
   });
 
   final String id;
@@ -69,6 +72,9 @@ class VoiceCallSession {
   final bool held;
   final VoiceCallOutcome? outcome;
   final String? errorDetail;
+  final String? claimedByDisplay;
+  final int durationSeconds;
+  final String postCallNote;
 
   VoiceCallSession copyWith({
     VoiceCallPhase? phase,
@@ -78,6 +84,9 @@ class VoiceCallSession {
     VoiceCallOutcome? outcome,
     String? errorDetail,
     bool clearError = false,
+    String? claimedByDisplay,
+    int? durationSeconds,
+    String? postCallNote,
   }) {
     return VoiceCallSession(
       id: id,
@@ -97,12 +106,17 @@ class VoiceCallSession {
       held: held ?? this.held,
       outcome: outcome ?? this.outcome,
       errorDetail: clearError ? null : (errorDetail ?? this.errorDetail),
+      claimedByDisplay: claimedByDisplay ?? this.claimedByDisplay,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      postCallNote: postCallNote ?? this.postCallNote,
     );
   }
 }
 
 class VoiceCallController extends StateNotifier<VoiceCallSession?> {
   VoiceCallController() : super(null);
+
+  VoiceCallSession? get currentSession => state;
 
   /// Starts ringing for [session]. Used by TASK-MOB-021's incoming-call event
   /// and by the demo preview.
@@ -180,6 +194,31 @@ class VoiceCallController extends StateNotifier<VoiceCallSession?> {
     final current = state;
     if (current == null || current.phase != VoiceCallPhase.active) return;
     state = current.copyWith(held: !current.held);
+  }
+
+  /// Stops ringing on loser devices with `"Dijawab oleh {nama}"`.
+  void markClaimedByOther(String display) {
+    final current = state;
+    if (current == null) return;
+    state = current.copyWith(
+      phase: VoiceCallPhase.ended,
+      outcome: VoiceCallOutcome.answered,
+      claimedByDisplay: display,
+      errorDetail: display,
+      held: false,
+    );
+  }
+
+  void setDurationSeconds(int seconds) {
+    final current = state;
+    if (current == null) return;
+    state = current.copyWith(durationSeconds: seconds);
+  }
+
+  void setPostCallNote(String note) {
+    final current = state;
+    if (current == null) return;
+    state = current.copyWith(postCallNote: note);
   }
 
   /// Ends the active call and brings the next queued visitor to ringing.

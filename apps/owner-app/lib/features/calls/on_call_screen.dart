@@ -820,6 +820,25 @@ class _TerminalCard extends StatelessWidget {
               style: AppTypography.monoSm.copyWith(color: titleColor),
             ),
           ],
+          if (!failed && (session.claimedByDisplay ?? '').isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              session.claimedByDisplay!,
+              key: const Key('call-claimed-by'),
+              textAlign: TextAlign.center,
+              style: AppTypography.labelLg.copyWith(color: titleColor),
+            ),
+          ],
+          if (!failed && !declined && (session.claimedByDisplay ?? '').isEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Durasi: ${session.durationSeconds ~/ 60}:${(session.durationSeconds % 60).toString().padLeft(2, '0')}',
+              key: const Key('call-logged-duration'),
+              style: AppTypography.monoSm.copyWith(color: bodyColor),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _PostCallNoteField(session: session, palette: palette),
+          ],
           const SizedBox(height: AppSpacing.xl),
           _PillAction(
             key: const Key('call-back-to-chat'),
@@ -866,6 +885,74 @@ class _PillAction extends StatelessWidget {
         textStyle: AppTypography.labelLg,
         tapTargetSize: MaterialTapTargetSize.padded,
       ),
+    );
+  }
+}
+
+class _PostCallNoteField extends ConsumerStatefulWidget {
+  const _PostCallNoteField({required this.session, required this.palette});
+
+  final VoiceCallSession session;
+  final _CallPalette palette;
+
+  @override
+  ConsumerState<_PostCallNoteField> createState() => _PostCallNoteFieldState();
+}
+
+class _PostCallNoteFieldState extends ConsumerState<_PostCallNoteField> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.session.postCallNote);
+  bool _saved = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const Key('call-post-note-input'),
+          controller: _ctrl,
+          maxLines: 2,
+          style: AppTypography.bodyMd.copyWith(color: widget.palette.onCall),
+          decoration: InputDecoration(
+            hintText: 'Tambah catatan panggilan…',
+            hintStyle: AppTypography.bodyMd.copyWith(color: widget.palette.onCallMuted),
+            filled: true,
+            fillColor: widget.palette.tint,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              borderSide: BorderSide(color: widget.palette.stroke),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              borderSide: BorderSide(color: widget.palette.stroke),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            key: const Key('call-post-note-save'),
+            onPressed: () {
+              ref
+                  .read(voiceCallControllerProvider.notifier)
+                  .setPostCallNote(_ctrl.text.trim());
+              setState(() => _saved = true);
+            },
+            child: Text(
+              _saved ? 'Catatan tersimpan' : 'Tambah catatan',
+              style: AppTypography.labelMd.copyWith(color: widget.palette.onCall),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
