@@ -106,6 +106,7 @@ class ContactOptions {
 
 class BusinessProfile {
   const BusinessProfile({
+    this.slug = '',
     required this.name,
     this.category = '',
     this.description = '',
@@ -129,6 +130,7 @@ class BusinessProfile {
     this.websiteUrl = '',
   });
 
+  final String slug;
   final String name;
   final String category;
   final String description;
@@ -160,6 +162,7 @@ class BusinessProfile {
   final String websiteUrl;
 
   BusinessProfile copyWith({
+    String? slug,
     String? name,
     String? category,
     String? description,
@@ -182,6 +185,7 @@ class BusinessProfile {
     String? xThreads,
     String? websiteUrl,
   }) => BusinessProfile(
+    slug: slug ?? this.slug,
     name: name ?? this.name,
     category: category ?? this.category,
     description: description ?? this.description,
@@ -228,6 +232,7 @@ class BusinessProfile {
     final profile = strMap(settings['profile']);
     final chat = strMap(settings['chat']);
     return BusinessProfile(
+      slug: (row['slug'] ?? '') as String,
       name: (row['name'] ?? '') as String,
       category: (row['category'] ?? '') as String,
       description: (row['description'] ?? '') as String,
@@ -293,6 +298,7 @@ class BusinessProfile {
   @override
   bool operator ==(Object other) =>
       other is BusinessProfile &&
+      other.slug == slug &&
       other.name == name &&
       other.category == category &&
       other.description == description &&
@@ -317,6 +323,7 @@ class BusinessProfile {
 
   @override
   int get hashCode => Object.hash(
+    slug,
     name,
     category,
     description,

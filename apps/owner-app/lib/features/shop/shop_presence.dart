@@ -2,6 +2,7 @@
 // 36:3 (Shop Presence mobile) and 36:240 (Shop Presence desktop).
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,18 +28,22 @@ class ShopPresenceForm {
   double? lng;
   bool seeded = false;
 
-  void seed(BusinessProfile profile) {
-    if (seeded) return;
-    description.text = profile.description;
-    address.text = profile.address;
-    email.text = profile.email;
-    phone.text = profile.contactPhone.isNotEmpty ? profile.contactPhone : profile.whatsapp;
-    instagram.text = profile.instagram;
-    xThreads.text = profile.xThreads;
-    websiteUrl.text = profile.websiteUrl;
-    lat = profile.lat;
-    lng = profile.lng;
-    seeded = true;
+  void seed(BusinessProfile profile, {String accountEmail = ''}) {
+    if (!seeded) {
+      description.text = profile.description;
+      address.text = profile.address;
+      email.text = profile.email.trim().isNotEmpty ? profile.email.trim() : accountEmail.trim();
+      phone.text = profile.contactPhone.isNotEmpty ? profile.contactPhone : profile.whatsapp;
+      instagram.text = profile.instagram;
+      xThreads.text = profile.xThreads;
+      websiteUrl.text = profile.websiteUrl;
+      lat = profile.lat;
+      lng = profile.lng;
+      seeded = true;
+    } else if (email.text.trim().isEmpty && accountEmail.trim().isNotEmpty) {
+      // Account profile can finish loading after the business profile.
+      email.text = accountEmail.trim();
+    }
   }
 
   BusinessProfile applyTo(BusinessProfile base) {
@@ -68,7 +73,7 @@ class ShopPresenceForm {
   }
 }
 
-class ShopPresenceView extends StatelessWidget {
+class ShopPresenceView extends StatefulWidget {
   const ShopPresenceView({
     super.key,
     required this.businessId,
@@ -93,26 +98,61 @@ class ShopPresenceView extends StatelessWidget {
   final Widget? tools;
 
   @override
+  State<ShopPresenceView> createState() => _ShopPresenceViewState();
+}
+
+class _ShopPresenceViewState extends State<ShopPresenceView> {
+  final _scrollController = ScrollController();
+  final _scrollOffset = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _scrollOffset.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final offset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+    _scrollOffset.value = offset < 0 ? 0 : offset;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final brand = _PresenceBrandCard(
-      businessId: businessId,
-      businessName: businessName,
-      form: form,
-      isDesktop: isDesktop,
-      isOwner: isOwner,
+      businessId: widget.businessId,
+      businessName: widget.businessName,
+      form: widget.form,
+      isDesktop: widget.isDesktop,
+      isOwner: widget.isOwner,
+      scrollOffset: _scrollOffset,
     );
     final address = _PresenceAddressCard(
-      businessId: businessId,
-      form: form,
-      isDesktop: isDesktop,
-      isOwner: isOwner,
-      onPinPicked: onPinPicked,
+      businessId: widget.businessId,
+      form: widget.form,
+      isDesktop: widget.isDesktop,
+      isOwner: widget.isOwner,
+      onPinPicked: widget.onPinPicked,
     );
-    final contact = _PresenceContactCard(form: form, isDesktop: isDesktop, isOwner: isOwner);
+    final contact = _PresenceContactCard(
+      form: widget.form,
+      isDesktop: widget.isDesktop,
+      isOwner: widget.isOwner,
+    );
+    final tools = widget.tools;
+    final staffSummary = widget.staffSummary;
 
-    if (!isDesktop) {
+    if (!widget.isDesktop) {
       return ListView(
         key: const Key('shop-presence-scroll'),
+        controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.lg,
@@ -125,13 +165,14 @@ class ShopPresenceView extends StatelessWidget {
           address,
           const SizedBox(height: AppSpacing.lg),
           contact,
-          if (tools != null) ...[const SizedBox(height: AppSpacing.lg), tools!],
+          if (tools != null) ...[const SizedBox(height: AppSpacing.lg), tools],
         ],
       );
     }
 
     return SingleChildScrollView(
       key: const Key('shop-presence-scroll'),
+      controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
         AppSpacing.lg,
@@ -153,7 +194,7 @@ class ShopPresenceView extends StatelessWidget {
                     brand,
                     const SizedBox(height: AppSpacing.lg),
                     address,
-                    if (tools != null) ...[const SizedBox(height: AppSpacing.lg), tools!],
+                    if (tools != null) ...[const SizedBox(height: AppSpacing.lg), tools],
                   ],
                 ),
               ),
@@ -166,7 +207,7 @@ class ShopPresenceView extends StatelessWidget {
                     contact,
                     if (staffSummary != null) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      staffSummary!,
+                      staffSummary,
                     ],
                   ],
                 ),
@@ -186,6 +227,7 @@ class _PresenceBrandCard extends ConsumerStatefulWidget {
     required this.form,
     required this.isDesktop,
     required this.isOwner,
+    required this.scrollOffset,
   });
 
   final String businessId;
@@ -193,12 +235,18 @@ class _PresenceBrandCard extends ConsumerStatefulWidget {
   final ShopPresenceForm form;
   final bool isDesktop;
   final bool isOwner;
+  final ValueListenable<double> scrollOffset;
 
   @override
   ConsumerState<_PresenceBrandCard> createState() => _PresenceBrandCardState();
 }
 
 class _PresenceBrandCardState extends ConsumerState<_PresenceBrandCard> {
+  // Hero collapses over this scroll distance; larger offsets stay collapsed.
+  static const double _collapseDistance = 148;
+  // Image drifts slower than the viewport for a parallax depth cue.
+  static const double _parallaxFactor = 0.35;
+
   Timer? _pollTimer;
   List<Photo> _photos = const [];
 
@@ -223,16 +271,12 @@ class _PresenceBrandCardState extends ConsumerState<_PresenceBrandCard> {
   }
 
   Future<void> _openLogo() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => BrandLogoScreen(businessId: widget.businessId)));
+    await pushAppDetail<bool?>(context, (_) => BrandLogoScreen(businessId: widget.businessId));
     if (mounted) ref.invalidate(photosProvider(widget.businessId));
   }
 
   Future<void> _openHero() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => BrandHeroScreen(businessId: widget.businessId)));
+    await pushAppDetail<bool?>(context, (_) => BrandHeroScreen(businessId: widget.businessId));
     if (mounted) ref.invalidate(photosProvider(widget.businessId));
   }
 
@@ -241,7 +285,8 @@ class _PresenceBrandCardState extends ConsumerState<_PresenceBrandCard> {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.counterlineColors;
     final scheme = Theme.of(context).colorScheme;
-    final heroHeight = widget.isDesktop ? 220.0 : 190.0;
+    final expandedHeroHeight = widget.isDesktop ? 220.0 : 190.0;
+    final collapsedHeroHeight = widget.isDesktop ? 84.0 : 72.0;
     final logoSize = widget.isDesktop ? 88.0 : 78.0;
 
     final async = ref.watch(photosProvider(widget.businessId));
@@ -291,163 +336,186 @@ class _PresenceBrandCardState extends ConsumerState<_PresenceBrandCard> {
       color: scheme.primary,
     );
 
-    return ShopCard(
-      key: const Key('shop-brand-card'),
-      padding: EdgeInsets.zero,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ValueListenableBuilder<double>(
+      valueListenable: widget.scrollOffset,
+      builder: (context, scrollOffset, _) {
+        final progress = (scrollOffset / _collapseDistance).clamp(0.0, 1.0);
+        final collapse = Curves.easeOutCubic.transform(progress);
+        final heroHeight =
+            expandedHeroHeight - (expandedHeroHeight - collapsedHeroHeight) * collapse;
+        final parallaxShift =
+            (expandedHeroHeight - collapsedHeroHeight) * _parallaxFactor * collapse;
+
+        return ShopCard(
+          key: const Key('shop-brand-card'),
+          padding: EdgeInsets.zero,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.xxl)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.xxl)),
+                    child: SizedBox(
+                      key: const Key('shop-hero-viewport'),
+                      height: heroHeight,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Positioned(
+                            key: const Key('shop-hero-parallax'),
+                            top: -parallaxShift,
+                            left: 0,
+                            right: 0,
+                            height: expandedHeroHeight,
+                            child: heroUrl != null
+                                ? Image.network(
+                                    heroUrl,
+                                    key: const Key('shop-hero-image'),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => heroFallback(),
+                                  )
+                                : heroFallback(),
+                          ),
+                          if (widget.isOwner)
+                            Positioned(
+                              top: AppSpacing.md,
+                              right: AppSpacing.md,
+                              child: ShopTonalPill(
+                                key: const Key('shop-change-hero'),
+                                label: widget.isDesktop
+                                    ? l10n.shopReplaceHero
+                                    : l10n.shopChangeHero,
+                                background: colors.surfaceContainerLowest.withValues(alpha: 0.94),
+                                onPressed: _openHero,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      widget.isDesktop ? AppSpacing.md : 46,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.isDesktop)
+                          Row(
+                            children: [
+                              const SizedBox(width: 104),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.businessName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.headlineMd.copyWith(
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      shopDomain(widget.businessName),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodySm.copyWith(
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (widget.isDesktop) const SizedBox(height: AppSpacing.md),
+                        ShopLabeledField(
+                          label: l10n.shopShortDescription,
+                          controller: widget.form.description,
+                          fieldKey: const Key('shop-description-field'),
+                          maxLines: 3,
+                          minLines: 2,
+                          readOnly: !widget.isOwner,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Positioned(
+                left: AppSpacing.lg,
+                top: heroHeight - logoSize * 0.5,
                 child: SizedBox(
-                  height: heroHeight,
+                  width: logoSize,
+                  height: logoSize,
                   child: Stack(
-                    fit: StackFit.expand,
+                    clipBehavior: Clip.none,
                     children: [
-                      if (heroUrl != null)
-                        Image.network(
-                          heroUrl,
-                          key: const Key('shop-hero-image'),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => heroFallback(),
-                        )
-                      else
-                        heroFallback(),
+                      Container(
+                        key: const Key('shop-logo'),
+                        width: logoSize,
+                        height: logoSize,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.surfaceContainerLowest, width: 4),
+                          boxShadow: [
+                            BoxShadow(
+                              color: scheme.onSurface.withValues(alpha: 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: logoUrl != null
+                            ? ClipOval(
+                                child: Image.network(
+                                  logoUrl,
+                                  key: const Key('shop-logo-image'),
+                                  width: logoSize,
+                                  height: logoSize,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => logoFallback(),
+                                ),
+                              )
+                            : logoFallback(),
+                      ),
                       if (widget.isOwner)
                         Positioned(
-                          top: AppSpacing.md,
-                          right: AppSpacing.md,
-                          child: ShopTonalPill(
-                            key: const Key('shop-change-hero'),
-                            label: widget.isDesktop ? l10n.shopReplaceHero : l10n.shopChangeHero,
-                            background: colors.surfaceContainerLowest.withValues(alpha: 0.94),
-                            onPressed: _openHero,
+                          right: -4,
+                          bottom: -4,
+                          child: IconButton(
+                            key: const Key('shop-change-logo'),
+                            tooltip: l10n.shopChangeLogo,
+                            onPressed: _openLogo,
+                            icon: const Icon(Icons.edit_outlined, size: 16),
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surfaceContainerLowest,
+                              foregroundColor: scheme.primary,
+                              side: BorderSide(color: colors.outlineVariant),
+                              minimumSize: const Size(32, 32),
+                              maximumSize: const Size(32, 32),
+                              padding: EdgeInsets.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
                           ),
                         ),
                     ],
                   ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  widget.isDesktop ? 50 : 46,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.isDesktop)
-                      Row(
-                        children: [
-                          const SizedBox(width: 104),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.businessName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.headlineMd.copyWith(color: colors.onSurface),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  shopDomain(widget.businessName),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.bodySm.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (widget.isDesktop) const SizedBox(height: AppSpacing.md),
-                    ShopLabeledField(
-                      label: l10n.shopShortDescription,
-                      controller: widget.form.description,
-                      fieldKey: const Key('shop-description-field'),
-                      maxLines: 3,
-                      minLines: 2,
-                      readOnly: !widget.isOwner,
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
-          Positioned(
-            left: AppSpacing.lg,
-            top: heroHeight - logoSize * 0.5,
-            child: SizedBox(
-              width: logoSize,
-              height: logoSize,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    key: const Key('shop-logo'),
-                    width: logoSize,
-                    height: logoSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.surfaceContainerLowest, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.onSurface.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: logoUrl != null
-                        ? ClipOval(
-                            child: Image.network(
-                              logoUrl,
-                              key: const Key('shop-logo-image'),
-                              width: logoSize,
-                              height: logoSize,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => logoFallback(),
-                            ),
-                          )
-                        : logoFallback(),
-                  ),
-                  if (widget.isOwner)
-                    Positioned(
-                      right: -4,
-                      bottom: -4,
-                      child: IconButton(
-                        key: const Key('shop-change-logo'),
-                        tooltip: l10n.shopChangeLogo,
-                        onPressed: _openLogo,
-                        icon: const Icon(Icons.edit_outlined, size: 16),
-                        style: IconButton.styleFrom(
-                          backgroundColor: colors.surfaceContainerLowest,
-                          foregroundColor: scheme.primary,
-                          side: BorderSide(color: colors.outlineVariant),
-                          minimumSize: const Size(32, 32),
-                          maximumSize: const Size(32, 32),
-                          padding: EdgeInsets.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -654,7 +722,8 @@ class _PresenceContactCard extends StatelessWidget {
             controller: form.email,
             fieldKey: const Key('shop-email-field'),
             keyboardType: TextInputType.emailAddress,
-            readOnly: !isOwner,
+            readOnly: true,
+            enabled: false,
           ),
           const SizedBox(height: AppSpacing.md),
           ShopLabeledField(

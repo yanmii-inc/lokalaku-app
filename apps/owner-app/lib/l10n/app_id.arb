@@ -785,6 +785,16 @@
   "feedNoMatchBody": "Coba ubah filter untuk melihat semua kabar.",
   "feedLoadErrorBody": "Gagal memuat feed. Coba lagi.",
   "feedPublishError": "Gagal menerbitkan postingan. Coba lagi.",
+  "feedEdit": "Ubah postingan",
+  "feedDelete": "Hapus postingan",
+  "feedEditTitle": "Ubah postingan",
+  "feedEditHint": "Tulis kabar...",
+  "feedEditSave": "Simpan",
+  "feedEditError": "Gagal memperbarui postingan. Coba lagi.",
+  "feedEdited": "Postingan diperbarui",
+  "feedDeleteConfirm": "Hapus postingan ini?",
+  "feedDeleteError": "Gagal menghapus postingan. Coba lagi.",
+  "feedDeleted": "Postingan dihapus",
   "navChats": "Chat",
   "navShop": "Kelola",
   "shellHubTitleOwner": "Kelola mitra",
@@ -986,5 +996,6 @@
   "shopMemberIdentifier": "@{handle}",
   "@shopMemberIdentifier": {"placeholders": {"handle": {"type": "String"}}},
   "shopProfileNameRequired": "Masukkan nama lengkap terlebih dahulu",
-  "shopAccountLoadError": "Gagal memuat profil akun Anda."
+  "shopAccountLoadError": "Gagal memuat profil akun Anda.",
+  "viewSite": "Lihat"
 }

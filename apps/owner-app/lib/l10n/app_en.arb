@@ -774,6 +774,16 @@
   "feedNoMatchBody": "Try switching filters to see all updates.",
   "feedLoadErrorBody": "Couldn't load the feed. Try again.",
   "feedPublishError": "Couldn't publish post. Try again.",
+  "feedEdit": "Edit post",
+  "feedDelete": "Delete post",
+  "feedEditTitle": "Edit post",
+  "feedEditHint": "Write the update...",
+  "feedEditSave": "Save",
+  "feedEditError": "Couldn't update post. Try again.",
+  "feedEdited": "Post updated",
+  "feedDeleteConfirm": "Delete this post?",
+  "feedDeleteError": "Couldn't delete post. Try again.",
+  "feedDeleted": "Post deleted",
   "navChats": "Chats",
   "navShop": "Manage",
   "shellHubTitleOwner": "Manage partner",
@@ -940,5 +950,6 @@
   "shopMemberIdentifier": "@{handle}",
   "@shopMemberIdentifier": {"placeholders": {"handle": {"type": "String"}}},
   "shopProfileNameRequired": "Enter your full name first",
-  "shopAccountLoadError": "Could not load your account profile."
+  "shopAccountLoadError": "Could not load your account profile.",
+  "viewSite": "View"
 }

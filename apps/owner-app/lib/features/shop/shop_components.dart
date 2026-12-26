@@ -67,6 +67,7 @@ class ShopLabeledField extends StatelessWidget {
     this.maxLines = 1,
     this.minLines,
     this.readOnly = false,
+    this.enabled = true,
     this.onChanged,
     this.hintText,
     this.monospace = false,
@@ -79,6 +80,7 @@ class ShopLabeledField extends StatelessWidget {
   final int maxLines;
   final int? minLines;
   final bool readOnly;
+  final bool enabled;
   final ValueChanged<String>? onChanged;
   final String? hintText;
   final bool monospace;
@@ -104,14 +106,17 @@ class ShopLabeledField extends StatelessWidget {
           key: fieldKey,
           controller: controller,
           readOnly: readOnly,
+          enabled: enabled,
           keyboardType: keyboardType,
           maxLines: maxLines,
           minLines: minLines,
           onChanged: onChanged,
           style: monospace
-              ? AppTypography.monoMd.copyWith(color: colors.onSurface)
+              ? AppTypography.monoMd.copyWith(
+                  color: (readOnly || !enabled) ? colors.onSurfaceVariant : colors.onSurface,
+                )
               : AppTypography.bodyLg.copyWith(
-                  color: readOnly ? colors.onSurfaceVariant : colors.onSurface,
+                  color: (readOnly || !enabled) ? colors.onSurfaceVariant : colors.onSurface,
                 ),
           cursorColor: scheme.primary,
           decoration: InputDecoration(
@@ -124,6 +129,10 @@ class ShopLabeledField extends StatelessWidget {
               borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.45)),
             ),
             enabledBorder: OutlineInputBorder(
+              borderRadius: radius,
+              borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.45)),
+            ),
+            disabledBorder: OutlineInputBorder(
               borderRadius: radius,
               borderSide: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.45)),
             ),

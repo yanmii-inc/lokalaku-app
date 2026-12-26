@@ -6,8 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/account_repository.dart';
 import '../../data/profile_models.dart';
 import '../../data/profile_repository.dart';
+import '../../data/publish_repository.dart';
 import '../../design_system/design_system.dart';
 import '../../l10n/app_localizations.dart';
+import '../../providers/config_provider.dart';
+import '../publish/publish_controller.dart';
 import 'shop_account.dart';
 import 'shop_components.dart';
 import 'shop_presence.dart';
@@ -53,12 +56,34 @@ class _ShopWorkspaceState extends ConsumerState<ShopWorkspace> {
     final l10n = AppLocalizations.of(context)!;
     setState(() => _savingPresence = true);
     try {
-      await ref.read(profileRepositoryProvider).save(widget.businessId, _form.applyTo(base));
+      final updated = _form.applyTo(base);
+      await ref.read(profileRepositoryProvider).save(widget.businessId, updated);
       ref.invalidate(profileProvider(widget.businessId));
+      ref.invalidate(siteStateProvider(widget.businessId));
+      SiteState? site;
+      try {
+        site = await ref.read(publishRepositoryProvider).load(widget.businessId);
+      } catch (_) {
+        site = null;
+      }
       if (!mounted) return;
+      final endpoints = ref.read(configProvider).valueOrNull?.endpoints;
+      final url = (site?.isPublished ?? false)
+          ? resolveSiteUrl(site, updated.slug, endpoints)
+          : null;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.saved)));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.saved),
+            action: url == null
+                ? null
+                : SnackBarAction(
+                    label: l10n.viewSite,
+                    onPressed: () => ref.read(siteUrlLauncherProvider)(url),
+                  ),
+          ),
+        );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -78,15 +103,22 @@ class _ShopWorkspaceState extends ConsumerState<ShopWorkspace> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= _desktopBreakpoint;
+        final accountProfile = ref.watch(accountProfileProvider).valueOrNull;
+        final accountEmail = accountProfile?.email.trim() ?? '';
         final profileAsync = ref.watch(profileProvider(widget.businessId));
         final profile = profileAsync.valueOrNull;
-        if (profile != null) _form.seed(profile);
+        if (profile != null) _form.seed(profile, accountEmail: accountEmail);
         final businessName = (profile?.name.trim().isNotEmpty ?? false)
             ? profile!.name.trim()
             : l10n.unknownBusiness;
-        final accountName = ref.watch(accountProfileProvider).valueOrNull?.displayName.trim() ?? '';
+        final accountName = accountProfile?.displayName.trim() ?? '';
         final roleLabel = widget.isOwner ? l10n.roleOwnerLabel : l10n.roleStaffLabel;
         final initials = shopInitials(accountName.isNotEmpty ? accountName : roleLabel);
+        final site = ref.watch(siteStateProvider(widget.businessId)).valueOrNull;
+        final endpoints = ref.watch(configProvider).valueOrNull?.endpoints;
+        final siteUrl = (site?.isPublished ?? false)
+            ? resolveSiteUrl(site, profile?.slug, endpoints)
+            : null;
 
         // Desktop has no separate Staffs destination: the compact staff card
         // lives inside the Presence column layout.
@@ -166,6 +198,10 @@ class _ShopWorkspaceState extends ConsumerState<ShopWorkspace> {
                     initials: initials,
                     saving: _savingPresence,
                     canSave: profile != null,
+                    siteUrl: siteUrl,
+                    onViewSite: siteUrl == null
+                        ? null
+                        : () => ref.read(siteUrlLauncherProvider)(siteUrl),
                     onSave: profile == null ? null : () => _savePresence(profile),
                     onSectionChanged: widget.onSectionChanged,
                     onOpenAccount: _openAccount,
@@ -178,6 +214,10 @@ class _ShopWorkspaceState extends ConsumerState<ShopWorkspace> {
                     initials: initials,
                     saving: _savingPresence,
                     canSave: profile != null,
+                    siteUrl: siteUrl,
+                    onViewSite: siteUrl == null
+                        ? null
+                        : () => ref.read(siteUrlLauncherProvider)(siteUrl),
                     onSave: profile == null ? null : () => _savePresence(profile),
                     onSectionChanged: widget.onSectionChanged,
                     onOpenAccount: _openAccount,
@@ -225,6 +265,8 @@ class _MobileShopHeader extends StatelessWidget {
     required this.initials,
     required this.saving,
     required this.canSave,
+    this.siteUrl,
+    this.onViewSite,
     required this.onSave,
     required this.onSectionChanged,
     required this.onOpenAccount,
@@ -239,6 +281,8 @@ class _MobileShopHeader extends StatelessWidget {
   final String initials;
   final bool saving;
   final bool canSave;
+  final String? siteUrl;
+  final VoidCallback? onViewSite;
   final VoidCallback? onSave;
   final ValueChanged<ShopSection> onSectionChanged;
   final VoidCallback onOpenAccount;
@@ -325,6 +369,15 @@ class _MobileShopHeader extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (section == ShopSection.presence && siteUrl != null) ...[
+                  ShopTonalPill(
+                    key: const Key('shop-view-site'),
+                    label: l10n.viewSite,
+                    icon: Icons.open_in_new,
+                    onPressed: onViewSite,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
                 if (section == ShopSection.presence && isOwner) ...[
                   ShopPrimaryPill(
                     key: const Key('shop-save-presence'),
@@ -381,6 +434,8 @@ class _DesktopShopHeader extends StatelessWidget {
     required this.initials,
     required this.saving,
     required this.canSave,
+    this.siteUrl,
+    this.onViewSite,
     required this.onSave,
     required this.onSectionChanged,
     required this.onOpenAccount,
@@ -393,6 +448,8 @@ class _DesktopShopHeader extends StatelessWidget {
   final String initials;
   final bool saving;
   final bool canSave;
+  final String? siteUrl;
+  final VoidCallback? onViewSite;
   final VoidCallback? onSave;
   final ValueChanged<ShopSection> onSectionChanged;
   final VoidCallback onOpenAccount;
@@ -478,6 +535,15 @@ class _DesktopShopHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
+                if (siteUrl != null) ...[
+                  ShopTonalPill(
+                    key: const Key('shop-view-site'),
+                    label: l10n.viewSite,
+                    icon: Icons.open_in_new,
+                    onPressed: onViewSite,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
                 if (isOwner)
                   ShopPrimaryPill(
                     key: const Key('shop-save-presence'),

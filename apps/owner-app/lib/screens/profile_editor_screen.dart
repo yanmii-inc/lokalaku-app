@@ -12,8 +12,11 @@ import 'package:intl/intl.dart';
 import '../data/callback_repository.dart';
 import '../data/profile_models.dart';
 import '../data/profile_repository.dart';
+import '../data/publish_repository.dart';
 import '../design_system/design_system.dart';
+import '../features/publish/publish_controller.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/config_provider.dart';
 import 'photos_screen.dart';
 import 'map_pin_picker.dart';
 
@@ -173,6 +176,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   /// Snapshot of the form; compared against [_initial] for dirty tracking
   /// and sent to the repository on save.
   BusinessProfile _collect() => BusinessProfile(
+    slug: _initial?.slug ?? '',
     name: _name.text,
     category: _category,
     description: _description.text,
@@ -256,13 +260,37 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     }
     setState(() => _saving = true);
     try {
-      await ref.read(profileRepositoryProvider).save(widget.businessId, _collect());
+      final collected = _collect();
+      await ref.read(profileRepositoryProvider).save(widget.businessId, collected);
+      ref.invalidate(siteStateProvider(widget.businessId));
+      SiteState? site;
+      try {
+        site = await ref.read(publishRepositoryProvider).load(widget.businessId);
+      } catch (_) {
+        site = null;
+      }
       if (!mounted) return;
       setState(() {
-        _initial = _collect();
+        _initial = collected;
         _saving = false;
       });
-      _snack(l10n.saved);
+      final endpoints = ref.read(configProvider).valueOrNull?.endpoints;
+      final url = (site?.isPublished ?? false)
+          ? resolveSiteUrl(site, _initial?.slug, endpoints)
+          : null;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.saved),
+            action: url == null
+                ? null
+                : SnackBarAction(
+                    label: l10n.viewSite,
+                    onPressed: () => ref.read(siteUrlLauncherProvider)(url),
+                  ),
+          ),
+        );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -499,8 +527,9 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                   expand: true,
                   icon: Icons.photo_library_outlined,
                   label: l10n.photosTitle,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => PhotosScreen(businessId: widget.businessId)),
+                  onPressed: () => pushAppDetail<void>(
+                    context,
+                    (_) => PhotosScreen(businessId: widget.businessId),
                   ),
                 ),
                 const SizedBox(height: 12),

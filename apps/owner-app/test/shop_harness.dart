@@ -145,6 +145,7 @@ Future<ShopHarness> pumpShop(
   FakeInviteSharer? sharer,
   String assetsBaseUrl = 'https://assets.test',
   bool openShop = true,
+  List<Override> extraOverrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -179,6 +180,7 @@ Future<ShopHarness> pumpShop(
       currentUserIdProvider.overrideWithValue(currentUserId),
       onDutyServiceMonitorProvider.overrideWithValue(FakeOnDutyServiceMonitor()),
       settingsRepositoryProvider.overrideWithValue(HarnessSettingsRepository()),
+      ...extraOverrides,
     ],
   );
   addTearDown(container.dispose);
@@ -232,5 +234,8 @@ Future<void> scrollShopTo(
   double delta = 260,
 }) async {
   await tester.scrollUntilVisible(target, delta, scrollable: shopScrollable(scrollKey));
+  // Keep the target centered so the auto-collapsing hero shifting content up
+  // does not leave it scrolled past the top edge.
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
   await tester.pumpAndSettle();
 }

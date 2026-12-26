@@ -3,6 +3,8 @@
 // unpublish go through the owner-only security-definer RPCs from migration
 // 47 (enqueue_site_build lives in the TASK-MOB-005 repository).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../demo/demo_mode.dart';
 import '../demo/demo_repositories.dart';
 import '../providers/config_provider.dart';
@@ -66,6 +68,16 @@ final publishRepositoryProvider = Provider<PublishRepository>((ref) {
   final rust = ref.watch(rustApiClientProvider);
   if (rust != null) return RustPublishRepository(rust);
   return const UnavailablePublishRepository();
+});
+
+final siteStateProvider = FutureProvider.autoDispose.family<SiteState?, String>((ref, businessId) {
+  return ref.watch(publishRepositoryProvider).load(businessId);
+});
+
+typedef SiteUrlLauncher = Future<bool> Function(String url);
+
+final siteUrlLauncherProvider = Provider<SiteUrlLauncher>((ref) {
+  return (String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 });
 
 class UnavailablePublishRepository implements PublishRepository {

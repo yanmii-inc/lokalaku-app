@@ -10,12 +10,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config.dart';
 import '../../data/publish_repository.dart';
 
+/// Resolve the environment-aware site URL: worker-stamped `site.url` first,
+/// else `endpoints.siteBase` + `slug`.
+String? resolveSiteUrl(SiteState? site, String? slug, AppEndpoints? endpoints) {
+  final u = site?.url;
+  if (u != null && u.isNotEmpty) return u;
+  final base = endpoints?.siteBase;
+  if (base == null || slug == null || slug.isEmpty) return null;
+  return base.endsWith('/') ? '$base$slug' : '$base/$slug';
+}
+
 class PublishState {
-  const PublishState({
-    this.site,
-    this.working = false,
-    this.errorCode,
-  });
+  const PublishState({this.site, this.working = false, this.errorCode});
 
   final SiteState? site;
   final bool working;
@@ -26,20 +32,11 @@ class PublishState {
   bool get hasSite => site != null;
   bool get isPublished => site?.isPublished ?? false;
   bool get isBuilding =>
-      site != null &&
-      (site!.buildStatus == 'queued' || site!.buildStatus == 'building');
+      site != null && (site!.buildStatus == 'queued' || site!.buildStatus == 'building');
   bool get isFailed => site?.buildStatus == 'failed';
 
   /// Live URL: worker-stamped url first, else site_base/{slug}.
-  String? liveUrl(String? slug, AppEndpoints endpoints) {
-    final u = site?.url;
-    if (u != null && u.isNotEmpty) return u;
-    final base = endpoints.siteBase;
-    if (base == null || slug == null || slug.isEmpty) return null;
-    return base.endsWith('/')
-        ? '$base$slug'
-        : '$base/$slug';
-  }
+  String? liveUrl(String? slug, AppEndpoints endpoints) => resolveSiteUrl(site, slug, endpoints);
 
   PublishState copyWith({
     SiteState? site,
@@ -47,12 +44,11 @@ class PublishState {
     String? errorCode,
     bool clearError = false,
     bool clearSite = false,
-  }) =>
-      PublishState(
-        site: clearSite ? null : (site ?? this.site),
-        working: working ?? this.working,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-      );
+  }) => PublishState(
+    site: clearSite ? null : (site ?? this.site),
+    working: working ?? this.working,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+  );
 }
 
 class PublishController extends AutoDisposeNotifier<PublishState> {
@@ -81,8 +77,7 @@ class PublishController extends AutoDisposeNotifier<PublishState> {
     }
   }
 
-  bool _shouldPoll(SiteState s) =>
-      s.buildStatus == 'queued' || s.buildStatus == 'building';
+  bool _shouldPoll(SiteState s) => s.buildStatus == 'queued' || s.buildStatus == 'building';
 
   /// Poll the site row while a build is in flight (AC2 job status). Stops
   /// once the build reaches done/failed.
@@ -128,5 +123,6 @@ class PublishController extends AutoDisposeNotifier<PublishState> {
   }
 }
 
-final publishProvider = AutoDisposeNotifierProvider<PublishController,
-    PublishState>(PublishController.new);
+final publishProvider = AutoDisposeNotifierProvider<PublishController, PublishState>(
+  PublishController.new,
+);

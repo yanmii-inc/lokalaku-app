@@ -329,6 +329,42 @@ class BrandHeroScreen extends ConsumerWidget {
     if (context.mounted) Navigator.of(context).pop(true);
   }
 
+  Future<void> _delete(BuildContext context, WidgetRef ref, Photo photo) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.photoDelete),
+        content: Text(l10n.photoDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('hero-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.photoDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(photoRepositoryProvider).delete(businessId, photo.id);
+    } catch (error) {
+      debugPrint('Deleting hero photo failed: $error');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.shopPresenceSaveError)));
+      return;
+    }
+    ref.invalidate(photosProvider(businessId));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photoDeleted)));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
@@ -460,9 +496,20 @@ class BrandHeroScreen extends ConsumerWidget {
               : (photo.isProcessed ? l10n.photoSetHero : l10n.photoProcessing),
           style: AppTypography.bodySm.copyWith(color: colors.onSurfaceVariant),
         ),
-        trailing: Icon(
-          photo.isHero ? Icons.star : Icons.star_border,
-          color: photo.isHero ? scheme.primary : colors.onSurfaceVariant,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: Key('hero-delete-${photo.id}'),
+              tooltip: l10n.photoDelete,
+              onPressed: () => _delete(context, ref, photo),
+              icon: Icon(Icons.delete_outline, color: colors.onSurfaceVariant),
+            ),
+            Icon(
+              photo.isHero ? Icons.star : Icons.star_border,
+              color: photo.isHero ? scheme.primary : colors.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );

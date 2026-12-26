@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lokalaku/config.dart';
 import 'package:lokalaku/data/photo_models.dart';
+import 'package:lokalaku/data/publish_repository.dart';
+import 'package:lokalaku/providers/config_provider.dart';
 import 'package:lokalaku/screens/brand_image_screens.dart';
 import 'package:lokalaku/screens/map_pin_picker.dart';
 import 'package:lokalaku/screens/photos_screen.dart';
@@ -49,6 +52,8 @@ void main() {
     expect(find.byKey(const Key('shop-contact-card')), findsOneWidget);
     expect(find.byKey(const Key('shop-website-field')), findsNothing);
     expect(field('shop-email-field').controller!.text, 'hello@cedaroptical.com');
+    expect(field('shop-email-field').enabled, isFalse);
+    expect(field('shop-email-field').readOnly, isTrue);
     expect(field('shop-phone-field').controller!.text, '+1 (503) 555-0148');
     expect(field('shop-instagram-field').controller!.text, 'instagram.com/cedaroptical');
     expect(field('shop-x-field').controller!.text, '@cedaroptical');
@@ -235,6 +240,14 @@ void main() {
 
     expect(find.text('Partner & Website Presence'), findsOneWidget);
     expect(find.text('Public profile, location, and contact links'), findsOneWidget);
+    final logoRect = tester.getRect(find.byKey(const Key('shop-logo')));
+    final nameRect = tester.getRect(
+      find.descendant(
+        of: find.byKey(const Key('shop-brand-card')),
+        matching: find.text('Cedar Street Optical'),
+      ),
+    );
+    expect(nameRect.top, lessThan(logoRect.bottom));
     expect(find.byKey(const Key('shop-desktop-tab-presence')), findsOneWidget);
     expect(find.byKey(const Key('shop-desktop-tab-account')), findsOneWidget);
     expect(find.byKey(const Key('shop-staff-summary-card')), findsOneWidget);
@@ -257,6 +270,66 @@ void main() {
     expect(h.profile.saved, hasLength(1));
     expect(h.profile.saved.single.websiteUrl, 'https://new.example.com');
     expect(h.profile.saved.single.description, 'Desktop edit');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hero auto-collapses with parallax while scrolling and restores at top', (
+    tester,
+  ) async {
+    await pumpShop(tester);
+
+    double viewportHeight() => tester.getSize(find.byKey(const Key('shop-hero-viewport'))).height;
+    double heroImageTop() => tester.getTopLeft(find.byKey(const Key('shop-hero-fallback'))).dy;
+    double heroImageHeight() => tester.getSize(find.byKey(const Key('shop-hero-fallback'))).height;
+
+    expect(viewportHeight(), 190);
+    final expandedTop = heroImageTop();
+    final expandedImageHeight = heroImageHeight();
+
+    final scrollable = tester.state<ScrollableState>(shopScrollable('shop-presence-scroll'));
+    scrollable.position.jumpTo(74);
+    await tester.pump();
+    final midHeight = viewportHeight();
+    expect(midHeight, lessThan(190));
+    expect(midHeight, greaterThan(72));
+    expect(heroImageTop(), lessThan(expandedTop));
+    expect(heroImageHeight(), expandedImageHeight);
+
+    scrollable.position.jumpTo(200);
+    await tester.pump();
+    expect(viewportHeight(), 72);
+    final collapsedTop = heroImageTop();
+    expect(collapsedTop, lessThan(expandedTop));
+    expect(heroImageHeight(), expandedImageHeight);
+
+    scrollable.position.jumpTo(0);
+    await tester.pump();
+    expect(viewportHeight(), 190);
+    expect(heroImageTop(), expandedTop);
+  });
+
+  testWidgets('desktop hero collapses to a shorter strip and tracks scroll parallax', (
+    tester,
+  ) async {
+    await pumpShop(tester, size: const Size(1280, 1024));
+
+    double viewportHeight() => tester.getSize(find.byKey(const Key('shop-hero-viewport'))).height;
+    double heroImageTop() => tester.getTopLeft(find.byKey(const Key('shop-hero-fallback'))).dy;
+    double logoTop() => tester.getTopLeft(find.byKey(const Key('shop-logo'))).dy;
+
+    expect(viewportHeight(), 220);
+    final expandedTop = heroImageTop();
+    final expandedLogoTop = logoTop();
+
+    final scrollable = tester.state<ScrollableState>(shopScrollable('shop-presence-scroll'));
+    scrollable.position.jumpTo(300);
+    await tester.pumpAndSettle();
+
+    expect(viewportHeight(), 84);
+    expect(heroImageTop(), lessThan(expandedTop));
+    expect(logoTop(), lessThan(expandedLogoTop));
+    // The owner control stays reachable inside the collapsed strip.
+    expect(find.byKey(const Key('shop-change-hero')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -348,4 +421,74 @@ void main() {
     await scrollShopTo(tester, find.byKey(const Key('home-settings')));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('empty business email pre-fills with logged-in email and is disabled', (
+    tester,
+  ) async {
+    final profile = FakeProfileRepository(existing: sampleShopProfile().copyWith(email: ''));
+    await pumpShop(tester, profileRepository: profile);
+
+    await scrollShopTo(tester, find.byKey(const Key('shop-email-field')));
+    final emailField = tester.widget<TextField>(find.byKey(const Key('shop-email-field')));
+    expect(emailField.controller!.text, 'sam@cedaroptical.com');
+    expect(emailField.enabled, isFalse);
+    expect(emailField.readOnly, isTrue);
+  });
+
+  testWidgets('View button opens environment site URL after saving published profile', (
+    tester,
+  ) async {
+    final launched = <String>[];
+    final profile = FakeProfileRepository(
+      existing: sampleShopProfile().copyWith(slug: 'cedar-optical'),
+    );
+    final publishRepo = _FakePublishRepository(
+      SiteState(
+        version: 2,
+        buildStatus: 'done',
+        publishedAt: DateTime.utc(2026, 12, 21),
+        url: null,
+      ),
+    );
+    await pumpShop(
+      tester,
+      profileRepository: profile,
+      extraOverrides: [
+        configProvider.overrideWith(
+          (ref) async => const AppConfig(
+            endpoints: AppEndpoints(siteBase: 'https://lokalaku.id/sites'),
+            featureFlags: {},
+          ),
+        ),
+        publishRepositoryProvider.overrideWithValue(publishRepo),
+        siteUrlLauncherProvider.overrideWithValue((url) async {
+          launched.add(url);
+          return true;
+        }),
+      ],
+    );
+
+    await tester.tap(find.byKey(const Key('shop-save-presence')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('shop-view-site')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('shop-view-site')));
+    await tester.pump();
+    expect(launched, ['https://lokalaku.id/sites/cedar-optical']);
+  });
+}
+
+class _FakePublishRepository implements PublishRepository {
+  _FakePublishRepository(this._site);
+
+  final SiteState? _site;
+
+  @override
+  Future<SiteState?> load(String businessId) async => _site;
+
+  @override
+  Future<void> publish(String businessId) async {}
+
+  @override
+  Future<void> unpublish(String businessId) async {}
 }
