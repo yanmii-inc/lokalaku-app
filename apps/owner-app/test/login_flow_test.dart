@@ -50,6 +50,17 @@ Widget _app(ProviderContainer container, Widget home) {
 }
 
 void main() {
+  testWidgets('email label is not duplicated when the field is focused', (tester) async {
+    final gateway = gatewayOf();
+    final container = _scope(tester, gateway: gateway, loader: (_) async => []);
+    await tester.pumpWidget(_app(container, const LoginScreen()));
+
+    expect(find.text('Email'), findsOneWidget);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(find.text('Email'), findsOneWidget);
+  });
+
   testWidgets('sending shows a spinner, then the link-sent message', (tester) async {
     final gateway = gatewayOf();
     final container = _scope(tester, gateway: gateway, loader: (_) async => [], gateSending: true);

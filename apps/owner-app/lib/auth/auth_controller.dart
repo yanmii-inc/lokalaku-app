@@ -56,7 +56,9 @@ class AuthController extends StateNotifier<AuthUi> {
     state = const AuthSending();
     try {
       await _gateway.sendMagicLink(email, redirectTo: '$_redirectOrigin/auth/callback');
-      state = AuthLinkSent(email);
+      // The dev-login response signs in immediately via authStateChanges;
+      // don't overwrite that Authenticated state with AuthLinkSent.
+      if (state is AuthSending) state = AuthLinkSent(email);
     } catch (e) {
       state = AuthError(e.toString());
     }

@@ -3,7 +3,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+
+bool _isLoopbackHost(String host) {
+  final normalized = host.toLowerCase();
+  return normalized == 'localhost' || normalized == '127.0.0.1' || normalized == '::1';
+}
 
 /// Events the controller reacts to.
 sealed class AuthEvent {}
@@ -44,6 +50,15 @@ class RustAuthGateway implements AuthGateway {
   String? _token;
   String? _userId;
 
+  /// Local development runs (including release wasm web builds served from
+  /// localhost) bypass the email magic link for the seeded dev login.
+  bool get _useLocalDevAuth {
+    if (_localDevAuth) return true;
+    if (kIsWeb && _isLoopbackHost(Uri.base.host)) return true;
+    final baseHost = Uri.tryParse(_baseUrl)?.host ?? '';
+    return _isLoopbackHost(baseHost);
+  }
+
   @override
   Future<void> restoreSession() async {}
 
@@ -52,7 +67,7 @@ class RustAuthGateway implements AuthGateway {
 
   @override
   Future<void> sendMagicLink(String email, {required String redirectTo}) async {
-    const path = _localDevAuth ? 'auth/dev-login' : 'auth/magic-link';
+    final path = _useLocalDevAuth ? 'auth/dev-login' : 'auth/magic-link';
     final response = await _client.post(
       Uri.parse('$_baseUrl/$path'),
       headers: const {'accept': 'application/json', 'content-type': 'application/json'},

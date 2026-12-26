@@ -139,7 +139,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextField(
                           controller: _email,
                           decoration: InputDecoration(
-                            labelText: l10n.emailLabel,
                             prefixIcon: Padding(
                               padding: const EdgeInsetsDirectional.only(
                                 start: AppSpacing.md,
