@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'app_log.dart';
 import 'http_api_client.dart';
 
 /// Small client for the owned Rust API. Repositories pass a token getter so
@@ -49,8 +50,16 @@ class RustApiClient {
         headers['authorization'] = 'Bearer $value';
       }
     }
-    final response = await _client.put(Uri.parse(url), headers: headers, body: bytes);
+    final parsed = Uri.parse(url);
+    final http.Response response;
+    try {
+      response = await _client.put(parsed, headers: headers, body: bytes);
+    } catch (error, stackTrace) {
+      logNonProdError('API PUT ${parsed.path}', error, stackTrace: stackTrace);
+      rethrow;
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      logNonProdError('API PUT ${parsed.path}', 'HTTP ${response.statusCode}: ${response.body}');
       throw ApiException(
         'PUT $url -> ${response.statusCode}: ${response.body}',
         statusCode: response.statusCode,
@@ -65,6 +74,7 @@ class RustApiClient {
     Map<String, dynamic>? body,
   }) async {
     final uri = Uri.parse('$_baseUrl$path').replace(queryParameters: query);
+    final safeTarget = '$method ${uri.path}';
     final headers = <String, String>{
       'accept': 'application/json',
       'content-type': 'application/json',
@@ -74,24 +84,33 @@ class RustApiClient {
       headers['authorization'] = 'Bearer $value';
     }
     final encoded = body == null ? null : jsonEncode(body);
-    final response = switch (method) {
-      'GET' => await _client.get(uri, headers: headers),
-      'POST' => await _client.post(uri, headers: headers, body: encoded),
-      'PATCH' => await _client.patch(uri, headers: headers, body: encoded),
-      'DELETE' => await _client.delete(uri, headers: headers, body: encoded),
-      _ => throw ApiException('unsupported Rust API method $method'),
-    };
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(
-        '$method $uri -> ${response.statusCode}: ${response.body}',
-        statusCode: response.statusCode,
-      );
+    try {
+      final response = switch (method) {
+        'GET' => await _client.get(uri, headers: headers),
+        'POST' => await _client.post(uri, headers: headers, body: encoded),
+        'PATCH' => await _client.patch(uri, headers: headers, body: encoded),
+        'DELETE' => await _client.delete(uri, headers: headers, body: encoded),
+        _ => throw ApiException('unsupported Rust API method $method'),
+      };
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        logNonProdError('API $safeTarget', 'HTTP ${response.statusCode}: ${response.body}');
+        throw ApiException(
+          '$method $uri -> ${response.statusCode}: ${response.body}',
+          statusCode: response.statusCode,
+        );
+      }
+      if (response.body.trim().isEmpty) return <String, dynamic>{};
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        logNonProdError('API $safeTarget', 'expected JSON object');
+        throw ApiException('$method $uri: expected JSON object');
+      }
+      return Map<String, dynamic>.from(decoded);
+    } on ApiException {
+      rethrow;
+    } catch (error, stackTrace) {
+      logNonProdError('API $safeTarget', error, stackTrace: stackTrace);
+      rethrow;
     }
-    if (response.body.trim().isEmpty) return <String, dynamic>{};
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map) {
-      throw ApiException('$method $uri: expected JSON object');
-    }
-    return Map<String, dynamic>.from(decoded);
   }
 }

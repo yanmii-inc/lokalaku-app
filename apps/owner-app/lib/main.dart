@@ -12,11 +12,12 @@ import 'demo/demo_mode.dart';
 import 'design_system/app_theme.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/config_provider.dart';
+import 'services/app_log.dart';
 import 'services/invite_link_source.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final container = ProviderContainer();
+  final container = ProviderContainer(observers: const [ErrorLogProviderObserver()]);
   AppConfig? config;
   try {
     config = await container.read(configProvider.future);
