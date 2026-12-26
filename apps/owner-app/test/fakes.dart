@@ -857,6 +857,8 @@ class FakeFeedRepository implements FeedRepository {
   final Object? loadError;
   final Object? publishError;
   final published = <FeedPostDraft>[];
+  final updatedBodies = <String, String>{};
+  final deletedIds = <String>[];
 
   @override
   Future<List<FeedPost>> posts(String businessId) async {
@@ -887,5 +889,21 @@ class FakeFeedRepository implements FeedRepository {
     );
     _posts.insert(0, post);
     return post;
+  }
+
+  @override
+  Future<FeedPost> updatePost(String businessId, String postId, String body) async {
+    final index = _posts.indexWhere((p) => p.id == postId);
+    if (index < 0) throw StateError('Feed post not found');
+    final updated = _posts[index].copyWith(body: body);
+    _posts[index] = updated;
+    updatedBodies[postId] = body;
+    return updated;
+  }
+
+  @override
+  Future<void> deletePost(String businessId, String postId) async {
+    _posts.removeWhere((p) => p.id == postId);
+    deletedIds.add(postId);
   }
 }

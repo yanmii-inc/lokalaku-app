@@ -26,8 +26,11 @@ class RustApiClient {
   Future<Map<String, dynamic>> patch(String path, {Map<String, dynamic>? body}) =>
       _send('PATCH', path, body: body);
 
-  Future<Map<String, dynamic>> delete(String path, {Map<String, dynamic>? body}) =>
-      _send('DELETE', path, body: body);
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+  }) => _send('DELETE', path, query: query, body: body);
 
   /// PUTs raw bytes to [url]. Presigned S3 URLs are self-authenticating and
   /// reject requests that also carry our session bearer token ("only one auth

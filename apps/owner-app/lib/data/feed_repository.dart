@@ -12,6 +12,10 @@ abstract class FeedRepository {
   Future<List<FeedPost>> posts(String businessId);
 
   Future<FeedPost> publish(String businessId, FeedPostDraft draft);
+
+  Future<FeedPost> updatePost(String businessId, String postId, String body);
+
+  Future<void> deletePost(String businessId, String postId);
 }
 
 class RustFeedRepository implements FeedRepository {
@@ -41,6 +45,19 @@ class RustFeedRepository implements FeedRepository {
     );
     return FeedPost.fromDbRow(Map<String, dynamic>.from(response['post'] as Map));
   }
+
+  @override
+  Future<FeedPost> updatePost(String businessId, String postId, String body) async {
+    final response = await _api.patch(
+      '/feed/$postId',
+      body: {'business_id': businessId, 'body': body},
+    );
+    return FeedPost.fromDbRow(Map<String, dynamic>.from(response['post'] as Map));
+  }
+
+  @override
+  Future<void> deletePost(String businessId, String postId) async =>
+      _api.delete('/feed/$postId', query: {'business_id': businessId});
 }
 
 final feedRepositoryProvider = Provider<FeedRepository>((ref) {
@@ -59,6 +76,14 @@ class UnavailableFeedRepository implements FeedRepository {
 
   @override
   Future<FeedPost> publish(String businessId, FeedPostDraft draft) =>
+      throw StateError('Feed API is unavailable');
+
+  @override
+  Future<FeedPost> updatePost(String businessId, String postId, String body) =>
+      throw StateError('Feed API is unavailable');
+
+  @override
+  Future<void> deletePost(String businessId, String postId) =>
       throw StateError('Feed API is unavailable');
 }
 

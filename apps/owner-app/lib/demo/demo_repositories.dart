@@ -497,6 +497,20 @@ class DemoFeedRepository implements FeedRepository {
     return post;
   }
 
+  @override
+  Future<FeedPost> updatePost(String businessId, String postId, String body) async {
+    final index = _store.feedPosts.indexWhere((p) => p.id == postId);
+    if (index < 0) throw StateError('Feed post not found');
+    final updated = _store.feedPosts[index].copyWith(body: body);
+    _store.feedPosts = [..._store.feedPosts]..[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deletePost(String businessId, String postId) async {
+    _store.feedPosts = _store.feedPosts.where((p) => p.id != postId).toList();
+  }
+
   String? _defaultAssetFor(FeedMediaKind kind) => switch (kind) {
     FeedMediaKind.photo => 'assets/feed/feed_photo.png',
     FeedMediaKind.video => 'assets/feed/feed_video.png',

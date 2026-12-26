@@ -68,14 +68,14 @@ class FeedPost {
 
   bool get hasMedia => mediaKind != FeedMediaKind.none;
 
-  FeedPost copyWith({int? likeCount, bool? likedByMe}) => FeedPost(
+  FeedPost copyWith({String? body, int? likeCount, bool? likedByMe}) => FeedPost(
     id: id,
     authorName: authorName,
     authorHandle: authorHandle,
     verified: verified,
     flatAvatar: flatAvatar,
     createdAt: createdAt,
-    body: body,
+    body: body ?? this.body,
     mediaKind: mediaKind,
     mediaAsset: mediaAsset,
     mediaUrl: mediaUrl,

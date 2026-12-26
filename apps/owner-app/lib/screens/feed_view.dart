@@ -187,6 +187,96 @@ class _FeedViewState extends ConsumerState<FeedView> {
     }
   }
 
+  Future<void> _editPost(FeedPost post, AppLocalizations l10n) async {
+    final controller = TextEditingController(text: post.body);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: Key('feed-edit-dialog-${post.id}'),
+        title: Text(l10n.feedEditTitle),
+        content: TextField(
+          key: const Key('feed-edit-input'),
+          controller: controller,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 4,
+          maxLength: 500,
+          decoration: InputDecoration(hintText: l10n.feedEditHint),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('feed-edit-cancel'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('feed-edit-save'),
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: Text(l10n.feedEditSave),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (saved == null || saved.isEmpty || saved == post.body || !mounted) {
+      return;
+    }
+    try {
+      await ref.read(feedRepositoryProvider).updatePost(widget.businessId, post.id, saved);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.feedEditError)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    ref.invalidate(feedPostsProvider(widget.businessId));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.feedEdited)));
+  }
+
+  Future<void> _confirmDeletePost(FeedPost post, AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: Key('feed-delete-dialog-${post.id}'),
+        title: Text(l10n.feedDelete),
+        content: Text(l10n.feedDeleteConfirm),
+        actions: [
+          TextButton(
+            key: const Key('feed-delete-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('feed-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.feedDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(feedRepositoryProvider).deletePost(widget.businessId, post.id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.feedDeleteError)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    ref.invalidate(feedPostsProvider(widget.businessId));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.feedDeleted)));
+  }
+
   Widget _buildTitleHeader(CounterlineColorTokens colors, AppLocalizations l10n, int postCount) {
     return AppViewHeader(
       title: l10n.feedTitle,
@@ -377,7 +467,12 @@ class _FeedViewState extends ConsumerState<FeedView> {
     return Container(
       key: Key('feed-post-${post.id}'),
       color: colors.surface,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -394,7 +489,7 @@ class _FeedViewState extends ConsumerState<FeedView> {
               ),
             )
           else
-            _ShopEmblemAvatar(colors: colors, verified: post.verified, size: 40),
+            _ShopEmblemAvatar(colors: colors, verified: post.verified, size: 36),
           SizedBox(width: post.flatAvatar ? AppSpacing.md : AppSpacing.md),
           Expanded(
             child: Column(
@@ -435,10 +530,10 @@ class _FeedViewState extends ConsumerState<FeedView> {
                 const SizedBox(height: AppSpacing.xs),
                 Text(post.body, style: AppTypography.bodyMd.copyWith(color: colors.onSurface)),
                 if (post.hasMedia) ...[
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sm),
                   _buildMediaPreview(colors, post),
                 ],
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.xs),
                 Row(
                   children: [
                     _EngagementMetric(
@@ -446,19 +541,19 @@ class _FeedViewState extends ConsumerState<FeedView> {
                       count: post.commentCount,
                       colors: colors,
                     ),
-                    const SizedBox(width: AppSpacing.xl),
+                    const SizedBox(width: AppSpacing.lg),
                     _EngagementMetric(
                       icon: CounterlineIcons.repost,
                       count: post.repostCount,
                       colors: colors,
                     ),
-                    const SizedBox(width: AppSpacing.xl),
+                    const SizedBox(width: AppSpacing.lg),
                     InkWell(
                       key: Key('feed-like-${post.id}'),
                       borderRadius: BorderRadius.circular(AppRadii.full),
                       onTap: () => setState(() => _likedOverrides[post.id] = !liked),
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
                         child: Center(
                           widthFactor: 1,
                           heightFactor: 1,
@@ -470,6 +565,21 @@ class _FeedViewState extends ConsumerState<FeedView> {
                           ),
                         ),
                       ),
+                    ),
+                    const Spacer(),
+                    _PostActionButton(
+                      key: Key('feed-edit-${post.id}'),
+                      icon: Icons.edit_outlined,
+                      tooltip: l10n.feedEdit,
+                      color: colors.onSurfaceVariant,
+                      onTap: () => _editPost(post, l10n),
+                    ),
+                    _PostActionButton(
+                      key: Key('feed-delete-${post.id}'),
+                      icon: Icons.delete_outline,
+                      tooltip: l10n.feedDelete,
+                      color: colors.onSurfaceVariant,
+                      onTap: () => _confirmDeletePost(post, l10n),
                     ),
                   ],
                 ),
@@ -487,19 +597,19 @@ class _FeedViewState extends ConsumerState<FeedView> {
       imageWidget = Image.asset(
         post.mediaAsset!,
         width: double.infinity,
-        height: 196,
+        height: 152,
         fit: BoxFit.cover,
       );
     } else if (post.mediaUrl != null && post.mediaUrl!.isNotEmpty) {
       imageWidget = Image.network(
         post.mediaUrl!,
         width: double.infinity,
-        height: 196,
+        height: 152,
         fit: BoxFit.cover,
       );
     } else {
       imageWidget = Container(
-        height: 196,
+        height: 152,
         color: colors.surfaceContainerLow,
         alignment: Alignment.center,
         child: CounterlineIcon(
@@ -752,6 +862,33 @@ class _ComposerIconButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PostActionButton extends StatelessWidget {
+  const _PostActionButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.full),
+        child: SizedBox(width: 40, height: 40, child: Icon(icon, size: 18, color: color)),
       ),
     );
   }
