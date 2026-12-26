@@ -279,14 +279,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   void _openCallback(Callback callback) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CallbackDetailScreen(
-          businessId: widget.businessId,
-          callbackId: callback.id,
-          fallback: callback,
-        ),
+    pushAppDetail<void>(
+      context,
+      (_) => CallbackDetailScreen(
+        businessId: widget.businessId,
+        callbackId: callback.id,
+        fallback: callback,
       ),
+      width: 520,
     );
   }
 

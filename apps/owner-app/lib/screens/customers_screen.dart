@@ -1177,14 +1177,14 @@ class _CustomersDirectoryState extends ConsumerState<CustomersDirectory> {
   }
 
   void _openCallback(BuildContext context, Callback callback) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CallbackDetailScreen(
-          businessId: widget.businessId,
-          callbackId: callback.id,
-          fallback: callback,
-        ),
+    pushAppDetail<void>(
+      context,
+      (_) => CallbackDetailScreen(
+        businessId: widget.businessId,
+        callbackId: callback.id,
+        fallback: callback,
       ),
+      width: 520,
     );
   }
 }

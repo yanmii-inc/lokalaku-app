@@ -209,8 +209,10 @@ class _ReviewForm extends ConsumerWidget {
                   final jobId = await controller.confirmAndSave(businessId);
                   if (jobId != null && context.mounted) {
                     unawaited(
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => PublishScreen(businessId: businessId)),
+                      pushAppDetail<void>(
+                        context,
+                        (_) => PublishScreen(businessId: businessId),
+                        width: 760,
                       ),
                     );
                   }

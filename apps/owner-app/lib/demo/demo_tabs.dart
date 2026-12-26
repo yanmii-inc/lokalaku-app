@@ -38,7 +38,7 @@ final demoSiteStateProvider = FutureProvider.autoDispose.family<SiteState?, Stri
 );
 
 void _push(BuildContext context, Widget page) {
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  pushAppDetail<void>(context, (_) => page);
 }
 
 // ===== Bisnis (owner) =====
@@ -596,6 +596,6 @@ class MoreTab extends ConsumerWidget {
       nextCaller: next,
     );
     ref.read(voiceCallControllerProvider.notifier).startIncoming(call);
-    _push(context, const OnCallScreen());
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OnCallScreen()));
   }
 }

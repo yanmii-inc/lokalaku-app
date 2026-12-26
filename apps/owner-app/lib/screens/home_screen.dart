@@ -460,8 +460,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       tooltip: l10n.settingsTitle,
                       selected: false,
                       colors: colors,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => SettingsScreen(businessId: _businessId)),
+                      onTap: () => pushAppDetail<void>(
+                        context,
+                        (_) => SettingsScreen(businessId: _businessId),
                       ),
                     ),
                   const SizedBox(height: AppSpacing.xs),
@@ -710,8 +711,10 @@ class _ShopToolsPanel extends ConsumerWidget {
               title: l10n.healthTitle,
               subtitle: l10n.hubHealthSubtitle,
               colors: colors,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => NotificationHealthScreen(businessId: businessId)),
+              onTap: () => pushAppDetail<void>(
+                context,
+                (_) => NotificationHealthScreen(businessId: businessId),
+                width: 600,
               ),
             ),
           ],
@@ -728,8 +731,10 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.profileTitle,
                 subtitle: l10n.hubProfileSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => ProfileEditorScreen(businessId: businessId)),
+                onTap: () => pushAppDetail<void>(
+                  context,
+                  (_) => ProfileEditorScreen(businessId: businessId),
+                  width: 720,
                 ),
               ),
               _ShopRow(
@@ -738,9 +743,8 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.photosTitle,
                 subtitle: l10n.hubPhotosSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => PhotosScreen(businessId: businessId))),
+                onTap: () =>
+                    pushAppDetail<void>(context, (_) => PhotosScreen(businessId: businessId)),
               ),
               _ShopRow(
                 key: const Key('home-generate'),
@@ -748,9 +752,11 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.generateTitle,
                 subtitle: l10n.hubGenerateSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(
+                onTap: () => pushAppDetail<void>(
                   context,
-                ).push(MaterialPageRoute(builder: (_) => GenerationScreen(businessId: businessId))),
+                  (_) => GenerationScreen(businessId: businessId),
+                  width: 720,
+                ),
               ),
               _ShopRow(
                 key: const Key('home-publish'),
@@ -758,9 +764,11 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.publishTitle,
                 subtitle: l10n.hubPublishSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(
+                onTap: () => pushAppDetail<void>(
                   context,
-                ).push(MaterialPageRoute(builder: (_) => PublishScreen(businessId: businessId))),
+                  (_) => PublishScreen(businessId: businessId),
+                  width: 760,
+                ),
               ),
             ],
           ),
@@ -775,9 +783,8 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.teamTitle,
                 subtitle: l10n.hubTeamSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => TeamScreen(businessId: businessId))),
+                onTap: () =>
+                    pushAppDetail<void>(context, (_) => TeamScreen(businessId: businessId)),
               ),
               _ShopRow(
                 key: const Key('home-insights'),
@@ -785,9 +792,8 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.insightsTitle,
                 subtitle: l10n.hubInsightsSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => InsightsScreen(businessId: businessId))),
+                onTap: () =>
+                    pushAppDetail<void>(context, (_) => InsightsScreen(businessId: businessId)),
               ),
             ],
           ),
@@ -804,9 +810,8 @@ class _ShopToolsPanel extends ConsumerWidget {
                 title: l10n.settingsTitle,
                 subtitle: l10n.hubSettingsSubtitle,
                 colors: colors,
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => SettingsScreen(businessId: businessId))),
+                onTap: () =>
+                    pushAppDetail<void>(context, (_) => SettingsScreen(businessId: businessId)),
               ),
             if (!isOwner)
               _ShopRow(
@@ -1112,8 +1117,10 @@ Widget _healthWarning(
           borderRadius: BorderRadius.circular(AppRadii.card),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadii.card),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => NotificationHealthScreen(businessId: businessId)),
+            onTap: () => pushAppDetail<void>(
+              context,
+              (_) => NotificationHealthScreen(businessId: businessId),
+              width: 600,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
