@@ -193,32 +193,6 @@ void main() {
     expect(find.byType(ProfileEditorScreen), findsOneWidget);
   });
 
-  testWidgets('services add, edit and remove with sort renumbering', (tester) async {
-    final repo = await pumpEditor(tester);
-    await tester.tap(find.byKey(const Key('editor-add-service')));
-    await tester.pumpAndSettle();
-    final nameField = find
-        .descendant(
-          of: find.byKey(const Key('editor-service-1'), skipOffstage: false),
-          matching: find.byType(TextField),
-          skipOffstage: false,
-        )
-        .first;
-    await tester.enterText(nameField, 'Nasi Uduk');
-    await tester.pump();
-    await save(tester);
-    var saved = repo.saved.single;
-    expect(saved.services.map((s) => s.name), ['Kopi Susu', 'Nasi Uduk']);
-    expect(saved.services[1].sort, 1);
-    // Removing the first row renumbers the rest.
-    await tester.tap(find.byKey(const Key('editor-remove-service-0')));
-    await tester.pumpAndSettle();
-    await save(tester);
-    saved = repo.saved.last;
-    expect(saved.services.single.name, 'Nasi Uduk');
-    expect(saved.services.single.sort, 0);
-  });
-
   testWidgets('validation blocks saving: empty name, bad minutes', (tester) async {
     final repo = await pumpEditor(tester);
     await tester.enterText(find.byKey(const Key('editor-name')), '   ');

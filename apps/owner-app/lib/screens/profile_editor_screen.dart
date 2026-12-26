@@ -357,28 +357,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     });
   }
 
-  void _addService() {
-    setState(() {
-      final name = TextEditingController();
-      final price = TextEditingController();
-      final note = TextEditingController();
-      _svcName.add(name);
-      _svcPrice.add(price);
-      _svcNote.add(note);
-      for (final c in [name, price, note]) {
-        c.addListener(_onFormChanged);
-      }
-    });
-  }
-
-  void _removeService(int i) {
-    setState(() {
-      _svcName.removeAt(i).dispose();
-      _svcPrice.removeAt(i).dispose();
-      _svcNote.removeAt(i).dispose();
-    });
-  }
-
   Future<bool> _confirmDiscard() async {
     final l10n = AppLocalizations.of(context)!;
     final leave = await showDialog<bool>(
@@ -510,15 +488,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                 TextField(
                   controller: _holidayNote,
                   decoration: InputDecoration(labelText: l10n.holidayNote),
-                ),
-                const SizedBox(height: 12),
-                _section(l10n.servicesTitle),
-                for (var i = 0; i < _svcName.length; i++) _serviceRow(i),
-                AppSecondaryButton(
-                  key: const Key('editor-add-service'),
-                  onPressed: _addService,
-                  icon: Icons.add,
-                  label: l10n.addService,
                 ),
                 const SizedBox(height: 12),
                 _section(l10n.photosTitle),
@@ -657,40 +626,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                     ),
                   ],
                 ),
-        ),
-      ],
-    );
-  }
-
-  Widget _serviceRow(int i) {
-    final l10n = AppLocalizations.of(context)!;
-    return Row(
-      key: Key('editor-service-$i'),
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _svcName[i],
-            decoration: InputDecoration(labelText: l10n.serviceName),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            controller: _svcPrice[i],
-            decoration: InputDecoration(labelText: l10n.servicePrice),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            controller: _svcNote[i],
-            decoration: InputDecoration(labelText: l10n.serviceNote),
-          ),
-        ),
-        IconButton(
-          key: Key('editor-remove-service-$i'),
-          onPressed: () => _removeService(i),
-          icon: const Icon(Icons.delete_outline),
         ),
       ],
     );
