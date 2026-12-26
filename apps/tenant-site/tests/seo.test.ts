@@ -61,6 +61,16 @@ describe('structure & prototype layout', () => {
     expect(html).toContain('loading="lazy"');
   });
 
+  it('renders a non-interactive static map snapshot in the location card', () => {
+    const html = indexHtml();
+    const locationStart = html.indexOf('id="location"');
+    const locationHtml = html.slice(locationStart, html.indexOf('</section>', locationStart));
+    expect(locationHtml).toContain('src="/images/map-snapshot.jpg"');
+    expect(locationHtml).not.toContain(`src="${sampleBusiness.photos[0].src}"`);
+    expect(locationHtml).not.toMatch(/<iframe|<canvas|leaflet|mapbox|google\.maps/i);
+    expect(existsSync(path.join(dist, 'images/map-snapshot.jpg'))).toBe(true);
+  });
+
   it('renders the dedicated business logo even when it differs from the hero', () => {
     const html = indexHtml();
     expect(sampleBusiness.logo?.src).toBe('/images/logo.jpg');
@@ -80,6 +90,30 @@ describe('structure & prototype layout', () => {
       src: '/assets/logo.webp',
       alt: 'Warung Baru logo',
     });
+  });
+
+  it('derives the gallery from media feed posts and Quick Updates from text-only posts', () => {
+    const html = indexHtml();
+    const galleryStart = html.indexOf('id="gallery-grid"');
+    const updatesStart = html.indexOf('id="updates"');
+    const galleryHtml = html.slice(galleryStart, updatesStart);
+    const updatesHtml = html.slice(updatesStart, html.indexOf('</section>', updatesStart));
+    const sampleUpdates = sampleBusiness.updates ?? [];
+    const mediaPosts = sampleUpdates.filter((u) => u.media_kind === 'photo' || u.media_kind === 'video');
+    const textPosts = sampleUpdates.filter((u) => u.media_kind !== 'photo' && u.media_kind !== 'video');
+
+    expect(mediaPosts).toHaveLength(4);
+    expect(textPosts).toHaveLength(3);
+    for (const post of mediaPosts) {
+      expect(galleryHtml).toContain(post.media_url ?? '');
+      expect(updatesHtml).not.toContain(post.body);
+    }
+    for (const post of textPosts) {
+      expect(updatesHtml).toContain(post.body);
+      expect(galleryHtml).not.toContain(post.body);
+    }
+    expect(galleryHtml).toContain('<video');
+    expect(html).toContain('View all (4)');
   });
 
   it('shows open status pill and report link in footer (§11)', () => {
@@ -111,9 +145,9 @@ describe('accessibility (TASK-WEB-017 S4)', () => {
   it('exposes expanded state for gallery and comment toggles', () => {
     const html = indexHtml();
     expect(html).toMatch(/id="btn-toggle-gallery"[^>]*aria-expanded="false"[^>]*aria-controls="gallery-grid"/);
-    expect(html).toContain('aria-controls="comment-1"');
-    expect(html).toContain('aria-controls="comment-2"');
-    expect(html).toContain('aria-controls="comment-3"');
+    expect(html).toContain('aria-controls="comment-live-1"');
+    expect(html).toContain('aria-controls="comment-live-2"');
+    expect(html).toContain('aria-controls="comment-live-3"');
   });
 
   it('ships a visible focus ring and reduced-motion rules', () => {

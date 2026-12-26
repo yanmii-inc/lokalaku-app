@@ -6,6 +6,7 @@ import { icons } from '../lib/icons.ts';
 import type { BusinessData, FeedUpdate } from '../data/business.ts';
 import { resolveBusinessLogo } from '../data/business.ts';
 import { getBusinessData } from '../data/demo.ts';
+import { buildFeedGallery, splitFeedUpdates } from '../lib/feed.ts';
 import { computeOpenStatus } from '../lib/open-status.ts';
 
 interface Props {
@@ -22,13 +23,49 @@ const chatIcons = {
 const fallbackImage = { src: '/images/hero.jpg', alt: `${business.name} storefront`, caption: business.description, width: 1200, height: 800 };
 const hero = business.photos.find((photo) => photo.is_hero) ?? business.photos[0] ?? fallbackImage;
 const logo = resolveBusinessLogo(business);
-const mapSnapshotUrl = hero.src;
-const sourcePhotos = business.photos.length ? business.photos : [fallbackImage];
-const galleryImages = Array.from({ length: 4 }, (_, index) => {
-  const photo = sourcePhotos[index % sourcePhotos.length];
-  return { ...photo, caption: business.description, ariaLabel: `Inspect ${business.name} gallery photo ${index + 1}` };
-});
+// Non-interactive static map snapshot, independent of the tenant's hero photo.
+const mapSnapshotUrl = '/images/map-snapshot.jpg';
+
+interface GalleryImage {
+  src: string;
+  kind: 'photo' | 'video';
+  caption: string;
+  alt: string;
+  ariaLabel: string;
+}
+
 const updates: FeedUpdate[] = business.updates ?? [];
+// Gallery comes from feed posts that carry media (photo/video); text-only posts stay in Quick Updates.
+const { text: textUpdates } = splitFeedUpdates(updates);
+const feedGalleryImages: GalleryImage[] = buildFeedGallery(updates, business.name).map((item, index) => ({
+  src: item.src,
+  kind: item.kind,
+  caption: item.caption,
+  alt: item.alt,
+  ariaLabel: `Inspect ${item.kind === 'video' ? 'video' : 'photo'} ${index + 1} from ${business.name} updates`,
+}));
+const sourcePhotos = business.photos.length ? business.photos : [fallbackImage];
+const fallbackGalleryImages: GalleryImage[] = sourcePhotos.map((photo, index) => ({
+  src: photo.src,
+  kind: 'photo',
+  caption: business.description,
+  alt: photo.alt,
+  ariaLabel: `Inspect ${business.name} gallery photo ${index + 1}`,
+}));
+const galleryImages: GalleryImage[] = feedGalleryImages.length > 0 ? feedGalleryImages : fallbackGalleryImages;
+const galleryVisibleCount = 3;
+const hasGalleryExtras = galleryImages.length > galleryVisibleCount;
+
+function galleryItemClass(index: number, total: number): string {
+  const base =
+    'group relative p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary';
+  if (total === 1) return `${base} col-span-2 sm:col-span-12 h-64 sm:h-[368px] -rotate-2`;
+  if (total === 2) return `${base} col-span-1 sm:col-span-6 h-52 sm:h-[264px] ${index === 0 ? '-rotate-2' : 'rotate-2'}`;
+  if (index === 0) return `${base} col-span-2 sm:col-span-7 sm:row-span-2 h-64 sm:h-[368px] -rotate-3`;
+  if (index === 1) return `${base} col-span-1 sm:col-span-5 h-44 sm:h-[176px] rotate-3`;
+  if (index === 2) return `${base} col-span-1 sm:col-span-5 h-44 sm:h-[176px] -rotate-2`;
+  return `${base} extra-gallery-item hidden col-span-2 sm:col-span-12 h-48 sm:h-56 rotate-1`;
+}
 const openStatus = computeOpenStatus(business.hours, business.timezone, business.holiday_note);
 const firstHour = business.hours[0];
 const hoursLabel = firstHour ? `${firstHour.open} – ${firstHour.close} ${business.timezone}` : 'Hours vary';
@@ -328,7 +365,7 @@ const email = business.contact.whatsapp_number ?? '';
                 src={mapSnapshotUrl}
                 alt={`Neighborhood map showing ${business.name} at ${business.address}`}
                 loading="lazy"
-                class="w-full h-full object-cover"
+                class="w-full h-full object-cover origin-center scale-[2]"
               />
               <div class="absolute inset-0 bg-gradient-to-t from-light-inverse-surface/20 via-transparent to-transparent pointer-events-none"></div>
 
@@ -365,136 +402,72 @@ const email = business.contact.whatsapp_number ?? '';
           <div id="gallery" class="lg:col-span-7 flex flex-col gap-gutter-md">
             <div class="flex items-baseline justify-between gap-gutter-md">
               <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Gallery</h2>
-              <button
-                type="button"
-                onclick="toggleFullGallery()"
-                id="btn-toggle-gallery"
-                aria-expanded="false"
-                aria-controls="gallery-grid"
-                class="font-label text-label-lg text-light-primary hover:underline shrink-0"
-                data-design-text-token="label-lg"
-              >
-                View all (4)
-              </button>
+              {hasGalleryExtras && (
+                <button
+                  type="button"
+                  onclick="toggleFullGallery()"
+                  id="btn-toggle-gallery"
+                  aria-expanded="false"
+                  aria-controls="gallery-grid"
+                  data-total={galleryImages.length}
+                  data-visible={galleryVisibleCount}
+                  class="font-label text-label-lg text-light-primary hover:underline shrink-0"
+                  data-design-text-token="label-lg"
+                >
+                  View all ({galleryImages.length})
+                </button>
+              )}
             </div>
 
             <!-- Collage-Style Physical Photo-Leaf Grid -->
             <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-12 gap-gutter-md p-gutter-sm">
-              <!-- Collage Item 1 (Tall Left Feature) -->
-              <button
-                type="button"
-                onclick={`openLightbox('${galleryImages[0].src}', '${galleryImages[0].caption}', '${galleryImages[0].alt}')`}
-                aria-label={galleryImages[0].ariaLabel}
-                class="group relative col-span-2 sm:col-span-7 sm:row-span-2 h-64 sm:h-[368px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm -rotate-3 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
-              >
-                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
-                  <img
-                    src={galleryImages[0].src}
-                    alt={galleryImages[0].alt}
-                    loading="lazy"
-                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
-                  />
-                  <span
-                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
-                    aria-hidden="true"
-                  >
-                    01
-                  </span>
-                  <span
-                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
-                    aria-hidden="true"
-                  >
-                    <Icon name="open_in_full" class="text-[18px]" />
-                  </span>
-                </div>
-              </button>
-
-              <!-- Collage Item 2 (Top Right) -->
-              <button
-                type="button"
-                onclick={`openLightbox('${galleryImages[1].src}', '${galleryImages[1].caption}', '${galleryImages[1].alt}')`}
-                aria-label={galleryImages[1].ariaLabel}
-                class="group relative col-span-1 sm:col-span-5 h-44 sm:h-[176px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm rotate-3 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
-              >
-                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
-                  <img
-                    src={galleryImages[1].src}
-                    alt={galleryImages[1].alt}
-                    loading="lazy"
-                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
-                  />
-                  <span
-                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
-                    aria-hidden="true"
-                  >
-                    02
-                  </span>
-                  <span
-                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
-                    aria-hidden="true"
-                  >
-                    <Icon name="open_in_full" class="text-[18px]" />
-                  </span>
-                </div>
-              </button>
-
-              <!-- Collage Item 3 (Bottom Right) -->
-              <button
-                type="button"
-                onclick={`openLightbox('${galleryImages[2].src}', '${galleryImages[2].caption}', '${galleryImages[2].alt}')`}
-                aria-label={galleryImages[2].ariaLabel}
-                class="group relative col-span-1 sm:col-span-5 h-44 sm:h-[176px] p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm -rotate-2 hover:rotate-0 md:hover:scale-[1.12] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
-              >
-                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
-                  <img
-                    src={galleryImages[2].src}
-                    alt={galleryImages[2].alt}
-                    loading="lazy"
-                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
-                  />
-                  <span
-                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
-                    aria-hidden="true"
-                  >
-                    03
-                  </span>
-                  <span
-                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
-                    aria-hidden="true"
-                  >
-                    <Icon name="open_in_full" class="text-[18px]" />
-                  </span>
-                </div>
-              </button>
-
-              <!-- Extra Item 4 (Hidden on initial home view, expands full width below collage) -->
-              <button
-                type="button"
-                onclick={`openLightbox('${galleryImages[3].src}', '${galleryImages[3].caption}', '${galleryImages[3].alt}')`}
-                aria-label={galleryImages[3].ariaLabel}
-                class="extra-gallery-item hidden group relative col-span-2 sm:col-span-12 h-48 sm:h-56 p-2 bg-light-surface-container-lowest border border-light-outline-variant/70 shadow-lg hover:shadow-2xl rounded-sm rotate-1 hover:rotate-0 md:hover:scale-[1.1] hover:z-20 transition-all duration-surface-enter focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
-              >
-                <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
-                  <img
-                    src={galleryImages[3].src}
-                    alt={galleryImages[3].alt}
-                    loading="lazy"
-                    class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
-                  />
-                  <span
-                    class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
-                    aria-hidden="true"
-                  >
-                    04
-                  </span>
-                  <span
-                    class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
-                    aria-hidden="true"
-                  >
-                    <Icon name="open_in_full" class="text-[18px]" />
-                  </span>
-                </div>
-              </button>
+              {galleryImages.map((image, index) => (
+                <button
+                  type="button"
+                  onclick={`openLightbox(${JSON.stringify(image.src)}, ${JSON.stringify(image.caption)}, ${JSON.stringify(image.alt)}, '${image.kind}')`}
+                  aria-label={image.ariaLabel}
+                  class={galleryItemClass(index, galleryImages.length)}
+                >
+                  <div class="relative w-full h-full overflow-hidden rounded-sm bg-light-surface-container">
+                    {image.kind === 'video' ? (
+                      <>
+                        <video
+                          src={`${image.src}#t=0.1`}
+                          muted
+                          playsinline
+                          preload="metadata"
+                          class="w-full h-full object-cover pointer-events-none"
+                          aria-hidden="true"
+                        ></video>
+                        <span class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                          <span class="w-11 h-11 rounded-full bg-light-inverse-surface/70 text-light-inverse-on-surface flex items-center justify-center">
+                            <Icon name="play_arrow" class="text-[26px]" />
+                          </span>
+                        </span>
+                      </>
+                    ) : (
+                      <img
+                        src={image.src}
+                        alt={image.alt}
+                        loading="lazy"
+                        class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-surface-enter"
+                      />
+                    )}
+                    <span
+                      class="absolute bottom-2 left-2 font-mono text-label-sm bg-light-surface-container-lowest/90 text-light-on-surface px-1.5 py-0.5 rounded-sm shadow-sm"
+                      aria-hidden="true"
+                    >
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span
+                      class="absolute top-2 right-2 w-8 h-8 rounded-sm bg-light-inverse-surface/65 text-light-inverse-on-surface flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-state-change"
+                      aria-hidden="true"
+                    >
+                      <Icon name={image.kind === 'video' ? 'play_arrow' : 'open_in_full'} class="text-[18px]" />
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
 
@@ -506,7 +479,7 @@ const email = business.contact.whatsapp_number ?? '';
             </div>
 
             <div class="border-t border-light-outline-variant/50 divide-y divide-light-outline-variant/50">
-              {updates.length > 0 && updates.map((update, index) => {
+              {updates.length > 0 && textUpdates.map((update, index) => {
                 const commentId = `comment-live-${index + 1}`;
                 const commentListId = `list-${commentId}`;
                 const commentCountId = `count-${commentId}`;
@@ -527,9 +500,6 @@ const email = business.contact.whatsapp_number ?? '';
                         </time>
                       </div>
                     </div>
-                    {update.media_url && (
-                      <img src={update.media_url} alt="" loading="lazy" class="ml-11 max-h-64 rounded-md object-cover" />
-                    )}
                     <footer class="flex items-center gap-gutter-lg pl-11">
                       <button
                         type="button"
@@ -577,6 +547,11 @@ const email = business.contact.whatsapp_number ?? '';
                   </article>
                 );
               })}
+              {updates.length > 0 && textUpdates.length === 0 && (
+                <p class="py-gutter-md font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                  No text updates yet — check the gallery for the latest photos and videos.
+                </p>
+              )}
               {updates.length === 0 && (<>
               {/* Thread Post 1 */}
               <article class="py-gutter-md flex flex-col gap-gutter-sm">
@@ -1069,6 +1044,7 @@ const email = business.contact.whatsapp_number ?? '';
   >
     <div class="max-w-2xl w-full rounded-lg bg-light-surface-container-lowest overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <img id="lightbox-img" src="" alt="" class="w-full max-h-[65vh] object-cover" />
+      <video id="lightbox-video" class="w-full max-h-[65vh] object-contain bg-black hidden" controls playsinline preload="metadata"></video>
       <div class="p-gutter-lg flex items-start justify-between gap-gutter-md">
         <p id="lightbox-caption" class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md"></p>
         <button
@@ -1175,11 +1151,14 @@ const email = business.contact.whatsapp_number ?? '';
     function toggleFullGallery() {
       var extras = document.querySelectorAll('.extra-gallery-item');
       var btn = document.getElementById('btn-toggle-gallery');
+      if (!extras.length || !btn) return;
       var isHidden = extras[0].classList.contains('hidden');
       extras.forEach(function (el) {
         el.classList.toggle('hidden', !isHidden);
       });
-      btn.textContent = isHidden ? 'Show latest (3)' : 'View all (4)';
+      var total = btn.getAttribute('data-total') || '';
+      var visible = btn.getAttribute('data-visible') || '';
+      btn.textContent = isHidden ? 'Show latest (' + visible + ')' : 'View all (' + total + ')';
       btn.setAttribute('aria-expanded', String(isHidden));
     }
 
@@ -1188,17 +1167,31 @@ const email = business.contact.whatsapp_number ?? '';
       if (el && typeof el.focus === 'function') el.focus();
     }
 
-    function openLightbox(src, description, alt) {
+    function openLightbox(src, description, alt, kind) {
       lightboxReturnFocus = document.activeElement;
       var img = document.getElementById('lightbox-img');
-      img.src = src;
-      img.alt = alt || description;
+      var video = document.getElementById('lightbox-video');
+      var isVideo = kind === 'video';
+      img.classList.toggle('hidden', isVideo);
+      video.classList.toggle('hidden', !isVideo);
+      if (isVideo) {
+        img.removeAttribute('src');
+        img.alt = '';
+        video.src = src;
+      } else {
+        video.pause();
+        video.removeAttribute('src');
+        img.src = src;
+        img.alt = alt || description;
+      }
       document.getElementById('lightbox-caption').textContent = description;
       document.getElementById('lightbox-modal').classList.remove('hidden');
       document.getElementById('lightbox-close').focus();
     }
 
     function closeLightbox() {
+      var video = document.getElementById('lightbox-video');
+      if (video) video.pause();
       document.getElementById('lightbox-modal').classList.add('hidden');
       restoreFocus(lightboxReturnFocus, null);
       lightboxReturnFocus = null;
