@@ -8,6 +8,91 @@ Map<String, dynamic> _strMap(Object? v) =>
 
 DateTime? _ts(Object? v) => v == null ? null : DateTime.parse(v as String).toUtc();
 
+/// Structured attachment carried on a [ChatMessage] (uploaded image/video/
+/// voice note/file with a signed URL, or an inline location pin).
+@immutable
+class ChatAttachment {
+  const ChatAttachment({
+    required this.kind,
+    this.id,
+    this.name,
+    this.mimeType,
+    this.sizeBytes,
+    this.durationSec,
+    this.url,
+    this.lat,
+    this.lng,
+    this.label,
+    this.address,
+  });
+
+  factory ChatAttachment.fromJson(Map<String, dynamic> row) => ChatAttachment(
+    kind: (row['kind'] as String?) ?? 'file',
+    id: row['id'] as String?,
+    name: row['name'] as String?,
+    mimeType: row['mime_type'] as String?,
+    sizeBytes: (row['size_bytes'] as num?)?.toInt(),
+    durationSec: (row['duration_sec'] as num?)?.toDouble(),
+    url: row['url'] as String?,
+    lat: (row['lat'] as num?)?.toDouble(),
+    lng: (row['lng'] as num?)?.toDouble(),
+    label: row['label'] as String?,
+    address: row['address'] as String?,
+  );
+
+  final String kind;
+  final String? id;
+  final String? name;
+  final String? mimeType;
+  final int? sizeBytes;
+  final double? durationSec;
+  final String? url;
+  final double? lat;
+  final double? lng;
+  final String? label;
+  final String? address;
+
+  bool get isLocation => kind == 'location' && lat != null && lng != null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatAttachment &&
+      other.kind == kind &&
+      other.id == id &&
+      other.name == name &&
+      other.mimeType == mimeType &&
+      other.sizeBytes == sizeBytes &&
+      other.durationSec == durationSec &&
+      other.url == url &&
+      other.lat == lat &&
+      other.lng == lng &&
+      other.label == label &&
+      other.address == address;
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    id,
+    name,
+    mimeType,
+    sizeBytes,
+    durationSec,
+    url,
+    lat,
+    lng,
+    label,
+    address,
+  );
+}
+
+List<ChatAttachment> _parseAttachments(Object? raw) {
+  if (raw is! List) return const [];
+  return [
+    for (final entry in raw)
+      if (entry is Map) ChatAttachment.fromJson(Map<String, dynamic>.from(entry)),
+  ];
+}
+
 /// senders match the `message_sender` enum: visitor | team | system.
 /// System rows are the auto-replies — the thread renders them distinct.
 class ChatMessage {
@@ -16,6 +101,7 @@ class ChatMessage {
     required this.conversationId,
     required this.sender,
     required this.body,
+    this.attachments = const [],
     this.senderUserId,
     this.senderNameSnapshot,
     this.clientMsgId,
@@ -28,7 +114,8 @@ class ChatMessage {
     id: row['id'] as String,
     conversationId: row['conversation_id'] as String,
     sender: row['sender'] as String,
-    body: row['body'] as String,
+    body: (row['body'] as String?) ?? '',
+    attachments: _parseAttachments(row['attachments']),
     senderUserId: row['sender_user_id'] as String?,
     senderNameSnapshot: row['sender_name_snapshot'] as String?,
     clientMsgId: row['client_msg_id'] as String?,
@@ -41,6 +128,7 @@ class ChatMessage {
   final String conversationId;
   final String sender;
   final String body;
+  final List<ChatAttachment> attachments;
   final String? senderUserId;
   final String? senderNameSnapshot;
   final String? clientMsgId;
@@ -63,6 +151,7 @@ class ChatMessage {
       other.conversationId == conversationId &&
       other.sender == sender &&
       other.body == body &&
+      listEquals(other.attachments, attachments) &&
       other.senderUserId == senderUserId &&
       other.senderNameSnapshot == senderNameSnapshot &&
       other.clientMsgId == clientMsgId &&
@@ -76,6 +165,7 @@ class ChatMessage {
     conversationId,
     sender,
     body,
+    Object.hashAll(attachments),
     senderUserId,
     senderNameSnapshot,
     clientMsgId,

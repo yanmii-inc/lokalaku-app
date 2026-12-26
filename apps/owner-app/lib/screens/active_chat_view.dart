@@ -10,6 +10,7 @@ import '../data/chat_repository.dart';
 import '../data/profile_repository.dart';
 import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
+import 'chat_attachment_view.dart';
 
 String _initials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -449,11 +450,26 @@ class _ActiveChatViewState extends ConsumerState<ActiveChatView> {
                             ),
                           ],
                         ),
-                  child: Text(
-                    msg.body,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: isStaff ? colors.onPrimary : colors.onSurface,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (msg.attachments.isNotEmpty) ...[
+                        ChatAttachmentList(
+                          attachments: msg.attachments,
+                          foreground: isStaff ? colors.onPrimary : colors.onSurface,
+                          onDarkBubble: isStaff,
+                        ),
+                        if (msg.body.isNotEmpty) const SizedBox(height: 6),
+                      ],
+                      if (msg.body.isNotEmpty || msg.attachments.isEmpty)
+                        Text(
+                          msg.body,
+                          style: AppTypography.bodyMd.copyWith(
+                            color: isStaff ? colors.onPrimary : colors.onSurface,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

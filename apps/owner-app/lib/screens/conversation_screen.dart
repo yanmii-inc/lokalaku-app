@@ -22,6 +22,7 @@ import '../data/team_repository.dart';
 import '../design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 import 'callback_detail_screen.dart';
+import 'chat_attachment_view.dart';
 import 'counterline_queue.dart';
 
 class ConversationScreen extends ConsumerStatefulWidget {
@@ -1176,7 +1177,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   color: colors.onPrimary.withValues(alpha: 0.82),
                 ),
               ),
-            Text(m.body, style: AppTypography.bodyMd.copyWith(color: foreground)),
+            if (m.attachments.isNotEmpty) ...[
+              ChatAttachmentList(
+                attachments: m.attachments,
+                foreground: foreground,
+                onDarkBubble: !fromVisitor,
+              ),
+              if (m.body.isNotEmpty) const SizedBox(height: 6),
+            ],
+            if (m.body.isNotEmpty || m.attachments.isEmpty)
+              Text(m.body, style: AppTypography.bodyMd.copyWith(color: foreground)),
             const SizedBox(height: 2),
             Row(
               mainAxisSize: MainAxisSize.min,

@@ -187,7 +187,7 @@ class RustChatRepository implements ChatRepository {
           current[conversation.id] =
               '${conversation.lastMessageAt?.toIso8601String()}|${conversation.unreadOwner}';
           final previous = _changeSnapshots[businessId]?[conversation.id];
-          if (previous != null && previous != current[conversation.id]) {
+          if (_changeSnapshots[businessId] != null && previous != current[conversation.id]) {
             controller.add(ConversationEvent(conversationId: conversation.id));
           }
         }
@@ -197,7 +197,7 @@ class RustChatRepository implements ChatRepository {
 
     unawaited(poll());
     _changeTimers[businessId] = Timer.periodic(
-      const Duration(seconds: 15),
+      const Duration(seconds: 3),
       (_) => unawaited(poll()),
     );
     return controller.stream;
